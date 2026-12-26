@@ -14,13 +14,32 @@ export class FXManager {
     this.active = [];
     this.tracers = [];
     this.rings = [];
-    this.maxParticles = 260;
-    this.explosionLights = [];
-    for (let i = 0; i < 2; i++) {
-      const l = new THREE.PointLight(0xff9a3a, 0, 60, 1.6);
-      this.scene.add(l);
-      this.explosionLights.push({ light: l, life: 0, max: 0.5, peak: 0 });
-    }
+    this.maxParticles = 220;
+    this.flashLight = null;
+    this.ringGeo = new THREE.PlaneGeometry(1, 1);
+    this.ringGeo.rotateX(-Math.PI / 2);
+    // pool préchauffé : aucun shader compilé au premier tir
+    this._prewarm('glow', 60); this._prewarm('smoke', 36); this._prewarm('spark', 36); this._prewarm('flash', 8);
+  }
+
+  setFlashLight(light) { this.flashLight = light; }
+
+  _makeSprite(kind) {
+    const mat = new THREE.SpriteMaterial({
+      map: kind === 'smoke' ? this.smokeTex : kind === 'flash' ? this.flashTex : this.glowTex,
+      transparent: true, depthWrite: false,
+      blending: kind === 'smoke' ? THREE.NormalBlending : THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const s = new THREE.Sprite(mat);
+    s.visible = false;
+    this.scene.add(s);
+    return s;
+  }
+
+  _prewarm(kind, n) {
+    const pool = this.pools[kind];
+    for (let i = 0; i < n; i++) pool.push(this._makeSprite(kind));
   }
 
   _acquire(kind) {
@@ -31,21 +50,10 @@ export class FXManager {
         // recycle oldest
         const oldest = this.active.shift();
         oldest.sprite.visible = false;
-        this.pools[oldest.kind].push(oldest.sprite);
-        s = this.pools[kind].pop();
-        if (s) s.material = oldest.kind === kind ? s.material : s.material;
+        if (oldest.kind === kind) s = oldest.sprite;
+        else this.pools[oldest.kind].push(oldest.sprite);
       }
-      if (!s) {
-        const mat = new THREE.SpriteMaterial({
-          map: kind === 'smoke' ? this.smokeTex : kind === 'flash' ? this.flashTex : this.glowTex,
-          transparent: true, depthWrite: false,
-          blending: kind === 'smoke' ? THREE.NormalBlending : THREE.AdditiveBlending,
-          toneMapped: false,
-        });
-        s = new THREE.Sprite(mat);
-        s.frustumCulled = true;
-        this.scene.add(s);
-      }
+      if (!s) s = this._makeSprite(kind);
     }
     return s;
   }
@@ -55,13 +63,9 @@ export class FXManager {
     s.visible = true;
     s.position.set(x, y, z);
     const mat = s.material;
-    mat.map = kind === 'smoke' ? this.smokeTex : kind === 'flash' ? this.flashTex : this.glowTex;
     mat.color.set(opts.color ?? 0xffffff);
     mat.opacity = opts.opacity ?? 1;
     mat.rotation = opts.rotation ?? Math.random() * Math.PI * 2;
-    mat.blending = kind === 'smoke' ? THREE.NormalBlending : THREE.AdditiveBlending;
-    mat.depthWrite = false;
-    mat.needsUpdate = true;
     const size0 = opts.size ?? 1, size1 = opts.endSize ?? size0 * 1.6;
     s.scale.set(size0, size0, 1);
     const p = {
@@ -168,14 +172,16 @@ export class FXManager {
     this.flash(x, y + 1.5, z, 4.2 * scale, 0xffc07a);
     // shockwave ring
     const mat = new THREE.MeshBasicMaterial({ map: this.ringTex, color: 0xffd9a0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const ring = new THREE.Mesh(new THREE.PlaneGeometry(8 * scale, 8 * scale), mat);
-    ring.rotation.x = -Math.PI / 2;
+    const ring = new THREE.Mesh(this.ringGeo, mat);
+    ring.scale.set(8 * scale, 1, 8 * scale);
     ring.position.set(x, y + 0.25, z);
     this.scene.add(ring);
     this.rings.push({ mesh: ring, mat, life: 0.5, max: 0.5, grow: 4.5 });
-    const L = this.explosionLights.find((l) => l.life <= 0) || this.explosionLights[0];
-    L.light.position.set(x, y + 2.0, z);
-    L.life = 0.55; L.max = 0.55; L.peak = 260 * scale;
+    if (this.flashLight) {
+      this.flashLight.position.set(x, y + 2.0, z);
+      this.flashLight.color.setHex(0xff9a3a);
+      this.flashLight.intensity = 260 * scale;
+    }
   }
 
   update(dt) {
@@ -222,17 +228,8 @@ export class FXManager {
       r.mat.opacity = Math.max(0, 0.85 * (1 - t));
       if (r.life <= 0) {
         this.scene.remove(r.mesh);
-        r.mesh.geometry.dispose();
         r.mat.dispose();
         this.rings.splice(i, 1);
-      }
-    }
-    for (const L of this.explosionLights) {
-      if (L.life > 0) {
-        L.life -= dt;
-        L.light.intensity = L.peak * Math.max(0, L.life / L.max);
-      } else {
-        L.light.intensity = 0;
       }
     }
   }

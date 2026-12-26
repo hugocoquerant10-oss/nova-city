@@ -54,7 +54,7 @@ float noise(vec2 p){
 float fbm(vec2 p){
   float v = 0.0; float a = 0.5;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+  for (int i = 0; i < 3; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
   return v;
 }
 float hash31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
@@ -209,6 +209,11 @@ export class City {
     this._buildStreetFurniture();
     this._buildLampLights();
     this.setTime(this.time);
+    // les décors de la ville ne bougent pas : on fige leurs matrices
+    this.scene.traverse((o) => {
+      if (o.isLight || o === this.fountainWater || o === this.sky) return;
+      if (o.isMesh || o.isGroup) { o.updateMatrix(); o.matrixAutoUpdate = false; }
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -217,7 +222,7 @@ export class City {
 
   _buildMaterials() {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    const aniso = (t) => { t.anisotropy = Math.min(8, maxAniso); return t; };
+    const aniso = (t) => { t.anisotropy = Math.min(4, maxAniso); return t; };
     this.textures = {
       asphalt: aniso(createAsphaltTexture()),
       sidewalk: aniso(createSidewalkTexture()),
@@ -298,7 +303,7 @@ export class City {
     const key = `${text}|${color}|${bg}|${sub || ''}`;
     if (this.signTextureCache.has(key)) return this.signTextureCache.get(key);
     const tex = createSignTexture(text, color, bg, sub);
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     const mat = new THREE.MeshStandardMaterial({
       map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0,
       roughness: 0.5, metalness: 0.05, side: THREE.DoubleSide,
@@ -363,12 +368,29 @@ export class City {
 
   _buildLampLights() {
     this.lampLights = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       const l = new THREE.PointLight(0xffc98a, 0, 26, 1.8);
       l.position.set(0, 6, 0);
       this.scene.add(l);
       this.lampLights.push(l);
     }
+    // lumières d'appoint partagées : [0] sirènes de police, [1] explosions
+    this.fxLights = [];
+    for (let i = 0; i < 2; i++) {
+      const l = new THREE.PointLight(0xffa040, 0, 60, 1.6);
+      l.position.set(0, 3, 0);
+      this.scene.add(l);
+      this.fxLights.push(l);
+    }
+    this.lampBoost = true;
+  }
+
+  pulseLight(index, x, y, z, r, g, b, intensity) {
+    const l = this.fxLights && this.fxLights[index];
+    if (!l) return;
+    l.position.set(x, y, z);
+    l.color.setRGB(r, g, b);
+    l.intensity = intensity;
   }
 
   /* ------------------------------------------------------------------ */
@@ -1117,23 +1139,29 @@ export class City {
       this.sun.position.set(fx + this._lightDir.x * 130, Math.max(20, this._lightDir.y * 130), fz + this._lightDir.z * 130);
       this.sun.target.updateMatrixWorld();
     }
-    // pooled lamp lights near the player
-    this.lampTimer -= dt;
-    if (this.lampTimer <= 0 && this.lampBulbPositions) {
-      this.lampTimer = 0.35;
-      const sorted = this.lampBulbPositions
-        .map((p) => ({ p, d: (p.x - this.focus.x) ** 2 + (p.z - this.focus.z) ** 2 }))
-        .sort((x, y) => x.d - y.d)
-        .slice(0, this.lampLights.length);
-      for (let i = 0; i < this.lampLights.length; i++) {
-        const L = this.lampLights[i];
-        if (sorted[i]) {
-          L.position.copy(sorted[i].p);
-          L.intensity = this.night * 60;
-        } else {
-          L.intensity = 0;
+    // pooled lamp lights near the player (2 lampes les plus proches, sans tri)
+    if (this.lampBoost) {
+      this.lampTimer -= dt;
+      if (this.lampTimer <= 0 && this.lampBulbPositions) {
+        this.lampTimer = 0.35;
+        let p1 = null, d1 = Infinity, p2 = null, d2 = Infinity;
+        for (const p of this.lampBulbPositions) {
+          const dx = p.x - this.focus.x, dz = p.z - this.focus.z, d = dx * dx + dz * dz;
+          if (d < d1) { p2 = p1; d2 = d1; p1 = p; d1 = d; }
+          else if (d < d2) { p2 = p; d2 = d; }
+        }
+        for (let i = 0; i < this.lampLights.length; i++) {
+          const L = this.lampLights[i];
+          const near = i === 0 ? p1 : p2;
+          if (near) { L.position.copy(near); L.intensity = this.night * 60; }
+          else L.intensity = 0;
         }
       }
+    }
+    // les lumières d'appoint s'éteignent toutes seules
+    if (this.fxLights) {
+      const k = Math.exp(-dt * 5.5);
+      for (const L of this.fxLights) if (L.intensity > 0.05) L.intensity *= k; else L.intensity = 0;
     }
     if (this.fountainWater) {
       const t = performance.now() * 0.001;
@@ -1147,8 +1175,17 @@ export class City {
       this.sun.shadow.mapSize.set(size, size);
       if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     }
+    const cam = this.sun.shadow.camera;
+    const ext = high ? 80 : 60;
+    cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext;
+    cam.far = high ? 320 : 240;
+    cam.updateProjectionMatrix();
+    this.sun.shadow.normalBias = high ? 0.05 : 0.07;
     this.sun.castShadow = true;
-    this.lampLights.forEach((l) => l.visible = high);
+    // En mode fluide : 3 lumières seulement (ciel, soleil, phares).
+    this.lampBoost = high;
+    this.lampLights.forEach((l) => { l.visible = high; if (!high) l.intensity = 0; });
+    this.fxLights.forEach((l) => { l.visible = high; if (!high) l.intensity = 0; });
   }
 
   /* ------------------------------------------------------------------ */

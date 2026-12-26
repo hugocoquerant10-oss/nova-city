@@ -53,5 +53,10 @@ La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (a
 
 ## Qualité et fluidité
 
-Dans la pause (Échap), le bouton de qualité passe de « Élevée » à « Performance ».
-Le mode Performance coupe certaines lumières et réduit la résolution de rendu.
+Le jeu démarre en qualité « Fluide » : pas de bloom, 3 lumières, ombres rapides.
+Dans la pause (Échap), le bouton de qualité passe de « Fluide » à « Élevée » (bloom, ombres douces, lampes dynamiques).
+
+La résolution s'adapte toute seule : si les images deviennent lentes, le jeu baisse la résolution de rendu (jusqu'à 50 %).
+En qualité Élevée, si le jeu reste lent, il repasse tout seul en qualité Fluide.
+
+Pour tester les performances dans la console du navigateur : `window.__nova.bench()` et `window.__nova.perf`.

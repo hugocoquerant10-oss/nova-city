@@ -51,6 +51,10 @@ function wrapAngle(a) {
 function setText(el, text) {
   if (el && el._novaText !== text) { el._novaText = text; el.textContent = text; }
 }
+function setWidth(el, pct) {
+  const v = (Math.round(pct * 10) / 10) + '%';
+  if (el && el._novaW !== v) { el._novaW = v; el.style.width = v; }
+}
 
 /* ------------------------------------------------------------------ */
 /* Renderer, scene, world                                              */
@@ -60,17 +64,20 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2600);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(40, 70, 40);
 
 const world = new City(scene, renderer);
 const fx = new FXManager(scene);
+fx.setFlashLight(world.fxLights[1]); // les explosions réutilisent une lumière de la ville
 const markers = new MarkerSystem(scene);
 const audio = new AudioManager();
 
@@ -88,7 +95,7 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'high' }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf' }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -99,7 +106,7 @@ function loadSave() {
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'high' }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'perf' }, stored: false };
   }
 }
 const loadedSave = loadSave();
@@ -174,20 +181,31 @@ scene.add(playerLight.target);
 /* Quality, labels, helpers                                            */
 /* ------------------------------------------------------------------ */
 const QUALITY_TEXT = {
-  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres 2K, lampes dynamiques' },
-  perf: { label: 'Qualité : Performance', sub: 'Sans bloom, ombres 1K, plus fluide' },
+  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres douces, lampes dynamiques' },
+  perf: { label: 'Qualité : Fluide', sub: 'Sans bloom, ombres rapides, résolution adaptative' },
 };
 let useBloom = true;
+let renderScale = 1;          // résolution adaptative : 0.5 à 1
+let manualPixelRatio = null;  // réglage manuel (tests)
+let govAcc = 0, govN = 0, govGoodMs = 0, govSkipUntil = 0, autoFluidNoted = false;
+const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.5 : 1.0);
+function applyRenderSize() {
+  const pr = manualPixelRatio ?? basePixelRatio() * renderScale;
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (useBloom) { composer.setPixelRatio(pr); composer.setSize(window.innerWidth, window.innerHeight); }
+}
 function applyQuality(q, persist = true) {
   quality = q === 'perf' ? 'perf' : 'high';
   useBloom = quality === 'high';
-  const pr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.5 : 1.0);
-  renderer.setPixelRatio(pr);
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setPixelRatio(pr);
-  composer.setSize(window.innerWidth, window.innerHeight);
+  manualPixelRatio = null;
+  renderer.shadowMap.type = useBloom ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.needsUpdate = true;
   world.setQuality(useBloom);
   bloomPass.strength = 0.34;
+  renderScale = 1;
+  applyRenderSize();
+  govAcc = 0; govN = 0; govGoodMs = 0; govSkipUntil = performance.now() + 1200;
   const qt = QUALITY_TEXT[quality];
   setText(els.qualityLabel, qt.label);
   setText(els.qualitySub, qt.sub);
@@ -1764,20 +1782,20 @@ function updateHUD(dt) {
   const totalMin = Math.floor(world.time * 60);
   setText(els.clock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)}`);
   const hp = clamp(player.health, 0, 100);
-  els.healthBar.style.width = hp + '%';
+  setWidth(els.healthBar, hp);
   setText(els.healthNum, String(Math.ceil(hp)));
   els.healthBar.parentElement.classList.toggle('low', hp < 30);
-  els.armorBar.style.width = clamp(player.armor, 0, 100) + '%';
+  setWidth(els.armorBar, clamp(player.armor, 0, 100));
   setText(els.armorNum, String(Math.ceil(player.armor)));
   els.wantedStars.classList.toggle('flash', wanted.flash > 0);
   updateWeaponHUD();
   if (currentCar) {
     const car = currentCar;
     setText(els.speedNum, String(Math.round(Math.abs(car.speed) * 3.6)));
-    els.speedBar.style.width = (clamp(Math.abs(car.speed) / (car.type.maxSpeed * 1.05), 0, 1) * 100) + '%';
+    setWidth(els.speedBar, clamp(Math.abs(car.speed) / (car.type.maxSpeed * 1.05), 0, 1) * 100);
     setText(els.vehicleName, car.label);
     const chp = clamp(car.health, 0, 100);
-    els.vehicleHealthBar.style.width = chp + '%';
+    setWidth(els.vehicleHealthBar, chp);
     els.vehicleHealthBar.className = chp < 25 ? 'low' : chp < 55 ? 'mid' : '';
   }
   setText(els.zoneName, world.zoneName(player.pos.x, player.pos.z).toUpperCase());
@@ -1924,8 +1942,6 @@ function drawMinimap(dt, force = false) {
 /* ------------------------------------------------------------------ */
 /* Simulation, population, audio feedback                              */
 /* ------------------------------------------------------------------ */
-const copLight = new THREE.PointLight(0xff3848, 0, 28, 1.8);
-scene.add(copLight);
 let trafficTimer = 0;
 
 function runOverCheck() {
@@ -2036,11 +2052,9 @@ function updateAudioAndRegen(dt) {
   }
   audio.sirenNear(nearCop, wanted.stars > 0 ? 1 : 0);
   if (nearCop < 70 && wanted.stars > 0 && nearCopPos) {
-    copLight.position.set(nearCopPos.x, nearCopPos.y + 2.0, nearCopPos.z);
     const s = Math.sin(gameClock * 16);
-    copLight.color.setRGB(s > 0 ? 1 : 0.12, 0.12, s > 0 ? 0.1 : 1);
-    copLight.intensity = 55;
-  } else copLight.intensity = 0;
+    world.pulseLight(0, nearCopPos.x, nearCopPos.y + 2.0, nearCopPos.z, s > 0 ? 1 : 0.12, 0.12, s > 0 ? 0.1 : 1, 55);
+  }
 
   if (currentCar) {
     const car = currentCar;
@@ -2144,7 +2158,7 @@ function respawnPlayer(spot, armor) {
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   els.vehicleHud.classList.add('hidden'); els.weaponCard.classList.remove('hidden'); els.crosshair.classList.remove('in-car', 'aiming', 'reloading');
   els.hud.classList.remove('hidden');
-  playerLight.intensity = 0; copLight.intensity = 0;
+  playerLight.intensity = 0;
   mode = 'playing'; els.touch.classList.toggle('hidden', !isTouch);
   setupMission(missionIndex, false);
   updateControlsHint(); updateRadioHUD(); updateWeaponHUD(); refreshWantedHUD();
@@ -2240,7 +2254,7 @@ function startGame(fresh = false) {
   els.vehicleHud.classList.add('hidden'); els.weaponCard.classList.remove('hidden');
   els.crosshair.classList.remove('in-car', 'aiming', 'reloading', 'firing');
   els.toasts.innerHTML = '';
-  playerLight.intensity = 0; copLight.intensity = 0;
+  playerLight.intensity = 0;
   mode = 'playing';
   setupMission(missionIndex, true);
   refreshWantedHUD(); updateWeaponHUD(); updateRadioHUD(); updateControlsHint();
@@ -2261,7 +2275,7 @@ function gotoMenu() {
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.touch.classList.add('hidden');
   els.fade.className = ''; els.hud.classList.add('hidden');
   els.menu.classList.remove('hidden', 'leaving');
-  playerLight.intensity = 0; copLight.intensity = 0;
+  playerLight.intensity = 0;
   playerHuman.root.visible = true; playerHuman.setGunVisible(true);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
@@ -2299,9 +2313,8 @@ function resumeGame(reset = false) {
 /* Init, events, main loop                                             */
 /* ------------------------------------------------------------------ */
 function onResize() {
-  const w = window.innerWidth, h = window.innerHeight;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  renderer.setSize(w, h); composer.setSize(w, h);
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  applyRenderSize();
 }
 window.addEventListener('resize', onResize);
 
@@ -2318,23 +2331,82 @@ els.btnMenu.addEventListener('click', () => { audio.uiClick(); gotoMenu(); });
 els.controlsModal.addEventListener('pointerdown', (e) => { if (e.target === els.controlsModal) closeControlsModal(); });
 
 let lastT = performance.now(), fpsAcc = 0, fpsFrames = 0, fps = 60, errLogged = false;
+let frameMsAvg = 16.7, shadowTick = 0;
 const menuFocus = new THREE.Vector3(0, 0, 0);
+
+// Masque les véhicules et piétons trop loin : moins d'objets à dessiner.
+function updateVisibility(focusPos) {
+  const px = focusPos.x, pz = focusPos.z;
+  for (const car of cars) {
+    if (car === currentCar) { car.group.visible = true; continue; }
+    const dx = car.pos.x - px, dz = car.pos.z - pz;
+    car.group.visible = dx * dx + dz * dz < 175 * 175;
+  }
+  for (const ped of peds) {
+    const dx = ped.pos.x - px, dz = ped.pos.z - pz;
+    ped.human.root.visible = dx * dx + dz * dz < 110 * 110;
+  }
+}
+
+// Qualité automatique : baisse la résolution (puis passe en mode fluide)
+// si les images deviennent trop lentes. Remonte doucement si ça redevient rapide.
+function updateGovernor(rawMs) {
+  if (mode !== 'playing' || fadeOutActive || document.hidden) { govAcc = 0; govN = 0; return; }
+  const t = performance.now();
+  if (t < govSkipUntil) return;
+  if (rawMs > 250 || rawMs <= 0) return; // image isolée (onglet caché, compilation de shader)
+  govAcc += rawMs; govN++;
+  if (govN < 20 || govAcc < 900) return;
+  const avg = govAcc / govN;
+  govAcc = 0; govN = 0;
+  if (avg > 26) {
+    govGoodMs = 0;
+    if (quality === 'high' && avg > 30) {
+      applyQuality('perf', false);
+      renderScale = 0.85;
+      applyRenderSize();
+      if (!autoFluidNoted) { autoFluidNoted = true; toast('Mode fluide activé automatiquement.', 'info', 3200); }
+    } else if (renderScale > 0.51) {
+      renderScale = Math.max(0.5, renderScale - 0.12);
+      applyRenderSize();
+      govSkipUntil = t + 500;
+    }
+  } else if (avg < 15) {
+    if (renderScale < 0.999) {
+      govGoodMs += 900;
+      if (govGoodMs >= 4000) {
+        renderScale = Math.min(1, renderScale + 0.06);
+        applyRenderSize();
+        govGoodMs = 1200;
+        govSkipUntil = t + 500;
+      }
+    }
+  } else govGoodMs = 0;
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = (now - lastT) / 1000; lastT = now;
+  const rawMs = now - lastT; lastT = now;
+  let dt = rawMs / 1000;
   if (!Number.isFinite(dt) || dt <= 0) dt = 1 / 60;
+  const sampleMs = Math.min(Math.max(rawMs || 0, 0), 1000);
+  if (sampleMs > 0) {
+    fpsAcc += sampleMs; fpsFrames++;
+    frameMsAvg += (sampleMs - frameMsAvg) * 0.05;
+    if (fpsAcc >= 500) { fps = Math.round(1000 * fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
+  }
   if (dt > 0.05) dt = 0.05;
-  fpsAcc += dt; fpsFrames++;
-  if (fpsAcc >= 0.5) { fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
   try {
     if (mode === 'paused') {
-      // monde figé
+      // monde figé : on garde la dernière image sans la redessiner
+      return;
     } else if (mode === 'playing' && !fadeOutActive) {
       gameClock += dt;
       updateGameplay(dt);
       world.update(dt, player.pos, true);
       setVehicleNight(world.night);
       fx.update(dt);
+      updateGovernor(rawMs);
     } else {
       gameClock += dt;
       const isMenu = mode === 'menu';
@@ -2346,6 +2418,10 @@ function loop(now) {
       if (mode === 'transition') tickFadeIn(dt);
       else if (fadeOutActive) tickFadeOut(dt);
     }
+    updateVisibility(mode === 'menu' ? menuFocus : player.pos);
+    // ombres : 1 image sur 2 en mode fluide
+    shadowTick++;
+    if (useBloom || (shadowTick & 1) === 0) renderer.shadowMap.needsUpdate = true;
     if (useBloom) composer.render(); else renderer.render(scene, camera);
   } catch (err) {
     if (!errLogged) { errLogged = true; console.error('[NOVA] Erreur dans la boucle de jeu :', err); }
@@ -2358,6 +2434,7 @@ window.__nova = {
   get activeMission() { return activeMission; }, get cars() { return cars; }, get peds() { return peds; },
   get world() { return world; }, get audio() { return audio; }, get fps() { return fps; }, get missionCar() { return missionCar; },
   get boss() { return boss; }, get renderer() { return renderer; },
+  get scene() { return scene; }, get camera() { return camera; }, get composer() { return composer; }, get fx() { return fx; },
   start(fresh = false) { startGame(fresh); },
   continueGame() { money = save.money; missionIndex = save.missionIndex; hasProgress = true; startGame(false); },
   teleport(x, z) {
@@ -2371,15 +2448,33 @@ window.__nova = {
   giveMoney(n) { addMoney(Number(n) || 0); },
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
   pause() { pauseGame(); }, resume(reset = false) { resumeGame(reset); }, menu() { gotoMenu(); },
+  get perf() { return { fps, frameMs: +frameMsAvg.toFixed(1), renderScale: +renderScale.toFixed(2), quality, pixelRatio: +renderer.getPixelRatio().toFixed(2), useBloom, drawSize: [renderer.domElement.width, renderer.domElement.height] }; },
+  _governor(ms, k = 50) {
+    for (let i = 0; i < k; i++) { govSkipUntil = 0; updateGovernor(ms); }
+    return { quality, renderScale: +renderScale.toFixed(2), pixelRatio: +renderer.getPixelRatio().toFixed(2) };
+  },
   quality(q) { applyQuality(q === 'perf' ? 'perf' : 'high'); },
   pixelRatio(pr) {
-    const v = clamp(Number(pr) || 1, 0.25, 2);
-    renderer.setPixelRatio(v); composer.setPixelRatio(v);
-    renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight);
+    manualPixelRatio = clamp(Number(pr) || 1, 0.25, 2);
+    applyRenderSize();
   },
-  shadows(on) { renderer.shadowMap.enabled = !!on; world.sun.castShadow = !!on; },
+  shadows(on) { renderer.shadowMap.enabled = !!on; world.sun.castShadow = !!on; renderer.shadowMap.needsUpdate = true; },
   hurt(n) { damagePlayer(Math.abs(Number(n)) || 0, player.pos.x, player.pos.z, 'Test'); },
   bust() { busted(); },
+  bench(k = 20) {
+    const t0 = performance.now();
+    for (let i = 0; i < k; i++) { updateGameplay(1 / 60); world.update(1 / 60, player.pos, true); setVehicleNight(world.night); fx.update(1 / 60); }
+    const js = (performance.now() - t0) / k;
+    const gl = renderer.getContext();
+    const t1 = performance.now();
+    for (let i = 0; i < k; i++) { if (useBloom) composer.render(); else renderer.render(scene, camera); }
+    gl.finish();
+    const gpu = (performance.now() - t1) / k;
+    let lightsOn = 0;
+    scene.traverse((o) => { if (o.isLight && o.visible) lightsOn++; });
+    const inf = renderer.info;
+    return { js: +js.toFixed(2), gpu: +gpu.toFixed(2), lightsOn, calls: inf.render.calls, tris: inf.render.triangles, programs: inf.programs.length, buf: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+  },
 };
 
 // __BOOT__

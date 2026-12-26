@@ -49,8 +49,8 @@ export const CAR_TYPES = {
 const glassMaterial = new THREE.MeshStandardMaterial({
   color: 0x0a1219, roughness: 0.07, metalness: 0.92, transparent: true, opacity: 0.88, envMapIntensity: 1.7,
 });
-const bodyMaterial = new THREE.MeshPhysicalMaterial({
-  vertexColors: true, roughness: 0.3, metalness: 0.5, clearcoat: 0.85, clearcoatRoughness: 0.18, envMapIntensity: 0.9,
+const bodyMaterial = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.34, metalness: 0.45, envMapIntensity: 0.9,
 });
 const headMaterial = new THREE.MeshStandardMaterial({
   color: 0xfff8e6, emissive: 0xfff2cf, emissiveIntensity: 1.2, roughness: 0.25, metalness: 0.1, toneMapped: false,
@@ -196,7 +196,6 @@ export class Car {
     const glassGeo = taperedBodyGeo(bottomW, topW, cabH, cabLen, topLen, T.roofShift);
     glassGeo.translate(0, bodyTop + cabH / 2, T.cabZ);
     const glassMesh = new THREE.Mesh(glassGeo, glassMaterial);
-    glassMesh.castShadow = true;
 
     // roof
     const roofC = T.police ? 0x15181d : paint;
@@ -308,7 +307,6 @@ export class Car {
       wheel.position.set(sx * xW, r, isFront ? zW : -zW);
       wheel.rotation.order = 'YXZ';
       wheel.userData.front = isFront;
-      wheel.castShadow = true;
       this.bodyGroup.parent; // no-op
       this.wheels.push(wheel);
     }

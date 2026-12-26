@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeRng } from './textures.js';
 
-const personMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.03 });
-const gunMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.38, metalness: 0.75 });
+const personMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+const gunMaterial = new THREE.MeshLambertMaterial({ color: 0x1b1e23 });
 
 function colorize(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -139,7 +139,6 @@ export class Humanoid {
     this.legR.position.set(0.13, HIP_Y, 0);
     const legLMesh = new THREE.Mesh(legGeoL, personMaterial);
     const legRMesh = new THREE.Mesh(legGeoR, personMaterial);
-    legLMesh.castShadow = true; legRMesh.castShadow = true;
     this.legL.add(legLMesh); this.legR.add(legRMesh);
 
     this.torso = new THREE.Group();
@@ -159,7 +158,6 @@ export class Humanoid {
     if (opts.gun) {
       if (!gunGeoCache.geo) gunGeoCache.geo = buildGunGeo();
       this.gunMesh = new THREE.Mesh(gunGeoCache.geo, gunMaterial);
-      this.gunMesh.castShadow = true;
       this.gunMesh.position.set(0, -0.58, 0.05);
       this.armR.add(this.gunMesh);
       this.hasGun = true;
