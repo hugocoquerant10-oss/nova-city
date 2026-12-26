@@ -1,0 +1,30 @@
+name: Import NOVA CITY source
+
+on:
+  push:
+    paths:
+      - .github/workflows/import-nova-city.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger l'archive
+        run: |
+          curl -fsSL --retry 3 -o /tmp/nova.zip "https://tmpfiles.org/dl/1798311769.0b476f30414363c1/wFAXN6FRcqLH/nova-city-source.zip"
+          echo "0b0f4886d54054df2efc0707ad0d4826847e35a46d1139a8d5c750c29a2d84eb  /tmp/nova.zip" | sha256sum -c -
+      - name: Decompresser
+        run: unzip -o /tmp/nova.zip -d .
+      - name: Commit et push
+        run: |
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git rm -q .github/workflows/import-nova-city.yml
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Rend le jeu fluide : qualite Fluide par defaut, lumières réduites, ombres rapides, résolution adaptative"
+          git push
