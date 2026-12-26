@@ -36,6 +36,7 @@ const els = {
   btnRestartMission: $('btnRestartMission'), btnPauseControls: $('btnPauseControls'), btnPauseQuality: $('btnPauseQuality'),
   pauseQualityLabel: $('pauseQualityLabel'), btnMenu: $('btnMenu'), btnCloseControls: $('btnCloseControls'),
   vignette: $('vignette'), loaderText: $('loaderText'),
+  evadeWrap: $('evadeWrap'), evadeBar: $('evadeBar'), reloadBar: $('reloadBar'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -166,7 +167,7 @@ const tmpLook = new THREE.Vector3(), tmpTarget = new THREE.Vector3(), tmpDesired
 let menuT = 0;
 let shake = 0;
 
-const playerHuman = new Humanoid({ ...OUTFITS.player, gun: true, scale: 1.0 });
+const playerHuman = new Humanoid({ ...OUTFITS.player, gun: true, scale: 1.0, lit: true });
 playerHuman.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 playerHuman.root.position.copy(player.pos);
 playerHuman.root.rotation.y = player.heading;
@@ -824,9 +825,12 @@ document.addEventListener('visibilitychange', () => {
 
 const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>Clic D</b> viser</span><span><b>E</b> interagir</span><span><b>H</b> aide</span>';
 const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span>';
+let hintDimTimer = 0;
 function updateControlsHint() {
   els.controlsHint.innerHTML = currentCar ? CAR_HINT : FOOT_HINT;
   els.controlsHint.classList.remove('dim');
+  clearTimeout(hintDimTimer);
+  hintDimTimer = setTimeout(() => els.controlsHint.classList.add('dim'), 10000);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1773,6 +1777,8 @@ function updateWeaponHUD() {
   setText(els.ammoReserve, String(reserve[wi]));
   els.weaponAmmoRow.classList.toggle('low', ammo[wi] <= Math.max(1, Math.floor(w.mag * 0.25)));
   setText(els.reloadLabel, reload ? 'RECHARGEMENT' : ammo[wi] === 0 ? 'À RECHARGER' : '');
+  els.weaponCard.classList.toggle('reloading', !!reload);
+  setWidth(els.reloadBar, reload ? (1 - reload.t / reload.total) * 100 : 0);
   for (const s of els.weaponSlots.children) s.classList.toggle('active', Number(s.dataset.slot) === wi);
   els.crosshair.classList.toggle('reloading', !!reload);
   els.crosshair.classList.toggle('aiming', !isTouch && mouse.right && !currentCar);
@@ -1788,6 +1794,14 @@ function updateHUD(dt) {
   setWidth(els.armorBar, clamp(player.armor, 0, 100));
   setText(els.armorNum, String(Math.ceil(player.armor)));
   els.wantedStars.classList.toggle('flash', wanted.flash > 0);
+  // barre d'évasion : se remplit quand la police vous perd de vue
+  els.evadeWrap.classList.toggle('hidden', wanted.stars === 0);
+  if (wanted.stars > 0) {
+    setWidth(els.evadeBar, clamp(wanted.evade / (8 + wanted.stars * 2.2), 0, 1) * 100);
+    els.evadeWrap.classList.toggle('searching', wanted.evade <= 0.01);
+  }
+  // alerte de vie basse
+  els.vignette.classList.toggle('danger', hp > 0 && hp < 30);
   updateWeaponHUD();
   if (currentCar) {
     const car = currentCar;

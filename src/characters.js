@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeRng } from './textures.js';
 
 const personMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Player-only material: slight emissive lift so the skin stays readable in shade, at dusk and at night.
+const playerMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x232b33 });
 const gunMaterial = new THREE.MeshLambertMaterial({ color: 0x1b1e23 });
 
 function colorize(geo, color) {
@@ -31,76 +33,152 @@ const HIP_Y = 0.89;
 
 function buildLegGeo(o, side) {
   const parts = [];
+  const outer = side === 'L' ? -1 : 1;
   parts.push(part(new THREE.CapsuleGeometry(0.098, 0.64, 4, 10), o.pants, 0, -0.43, 0));
+  // ribbed ankle cuff
+  if (o.cuff) parts.push(part(new THREE.CylinderGeometry(0.1, 0.097, 0.06, 10), o.cuff, 0, -0.765, 0));
+  // shoe + sole
   parts.push(part(new THREE.BoxGeometry(0.195, 0.11, 0.33), o.shoes, 0, -0.84, 0.06));
-  // shoe sole
   parts.push(part(new THREE.BoxGeometry(0.2, 0.035, 0.345), 0x1a1a1c, 0, -0.878, 0.06));
-  // knee / thigh tones
+  // sneaker details: toe cap, heel tab, side stripe, lace panel
+  if (o.sneakerAccent) {
+    parts.push(part(new THREE.BoxGeometry(0.19, 0.075, 0.1), o.shoes, 0, -0.832, 0.215));
+    parts.push(part(new THREE.BoxGeometry(0.15, 0.06, 0.045), o.sneakerAccent, 0, -0.815, -0.112));
+    parts.push(part(new THREE.BoxGeometry(0.02, 0.05, 0.2), o.sneakerAccent, outer * 0.099, -0.84, 0.05));
+    parts.push(part(new THREE.BoxGeometry(0.014, 0.07, 0.1), 0xcfc9bd, outer * 0.097, -0.79, 0.11));
+  }
+  // cargo pocket on the outer thigh
+  if (o.cargo) {
+    parts.push(part(new THREE.BoxGeometry(0.06, 0.21, 0.17), o.cargoPocket || o.pants, outer * 0.103, -0.37, 0.015));
+    parts.push(part(new THREE.BoxGeometry(0.066, 0.045, 0.18), o.cuff || o.pants, outer * 0.105, -0.275, 0.015));
+  }
+  // knee seam
   if (o.kneePad) parts.push(part(new THREE.BoxGeometry(0.16, 0.17, 0.1), o.kneePad, 0, -0.44, 0.075));
-  void side;
   return mergeGeometries(parts, false);
 }
 
 function buildArmGeo(o, side) {
   const parts = [];
   const sign = side === 'L' ? -1 : 1;
-  parts.push(part(new THREE.CapsuleGeometry(0.085, 0.38, 4, 10), o.jacket, 0, -0.3, 0));
-  // cuff / sleeve detail
-  parts.push(part(new THREE.CylinderGeometry(0.092, 0.095, 0.07, 10), o.accent, 0, -0.49, 0));
-  // glove / hand
-  parts.push(part(new THREE.SphereGeometry(0.085, 10, 8), o.gloves || o.skin, 0, -0.6, 0.01));
-  void sign;
+  // puffy bomber shoulder
+  parts.push(part(new THREE.SphereGeometry(0.105, 12, 9), o.sleeve || o.jacket, 0, -0.055, 0, null, [1.02, 0.92, 1.0]));
+  parts.push(part(new THREE.CapsuleGeometry(0.085, 0.38, 4, 10), o.sleeve || o.jacket, 0, -0.3, 0));
+  // ribbed cuff (+ thin accent stripe and elbow patch on the player)
+  parts.push(part(new THREE.CylinderGeometry(0.09, 0.086, 0.075, 10), o.cuff || o.accent, 0, -0.49, 0));
+  if (o.playerDetails) {
+    parts.push(part(new THREE.CylinderGeometry(0.093, 0.093, 0.018, 10), o.accent, 0, -0.452, 0));
+    parts.push(part(new THREE.BoxGeometry(0.115, 0.12, 0.05), o.sleeve || o.jacket, 0, -0.3, -0.07));
+  }
+  // glove / hand + thumb
+  parts.push(part(new THREE.SphereGeometry(0.085, 10, 8), o.gloves || o.skin, 0, -0.6, 0.01, null, [0.92, 1.05, 1.0]));
+  if (o.playerDetails) parts.push(part(new THREE.CapsuleGeometry(0.032, 0.05, 3, 6), o.gloves || o.skin, sign * 0.055, -0.585, 0.065, [0.5, 0, -sign * 0.55]));
+  // wristwatch on the left arm
+  if (o.watch && side === 'L') {
+    parts.push(part(new THREE.CylinderGeometry(0.092, 0.092, 0.04, 10), 0x14181d, 0, -0.42, 0));
+    parts.push(part(new THREE.BoxGeometry(0.028, 0.055, 0.07), o.watch, sign * 0.094, -0.42, 0.01));
+    parts.push(part(new THREE.BoxGeometry(0.034, 0.026, 0.038), 0x10151b, sign * 0.094, -0.42, 0.01));
+  }
   return mergeGeometries(parts, false);
 }
 
 function buildTorsoGeo(o) {
   const parts = [];
   const wide = o.wide || 1;
+  const det = !!o.playerDetails;
   // pelvis
   parts.push(part(new THREE.BoxGeometry(0.4 * wide, 0.2, 0.26), o.pants, 0, 0.04, 0));
+  // tee hem peeking under the jacket
+  if (o.teeHem) parts.push(part(new THREE.BoxGeometry(0.44 * wide, 0.075, 0.295), o.shirt || o.accent, 0, 0.07, 0));
+  // ribbed jacket hem
+  if (o.hem) parts.push(part(new THREE.BoxGeometry(0.5 * wide, 0.075, 0.34), o.hem, 0, 0.135, 0));
   // belt
   parts.push(part(new THREE.BoxGeometry(0.43 * wide, 0.06, 0.285), o.belt || 0x1b1d21, 0, 0.15, 0));
   parts.push(part(new THREE.BoxGeometry(0.075, 0.07, 0.03), 0xd7c06a, 0, 0.15, 0.148));
   // torso (capsule scaled)
-  parts.push(part(new THREE.CapsuleGeometry(0.2, 0.34, 5, 12), o.jacket, 0, 0.37, 0, null, [1.35 * wide, 0.9, 0.82]));
+  parts.push(part(new THREE.CapsuleGeometry(0.2, 0.34, 5, 12), o.jacket, 0, 0.37, 0, null, [1.35 * wide, 0.9, 0.84]));
   // chest shirt / zip
   parts.push(part(new THREE.BoxGeometry(0.11 * wide, 0.43, 0.035), o.shirt || o.accent, 0, 0.42, 0.168));
   if (o.vest) {
     parts.push(part(new THREE.BoxGeometry(0.47 * wide, 0.4, 0.05), o.vest, 0, 0.42, 0.155));
     parts.push(part(new THREE.BoxGeometry(0.34 * wide, 0.12, 0.06), o.vest, 0, 0.95, 0.14));
+  } else if (det) {
+    // zipper, zip pull, chest badge, slanted pocket zips
+    parts.push(part(new THREE.BoxGeometry(0.022, 0.42, 0.02), 0xd7dbde, 0, 0.42, 0.19));
+    parts.push(part(new THREE.BoxGeometry(0.05, 0.07, 0.03), o.accent, 0, 0.65, 0.176));
+    parts.push(part(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 6), o.accent, 0.125, 0.56, 0.152, [Math.PI / 2, 0, 0]));
+    parts.push(part(new THREE.CylinderGeometry(0.022, 0.022, 0.026, 6), 0x161b21, 0.125, 0.56, 0.154, [Math.PI / 2, 0, 0]));
+    for (const sx of [-1, 1]) parts.push(part(new THREE.BoxGeometry(0.075, 0.018, 0.02), 0x1a2228, sx * 0.125, 0.3, 0.156, [0, 0, sx * 0.5]));
+  }
+  // hood bunched behind the neck
+  if (o.hood) {
+    parts.push(part(new THREE.SphereGeometry(0.16, 12, 8), o.collar || o.jacket, 0, 0.71, -0.13, null, [1.25, 0.62, 0.9]));
+    parts.push(part(new THREE.BoxGeometry(0.24, 0.065, 0.05), o.hem || o.jacket, 0, 0.72, -0.205));
   }
   if (o.backpack) {
-    parts.push(part(new THREE.BoxGeometry(0.37, 0.43, 0.17), o.backpack, 0, 0.42, -0.23));
-    parts.push(part(new THREE.BoxGeometry(0.28, 0.14, 0.05), o.accent, 0, 0.35, -0.325));
-    parts.push(part(new THREE.BoxGeometry(0.07, 0.34, 0.035), o.accent, -0.16, 0.46, 0.19));
-    parts.push(part(new THREE.BoxGeometry(0.07, 0.34, 0.035), o.accent, 0.16, 0.46, 0.19));
+    if (det) {
+      // tech backpack: body, lid, handle, front pocket, reflective strips, buckles, bottle pocket, straps
+      parts.push(part(new THREE.BoxGeometry(0.37, 0.44, 0.17), o.backpack, 0, 0.42, -0.245));
+      parts.push(part(new THREE.BoxGeometry(0.33, 0.09, 0.17), o.backpack, 0, 0.66, -0.24));
+      parts.push(part(new THREE.BoxGeometry(0.13, 0.035, 0.05), o.hem || o.backpack, 0, 0.718, -0.185));
+      parts.push(part(new THREE.BoxGeometry(0.27, 0.21, 0.055), 0x151c24, 0, 0.335, -0.352));
+      parts.push(part(new THREE.BoxGeometry(0.24, 0.022, 0.02), o.accent, 0, 0.428, -0.38));
+      for (const yy of [0.47, 0.545]) parts.push(part(new THREE.BoxGeometry(0.285, 0.03, 0.012), o.accent, 0, yy, -0.334));
+      for (const sx of [-1, 1]) parts.push(part(new THREE.BoxGeometry(0.045, 0.05, 0.02), 0x0e1318, sx * 0.11, 0.46, -0.342));
+      parts.push(part(new THREE.BoxGeometry(0.06, 0.16, 0.11), 0x151c24, 0.205, 0.3, -0.24));
+      for (const sx of [-1, 1]) {
+        parts.push(part(new THREE.BoxGeometry(0.075, 0.2, 0.035), 0x141b22, sx * 0.155, 0.585, 0.172));
+        parts.push(part(new THREE.BoxGeometry(0.075, 0.21, 0.035), 0x141b22, sx * 0.15, 0.35, 0.185));
+        parts.push(part(new THREE.BoxGeometry(0.09, 0.04, 0.03), o.accent, sx * 0.152, 0.475, 0.2));
+      }
+    } else {
+      parts.push(part(new THREE.BoxGeometry(0.37, 0.43, 0.17), o.backpack, 0, 0.42, -0.23));
+      parts.push(part(new THREE.BoxGeometry(0.28, 0.14, 0.05), o.accent, 0, 0.35, -0.325));
+      parts.push(part(new THREE.BoxGeometry(0.07, 0.34, 0.035), o.accent, -0.16, 0.46, 0.19));
+      parts.push(part(new THREE.BoxGeometry(0.07, 0.34, 0.035), o.accent, 0.16, 0.46, 0.19));
+    }
   }
   // collar
   parts.push(part(new THREE.CylinderGeometry(0.115, 0.14, 0.09, 10), o.collar || o.jacket, 0, 0.7, 0));
   // neck
-  parts.push(part(new THREE.CylinderGeometry(0.065, 0.07, 0.11, 8), o.skin, 0, 0.73, 0));
-  // head
-  parts.push(part(new THREE.SphereGeometry(0.152, 14, 10), o.skin, 0, 0.845, 0, null, [1, 1.1, 0.97]));
-  // ears
-  parts.push(part(new THREE.SphereGeometry(0.035, 6, 5), o.skin, -0.152, 0.84, 0, null, [0.5, 1, 0.7]));
-  parts.push(part(new THREE.SphereGeometry(0.035, 6, 5), o.skin, 0.152, 0.84, 0, null, [0.5, 1, 0.7]));
-  // nose
-  parts.push(part(new THREE.BoxGeometry(0.03, 0.05, 0.045), o.nose || o.skin, 0, 0.825, 0.155));
-  // eyes + brows
+  parts.push(part(new THREE.CylinderGeometry(0.066, 0.072, 0.11, 8), o.skin, 0, 0.73, 0));
+  // head, jaw, ears
+  parts.push(part(new THREE.SphereGeometry(0.152, 16, 12), o.skin, 0, 0.845, 0, null, [0.97, 1.08, 0.98]));
+  parts.push(part(new THREE.SphereGeometry(0.092, 12, 9), o.skin, 0, 0.772, 0.04, null, [1.16, 0.86, 1.06]));
+  parts.push(part(new THREE.SphereGeometry(0.036, 7, 6), o.skin, -0.148, 0.845, -0.005, null, [0.5, 1, 0.75]));
+  parts.push(part(new THREE.SphereGeometry(0.036, 7, 6), o.skin, 0.148, 0.845, -0.005, null, [0.5, 1, 0.75]));
+  // nose + bridge
+  parts.push(part(new THREE.BoxGeometry(0.032, 0.056, 0.05), o.nose || o.skin, 0, 0.822, 0.152));
+  parts.push(part(new THREE.BoxGeometry(0.026, 0.05, 0.035), o.nose || o.skin, 0, 0.85, 0.142));
+  // eyes (white + pupil) and brows
   for (const sx of [-1, 1]) {
-    parts.push(part(new THREE.BoxGeometry(0.034, 0.022, 0.02), 0x141212, sx * 0.055, 0.865, 0.139));
-    parts.push(part(new THREE.BoxGeometry(0.05, 0.012, 0.02), o.hair, sx * 0.055, 0.892, 0.14));
+    parts.push(part(new THREE.BoxGeometry(0.05, 0.032, 0.016), 0xe9e3d6, sx * 0.058, 0.868, 0.139));
+    parts.push(part(new THREE.BoxGeometry(0.022, 0.026, 0.02), 0x161311, sx * 0.054, 0.867, 0.143));
+    parts.push(part(new THREE.BoxGeometry(0.056, 0.014, 0.022), o.hair, sx * 0.058, 0.9, 0.139, [0, 0, sx * 0.1]));
   }
-  // mouth
-  parts.push(part(new THREE.BoxGeometry(0.06, 0.012, 0.02), 0x6e4038, 0, 0.775, 0.147));
+  // mouth + lower lip
+  parts.push(part(new THREE.BoxGeometry(0.058, 0.013, 0.022), 0x6e4038, 0, 0.775, 0.143));
+  parts.push(part(new THREE.BoxGeometry(0.04, 0.01, 0.018), 0xa56a5e, 0, 0.764, 0.145));
   // hair / hat
   if (o.hat) {
-    parts.push(part(new THREE.CylinderGeometry(0.162, 0.168, 0.095, 12), o.hat.color, 0, 0.965, -0.005));
-    parts.push(part(new THREE.BoxGeometry(0.245, 0.024, 0.16), o.hat.color, 0, 0.925, 0.155));
-    parts.push(part(new THREE.BoxGeometry(0.2, 0.055, 0.03), o.hat.accent || o.accent, 0, 0.97, 0.157));
-    if (o.hat.badge) parts.push(part(new THREE.BoxGeometry(0.055, 0.06, 0.025), o.hat.badge, 0, 0.995, 0.166));
+    // hair under the cap + sideburns
+    parts.push(part(new THREE.BoxGeometry(0.25, 0.09, 0.06), o.hair, 0, 0.88, -0.115));
+    for (const sx of [-1, 1]) parts.push(part(new THREE.BoxGeometry(0.02, 0.075, 0.075), o.hair, sx * 0.137, 0.875, 0.015));
+    // cap crown, button, curved brim
+    parts.push(part(new THREE.CylinderGeometry(0.152, 0.166, 0.1, 16), o.hat.color, 0, 0.972, -0.006));
+    parts.push(part(new THREE.SphereGeometry(0.02, 8, 6), o.hat.color, 0, 1.026, -0.006));
+    parts.push(part(new THREE.BoxGeometry(0.245, 0.022, 0.17), o.hat.color, 0, 0.93, 0.165, [-0.12, 0, 0]));
+    parts.push(part(new THREE.BoxGeometry(0.25, 0.035, 0.07), o.hat.color, 0, 0.925, 0.085));
+    // front accent band, back strap, badge
+    parts.push(part(new THREE.BoxGeometry(0.2, 0.055, 0.03), o.hat.accent || o.accent, 0, 0.972, 0.152));
+    parts.push(part(new THREE.BoxGeometry(0.11, 0.034, 0.025), o.hat.color, 0, 0.94, -0.16));
+    if (o.hat.badge) {
+      parts.push(part(new THREE.CylinderGeometry(0.036, 0.036, 0.022, 6), o.hat.badge, 0, 0.975, 0.172, [Math.PI / 2, 0, 0]));
+      parts.push(part(new THREE.CylinderGeometry(0.018, 0.018, 0.028, 6), 0x161b21, 0, 0.975, 0.174, [Math.PI / 2, 0, 0]));
+    }
   } else {
     parts.push(part(new THREE.SphereGeometry(0.16, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), o.hair, 0, 0.85, -0.005));
+    // fringe
+    parts.push(part(new THREE.BoxGeometry(0.2, 0.045, 0.05), o.hair, 0.03, 0.925, 0.1, [0.15, 0, -0.18]));
     if (o.longHair) {
       parts.push(part(new THREE.CapsuleGeometry(0.12, 0.18, 4, 8), o.hair, 0, 0.72, -0.11, null, [1.3, 1, 0.7]));
     }
@@ -132,18 +210,19 @@ export class Humanoid {
     const armGeoL = buildArmGeo(opts, 'L');
     const armGeoR = buildArmGeo(opts, 'R');
     const torsoGeo = buildTorsoGeo(opts);
+    const bodyMat = opts.lit ? playerMaterial : personMaterial;
 
     this.legL = new THREE.Group();
     this.legL.position.set(-0.13, HIP_Y, 0);
     this.legR = new THREE.Group();
     this.legR.position.set(0.13, HIP_Y, 0);
-    const legLMesh = new THREE.Mesh(legGeoL, personMaterial);
-    const legRMesh = new THREE.Mesh(legGeoR, personMaterial);
+    const legLMesh = new THREE.Mesh(legGeoL, bodyMat);
+    const legRMesh = new THREE.Mesh(legGeoR, bodyMat);
     this.legL.add(legLMesh); this.legR.add(legRMesh);
 
     this.torso = new THREE.Group();
     this.torso.position.set(0, HIP_Y, 0);
-    const torsoMesh = new THREE.Mesh(torsoGeo, personMaterial);
+    const torsoMesh = new THREE.Mesh(torsoGeo, bodyMat);
     torsoMesh.castShadow = true;
     this.torso.add(torsoMesh);
 
@@ -151,8 +230,8 @@ export class Humanoid {
     this.armL.position.set(-0.32, 0.59, 0);
     this.armR = new THREE.Group();
     this.armR.position.set(0.32, 0.59, 0);
-    const armLMesh = new THREE.Mesh(armGeoL, personMaterial);
-    const armRMesh = new THREE.Mesh(armGeoR, personMaterial);
+    const armLMesh = new THREE.Mesh(armGeoL, bodyMat);
+    const armRMesh = new THREE.Mesh(armGeoR, bodyMat);
     this.armL.add(armLMesh); this.armR.add(armRMesh);
 
     if (opts.gun) {
@@ -225,9 +304,10 @@ export class Humanoid {
 
 export const OUTFITS = {
   player: {
-    skin: 0xb9805c, nose: 0xa9714f, hair: 0x241b15, jacket: 0x2c3a3d, shirt: 0xd8d2c4, accent: 0xff8a2a,
-    pants: 0x232a33, shoes: 0xe8e4db, backpack: 0x1b2229, collar: 0x222d30,
-    hat: { color: 0x1b2127, accent: 0xff8a2a }, wide: 1.0,
+    skin: 0xd39b74, nose: 0xb9825d, hair: 0x211913, jacket: 0x3d5b70, sleeve: 0x30495c, shirt: 0xf3ede0, accent: 0xff9233,
+    pants: 0x2e3d4c, cargoPocket: 0x3a4c5e, cuff: 0x24323f, shoes: 0xf3efe5, backpack: 0x273643, collar: 0x2c4558,
+    hat: { color: 0x24323f, accent: 0xff9233, badge: 0xff9233 }, gloves: 0x263039, wide: 1.04,
+    teeHem: true, hem: 0x24323f, hood: true, cargo: true, watch: 0xff9233, sneakerAccent: 0xff9233, playerDetails: true,
   },
   police: {
     skin: 0xb9805c, nose: 0xa9714f, hair: 0x17130f, jacket: 0x1b2c55, shirt: 0x243a6b, accent: 0xf2c14e,

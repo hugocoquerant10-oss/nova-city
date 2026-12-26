@@ -25,11 +25,15 @@
       </div>
 
       <div class="top-right">
-        <div class="wanted" id="wantedStars" aria-label="Niveau de recherche">
-          <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+        <div class="wanted-wrap" id="wantedWrap">
+          <div class="wanted" id="wantedStars" aria-label="Niveau de recherche">
+            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+          </div>
+          <div class="evade hidden" id="evadeWrap"><span>ÉVASION</span><div class="evade-bar"><i id="evadeBar"></i></div></div>
         </div>
-        <div class="money-row">
+        <div class="cash-pill">
           <span class="clock" id="clock">17:36</span>
+          <span class="cash-sep"></span>
           <span class="money" id="money">$500</span>
         </div>
         <div class="weapon-card" id="weaponCard">
@@ -41,24 +45,26 @@
           <div class="weapon-slots" id="weaponSlots">
             <span data-slot="0" class="active">1</span><span data-slot="1">2</span><span data-slot="2">3</span>
           </div>
+          <div class="weapon-reload"><i id="reloadBar"></i></div>
         </div>
       </div>
 
       <div class="bottom-left">
         <div class="minimap-wrap" id="minimapWrap">
           <canvas id="minimap" width="440" height="440"></canvas>
+          <div class="minimap-scan"></div>
+          <div class="minimap-frame"></div>
           <div class="minimap-zone"><span class="zone-dot"></span><span id="zoneName">CENTRE-VILLE</span></div>
           <div class="minimap-north">N</div>
-          <div class="minimap-scan"></div>
         </div>
         <div class="vitals">
-          <div class="vital-row">
-            <span class="vital-label">VIE</span>
+          <div class="vital-row" aria-label="Vie">
+            <span class="vital-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.5-8.7C.6 8.9 2.3 4.6 6.2 4.6c2.2 0 3.8 1.2 4.8 2.8 1-1.6 2.6-2.8 4.8-2.8 3.9 0 5.6 4.3 3.7 7.7C19.2 16.4 12 21 12 21z"/></svg></span>
             <div class="vital-bar health"><i id="healthBar"></i></div>
             <span class="vital-num" id="healthNum">100</span>
           </div>
-          <div class="vital-row">
-            <span class="vital-label">ARMURE</span>
+          <div class="vital-row" aria-label="Armure">
+            <span class="vital-ico armor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3.2v5.6c0 5-3.3 9.2-8 11.2-4.7-2-8-6.2-8-11.2V5.2L12 2zm0 2.3L6 6.6v4.2c0 3.9 2.4 7.2 6 9 3.6-1.8 6-5.1 6-9V6.6l-6-2.3z"/></svg></span>
             <div class="vital-bar armor"><i id="armorBar"></i></div>
             <span class="vital-num" id="armorNum">50</span>
           </div>
