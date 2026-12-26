@@ -21,9 +21,9 @@ const els = {
   missionTag: $('missionTag'), missionTitle: $('missionTitle'), missionObjective: $('missionObjective'),
   missionProgress: $('missionProgress'), missionProgressText: $('missionProgressText'), missionProgressValue: $('missionProgressValue'),
   missionProgressBar: $('missionProgressBar'), wantedStars: $('wantedStars'), clock: $('clock'), money: $('money'),
-  weaponCard: $('weaponCard'), weaponIcon: $('weaponIcon'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'),
+  weaponCard: $('weaponCard'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'),
   ammoReserve: $('ammoReserve'), reloadLabel: $('reloadLabel'), weaponAmmoRow: document.querySelector('.weapon-ammo'),
-  weaponSlots: $('weaponSlots'), minimap: $('minimap'), zoneName: $('zoneName'), healthBar: $('healthBar'), armorBar: $('armorBar'),
+  minimap: $('minimap'), zoneName: $('zoneName'), healthBar: $('healthBar'), armorBar: $('armorBar'),
   healthNum: $('healthNum'), armorNum: $('armorNum'), vehicleHud: $('vehicleHud'), speedNum: $('speedNum'),
   speedBar: $('speedBar'), vehicleName: $('vehicleName'), vehicleHealthBar: $('vehicleHealthBar'), radioStation: $('radioStation'),
   crosshair: $('crosshair'), hitmarker: $('hitmarker'), prompt: $('prompt'), promptKey: $('promptKey'), promptText: $('promptText'),
@@ -1768,18 +1768,17 @@ function updateMission(dt) {
 function refreshWantedHUD() {
   const stars = els.wantedStars.children;
   for (let i = 0; i < stars.length; i++) stars[i].classList.toggle('on', i < wanted.stars);
+  els.wantedStars.classList.toggle('hidden', wanted.stars === 0);
 }
 function updateWeaponHUD() {
   const wi = player.weapon, w = WEAPONS[wi];
   setText(els.weaponName, w.name);
-  setText(els.weaponIcon, w.icon);
   setText(els.ammoCurrent, String(ammo[wi]));
   setText(els.ammoReserve, String(reserve[wi]));
   els.weaponAmmoRow.classList.toggle('low', ammo[wi] <= Math.max(1, Math.floor(w.mag * 0.25)));
   setText(els.reloadLabel, reload ? 'RECHARGEMENT' : ammo[wi] === 0 ? 'À RECHARGER' : '');
   els.weaponCard.classList.toggle('reloading', !!reload);
   setWidth(els.reloadBar, reload ? (1 - reload.t / reload.total) * 100 : 0);
-  for (const s of els.weaponSlots.children) s.classList.toggle('active', Number(s.dataset.slot) === wi);
   els.crosshair.classList.toggle('reloading', !!reload);
   els.crosshair.classList.toggle('aiming', !isTouch && mouse.right && !currentCar);
 }
@@ -1794,6 +1793,7 @@ function updateHUD(dt) {
   setWidth(els.armorBar, clamp(player.armor, 0, 100));
   setText(els.armorNum, String(Math.ceil(player.armor)));
   els.wantedStars.classList.toggle('flash', wanted.flash > 0);
+  els.wantedStars.classList.toggle('hidden', wanted.stars === 0);
   // barre d'évasion : se remplit quand la police vous perd de vue
   els.evadeWrap.classList.toggle('hidden', wanted.stars === 0);
   if (wanted.stars > 0) {
