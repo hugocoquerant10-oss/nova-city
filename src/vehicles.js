@@ -49,8 +49,9 @@ export const CAR_TYPES = {
 const glassMaterial = new THREE.MeshStandardMaterial({
   color: 0x0a1219, roughness: 0.07, metalness: 0.92, transparent: true, opacity: 0.88, envMapIntensity: 1.7,
 });
-const bodyMaterial = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.34, metalness: 0.45, envMapIntensity: 0.9,
+// Peinture vernie (clearcoat) : reflets profonds façon voiture de sport.
+const bodyMaterial = new THREE.MeshPhysicalMaterial({
+  vertexColors: true, roughness: 0.3, metalness: 0.55, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.15,
 });
 const headMaterial = new THREE.MeshStandardMaterial({
   color: 0xfff8e6, emissive: 0xfff2cf, emissiveIntensity: 1.2, roughness: 0.25, metalness: 0.1, toneMapped: false,
@@ -96,16 +97,41 @@ function taperedBodyGeo(bottomW, topW, h, bottomL, topL, zShift = 0) {
 }
 
 function createWheelGeometry(r) {
-  const tire = new THREE.CylinderGeometry(r, r, 0.26, 18);
+  const tire = new THREE.CylinderGeometry(r, r, 0.26, 22);
   tire.rotateZ(Math.PI / 2);
   paintGeo(tire, 0x15171b);
-  const rim = new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.272, 12);
-  rim.rotateZ(Math.PI / 2);
-  paintGeo(rim, 0xb8c0c8);
-  const hub = new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.285, 8);
+  const parts = [tire];
+  // disque de jante sombre
+  const dish = new THREE.CylinderGeometry(r * 0.64, r * 0.64, 0.268, 20);
+  dish.rotateZ(Math.PI / 2);
+  paintGeo(dish, 0x23272d);
+  parts.push(dish);
+  // rebord de jante chromé des deux côtés
+  for (const sx of [-1, 1]) {
+    const lip = new THREE.TorusGeometry(r * 0.65, 0.032, 6, 22);
+    lip.rotateY(Math.PI / 2);
+    lip.translate(sx * 0.125, 0, 0);
+    paintGeo(lip, 0xc6ccd3);
+    parts.push(lip);
+  }
+  // 5 branches d'alloy
+  for (let i = 0; i < 5; i++) {
+    const sp = new THREE.BoxGeometry(0.288, r * 1.18, 0.085);
+    sp.rotateX((i / 5) * Math.PI * 2);
+    sp.translate(0.006, 0, 0);
+    paintGeo(sp, 0xd2d8de);
+    parts.push(sp);
+  }
+  // moyeu + écrou central
+  const hub = new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.305, 10);
   hub.rotateZ(Math.PI / 2);
-  paintGeo(hub, 0x2a2e34);
-  return mergeGeometries([tire, rim, hub], false);
+  paintGeo(hub, 0x9aa2ab);
+  parts.push(hub);
+  const cap = new THREE.CylinderGeometry(r * 0.09, r * 0.09, 0.32, 8);
+  cap.rotateZ(Math.PI / 2);
+  paintGeo(cap, 0x1c1f24);
+  parts.push(cap);
+  return mergeGeometries(parts, false);
 }
 
 function wrapAngle(a) {
@@ -238,6 +264,34 @@ export class Car {
       ex.rotateX(Math.PI / 2);
       ex.translate(-W * 0.27, bodyBase + 0.02, -L / 2 - 0.04);
       parts.push(paintGeo(ex, 0x6a7077));
+    }
+
+    // lignes de portes, poignées, plaque avant, antenne
+    {
+      const beltY = bodyBase + T.bodyH * 0.74;
+      const seams = [T.cabZ + cabLen * 0.12, T.cabZ - cabLen * 0.34];
+      const handles = [T.cabZ + cabLen * 0.16, T.cabZ - cabLen * 0.3];
+      for (const sx of [-1, 1]) {
+        for (const sz of seams) {
+          parts.push(coloredBox(0.012, T.bodyH * 0.8, 0.022, 0x101317, sx * (W / 2 + 0.006), bodyBase + T.bodyH * 0.5, sz));
+        }
+        for (const sz of handles) {
+          parts.push(coloredBox(0.04, 0.045, 0.2, 0x2b3037, sx * (W / 2 + 0.025), beltY, sz - 0.18));
+        }
+      }
+      parts.push(coloredBox(0.52, 0.13, 0.035, 0xd8d8d2, 0, bodyBase + 0.22, L / 2 + 0.06));
+      if (!T.cargo) {
+        const ant = new THREE.CylinderGeometry(0.012, 0.022, T.spoiler ? 0.3 : 0.62, 5);
+        ant.rotateX(T.spoiler ? 0.95 : 0.3);
+        ant.translate(0, bodyTop + cabH + 0.18, T.cabZ + T.roofShift - topLen * 0.36);
+        parts.push(paintGeo(ant, 0x15181c));
+      }
+      // ailettes de toit (barres de galerie) sur SUV et fourgon
+      if (T.cargo || T.bed) {
+        for (const sx of [-1, 1]) {
+          parts.push(coloredBox(0.06, 0.06, topLen * 0.82, trim, sx * W * 0.34, bodyTop + cabH + 0.11, T.cabZ + T.roofShift));
+        }
+      }
     }
 
     if (T.police) {

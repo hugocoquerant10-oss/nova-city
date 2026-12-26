@@ -180,6 +180,7 @@ export class City {
     this.buildings = [];
     this.lamps = [];
     this.treeSpots = [];
+    this.palmSpots = [];
     this.signMats = [];
     this.neonMats = [];
     this.windowMats = [];
@@ -923,9 +924,9 @@ export class City {
       const along = -266 + k * 76;
       for (const side of [-1, 1]) {
         this.lamps.push({ x: along + 20, z: side * 321.5, y: 0.1, sx: 0, sz: side, rot: side > 0 ? -Math.PI / 2 : Math.PI / 2, corner: true, promenade: true });
-        treeSpots.push({ x: along - 18, z: side * 322.5, y: 0.1, s: 0.95 + r() * 0.4, hue: r() });
+        this.palmSpots.push({ x: along - 18, z: side * 322.5, y: 0.1, s: 0.95 + r() * 0.35, hue: r() });
         this.lamps.push({ x: side * 321.5, z: along + 20, y: 0.1, sx: side, sz: 0, rot: side > 0 ? 0 : Math.PI, corner: true, promenade: true });
-        treeSpots.push({ x: side * 322.5, z: along - 18, y: 0.1, s: 0.95 + r() * 0.4, hue: r() });
+        this.palmSpots.push({ x: side * 322.5, z: along - 18, y: 0.1, s: 0.95 + r() * 0.35, hue: r() });
       }
     }
 
@@ -967,6 +968,53 @@ export class City {
     leavesA.instanceMatrix.needsUpdate = true;
     leavesB.instanceMatrix.needsUpdate = true;
     this.scene.add(trunks, leavesA, leavesB);
+
+    // Palmiers instanciés le long de la promenade (façon avenue côtière de GTA)
+    if (this.palmSpots.length > 0) {
+      const trunkParts = [];
+      let crownX = 0, crownY = 0;
+      for (let k = 0; k < 6; k++) {
+        const hSeg = 1.45 - k * 0.06;
+        const lean = k * k * 0.045;
+        const seg = new THREE.CylinderGeometry(0.2 - k * 0.018, 0.24 - k * 0.016, hSeg, 7);
+        seg.translate(lean, crownY + hSeg / 2, 0);
+        trunkParts.push(seg);
+        crownX = lean; crownY += hSeg - 0.02;
+      }
+      const palmTrunkGeo = mergeGeometries(trunkParts, false);
+      const fronds = [];
+      for (let k = 0; k < 11; k++) {
+        const long = k % 2 === 0;
+        const len = long ? 3.5 : 2.9;
+        const droop = long ? 0.5 : 0.95;
+        const f = new THREE.ConeGeometry(0.36, len, 4, 1, false);
+        f.rotateX(Math.PI / 2 + droop);
+        f.translate(0, 0, len * 0.48);
+        f.rotateY((k / 11) * Math.PI * 2 + 0.2);
+        f.translate(crownX, crownY, 0);
+        fronds.push(f);
+      }
+      const core = new THREE.SphereGeometry(0.36, 8, 6);
+      core.translate(crownX, crownY, 0);
+      fronds.push(core);
+      const palmLeafGeo = mergeGeometries(fronds, false);
+      const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 0.88, metalness: 0, flatShading: true });
+      const pn = this.palmSpots.length;
+      const pTrunks = new THREE.InstancedMesh(palmTrunkGeo, this.mat.trunk, pn);
+      const pLeaves = new THREE.InstancedMesh(palmLeafGeo, palmLeafMat, pn);
+      pTrunks.castShadow = true; pLeaves.castShadow = true;
+      this.palmSpots.forEach((t, idx) => {
+        q.setFromAxisAngle(up, t.hue * Math.PI * 2);
+        m.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(t.s, t.s, t.s));
+        pTrunks.setMatrixAt(idx, m);
+        pLeaves.setMatrixAt(idx, m);
+        col.setHSL(0.27 + t.hue * 0.06, 0.42 + t.hue * 0.1, 0.3 + t.hue * 0.08);
+        pLeaves.setColorAt(idx, col);
+      });
+      pTrunks.instanceMatrix.needsUpdate = true;
+      pLeaves.instanceMatrix.needsUpdate = true;
+      this.scene.add(pTrunks, pLeaves);
+    }
 
     // Instanced street lamps
     const poleParts = [

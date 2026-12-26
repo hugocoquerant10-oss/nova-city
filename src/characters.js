@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeRng } from './textures.js';
 
-const personMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Matériaux PBR : les personnages réagissent au soleil, au ciel et aux néons.
+const personMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 });
 // Player-only material: slight emissive lift so the skin stays readable in shade, at dusk and at night.
-const playerMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x232b33 });
+const playerMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.04, emissive: 0x161c22 });
 const gunMaterial = new THREE.MeshLambertMaterial({ color: 0x1b1e23 });
 
 function colorize(geo, color) {

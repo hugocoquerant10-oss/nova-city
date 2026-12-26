@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { City, GRID } from './city.js';
 import { Car, CAR_TYPES, resolveCarCollisions, setVehicleNight, trafficColor } from './vehicles.js';
 import { Humanoid, Ped, OUTFITS, randomCivilOutfit, makeCivilianRoute } from './characters.js';
@@ -87,6 +88,61 @@ composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.55, 0.84);
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
+
+// Étalonnage « film » style GTA : ombres froides, hautes lumières chaudes, contraste,
+// vignette, grain léger et flou radial de vitesse (quand on roule vite).
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uBlur: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uTime;
+    uniform float uBlur;
+    varying vec2 vUv;
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main() {
+      vec2 uv = vUv;
+      vec2 c = uv - 0.5;
+      float r2 = dot(c, c);
+      vec3 base = texture2D(tDiffuse, uv).rgb;
+      vec3 col = base;
+      if (uBlur > 0.004) {
+        float amt = uBlur * 0.085 * smoothstep(0.015, 0.45, r2);
+        col = vec3(0.0);
+        float wsum = 0.0;
+        for (int i = 0; i < 6; i++) {
+          float t = float(i) / 5.0;
+          float w = 1.0 - t * 0.55;
+          col += texture2D(tDiffuse, uv - c * amt * t).rgb * w;
+          wsum += w;
+        }
+        col /= wsum;
+      }
+      float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col += vec3(-0.014, 0.002, 0.030) * (1.0 - smoothstep(0.0, 0.46, luma));
+      col += vec3(0.036, 0.016, -0.018) * smoothstep(0.46, 1.0, luma);
+      col = mix(vec3(luma), col, 1.12);
+      col = (col - 0.42) * 1.07 + 0.42;
+      float vig = smoothstep(0.32, 0.92, length(c * vec2(1.08, 1.0)));
+      col *= mix(1.0, 0.8, vig);
+      float g = hash(uv * vec2(1920.0, 1080.0) + fract(uTime) * 97.0) - 0.5;
+      col += g * 0.022;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `,
+};
+const gradePass = new ShaderPass(GradeShader);
+composer.addPass(gradePass);
 
 /* ------------------------------------------------------------------ */
 /* Persistent state                                                    */
@@ -194,7 +250,8 @@ function applyRenderSize() {
   const pr = manualPixelRatio ?? basePixelRatio() * renderScale;
   renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  if (useBloom) { composer.setPixelRatio(pr); composer.setSize(window.innerWidth, window.innerHeight); }
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
 }
 function applyQuality(q, persist = true) {
   quality = q === 'perf' ? 'perf' : 'high';
@@ -203,6 +260,7 @@ function applyQuality(q, persist = true) {
   renderer.shadowMap.type = useBloom ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   renderer.shadowMap.needsUpdate = true;
   world.setQuality(useBloom);
+  bloomPass.enabled = useBloom;
   bloomPass.strength = 0.34;
   renderScale = 1;
   applyRenderSize();
@@ -2433,10 +2491,15 @@ function loop(now) {
       else if (fadeOutActive) tickFadeOut(dt);
     }
     updateVisibility(mode === 'menu' ? menuFocus : player.pos);
+    // flou radial de vitesse : seulement en jeu, quand le véhicule roule vite
+    const spd = mode === 'playing' && currentCar ? Math.abs(currentCar.speed) : 0;
+    const blurTarget = clamp((spd - 11) / 28, 0, 1) * 0.9;
+    gradePass.uniforms.uBlur.value += (blurTarget - gradePass.uniforms.uBlur.value) * Math.min(1, dt * 3.5);
+    gradePass.uniforms.uTime.value = gameClock;
     // ombres : 1 image sur 2 en mode fluide
     shadowTick++;
     if (useBloom || (shadowTick & 1) === 0) renderer.shadowMap.needsUpdate = true;
-    if (useBloom) composer.render(); else renderer.render(scene, camera);
+    composer.render();
   } catch (err) {
     if (!errLogged) { errLogged = true; console.error('[NOVA] Erreur dans la boucle de jeu :', err); }
   }
@@ -2481,7 +2544,7 @@ window.__nova = {
     const js = (performance.now() - t0) / k;
     const gl = renderer.getContext();
     const t1 = performance.now();
-    for (let i = 0; i < k; i++) { if (useBloom) composer.render(); else renderer.render(scene, camera); }
+    for (let i = 0; i < k; i++) { composer.render(); }
     gl.finish();
     const gpu = (performance.now() - t1) / k;
     let lightsOn = 0;
