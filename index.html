@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070a0f" />
+  <title>NOVA CITY — Monde ouvert 3D</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="on-foot">
+  <div id="app">
+    <canvas id="game"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <div class="mission-card" id="missionCard">
+        <div class="mission-tag"><i></i><span id="missionTag">CONTRAT 01</span></div>
+        <div class="mission-title" id="missionTitle">Le premier contrat</div>
+        <div class="mission-objective" id="missionObjective">Récupérez la voiture de collection.</div>
+        <div class="mission-progress hidden" id="missionProgress">
+          <div class="mp-row"><span id="missionProgressText"></span><span id="missionProgressValue"></span></div>
+          <div class="mp-bar"><i id="missionProgressBar"></i></div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="wanted" id="wantedStars" aria-label="Niveau de recherche">
+          <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+        </div>
+        <div class="money-row">
+          <span class="clock" id="clock">17:36</span>
+          <span class="money" id="money">$500</span>
+        </div>
+        <div class="weapon-card" id="weaponCard">
+          <div class="weapon-icon" id="weaponIcon">✦</div>
+          <div class="weapon-meta">
+            <div class="weapon-name" id="weaponName">Pistolet 9 mm</div>
+            <div class="weapon-ammo"><b id="ammoCurrent">12</b><span>/</span><span id="ammoReserve">48</span><em id="reloadLabel"></em></div>
+          </div>
+          <div class="weapon-slots" id="weaponSlots">
+            <span data-slot="0" class="active">1</span><span data-slot="1">2</span><span data-slot="2">3</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-left">
+        <div class="minimap-wrap" id="minimapWrap">
+          <canvas id="minimap" width="440" height="440"></canvas>
+          <div class="minimap-zone"><span class="zone-dot"></span><span id="zoneName">CENTRE-VILLE</span></div>
+          <div class="minimap-north">N</div>
+          <div class="minimap-scan"></div>
+        </div>
+        <div class="vitals">
+          <div class="vital-row">
+            <span class="vital-label">VIE</span>
+            <div class="vital-bar health"><i id="healthBar"></i></div>
+            <span class="vital-num" id="healthNum">100</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">ARMURE</span>
+            <div class="vital-bar armor"><i id="armorBar"></i></div>
+            <span class="vital-num" id="armorNum">50</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vehicle-hud hidden" id="vehicleHud">
+        <div class="speed-row">
+          <div class="speed-num" id="speedNum">0</div>
+          <div class="speed-unit"><b>KM/H</b><span id="vehicleName">Berline</span></div>
+        </div>
+        <div class="speed-track"><i id="speedBar"></i></div>
+        <div class="car-meta">
+          <div class="car-health"><span>ÉTAT</span><div class="car-health-bar"><i id="vehicleHealthBar"></i></div></div>
+          <div class="radio-line"><i class="radio-dot"></i><span id="radioStation">ORBIT FM · 98.6</span></div>
+        </div>
+      </div>
+
+      <div class="crosshair" id="crosshair">
+        <i class="ch-dot"></i><i class="ch-line top"></i><i class="ch-line bottom"></i><i class="ch-line left"></i><i class="ch-line right"></i>
+        <div class="hitmarker" id="hitmarker"><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="prompt hidden" id="prompt">
+        <span class="keycap" id="promptKey">F</span>
+        <div class="prompt-copy">
+          <span id="promptText">Prendre le contrôle</span>
+          <div class="hold-bar hidden" id="holdBarWrap"><i id="holdBar"></i></div>
+        </div>
+      </div>
+
+      <div class="toasts" id="toasts"></div>
+
+      <div class="banner" id="banner">
+        <div class="banner-kicker" id="bannerKicker">CONTRAT 01</div>
+        <div class="banner-title" id="bannerTitle">Le premier contrat</div>
+        <div class="banner-sub" id="bannerSub">Récupérez la voiture de collection.</div>
+        <div class="banner-line"><i></i></div>
+      </div>
+
+      <div class="controls-hint" id="controlsHint">
+        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>H</b> aide / klaxon</span>
+      </div>
+      <div class="lock-hint hidden" id="lockHint">Cliquez sur l'écran pour reprendre le contrôle de la caméra</div>
+    </div>
+
+    <!-- ================= TOUCH ================= -->
+    <div id="touch" class="hidden">
+      <div id="joy"><div class="joy-ring"></div><div id="joyKnob"></div></div>
+      <div id="touchBtns">
+        <button class="tbtn only-foot" data-act="fire" id="tFire">TIR</button>
+        <button class="tbtn only-foot" data-act="sprint" id="tSprint">COURIR</button>
+        <button class="tbtn only-foot" data-act="jump" id="tJump">SAUT</button>
+        <button class="tbtn only-foot" data-act="reload" id="tReload">RECH.</button>
+        <button class="tbtn only-car" data-act="gas" id="tGas">GAZ</button>
+        <button class="tbtn only-car" data-act="brake" id="tBrake">FREIN</button>
+        <button class="tbtn only-car" data-act="handbrake" id="tHand">DÉRAP.</button>
+        <button class="tbtn tbtn-action" data-act="enter" id="tEnter">ENTRER</button>
+      </div>
+    </div>
+
+    <!-- ================= FADE ================= -->
+    <div id="fade">
+      <div class="fade-kicker" id="fadeKicker"></div>
+      <div class="fade-title" id="fadeTitle"></div>
+      <div class="fade-sub" id="fadeSub"></div>
+    </div>
+
+    <!-- ================= MAIN MENU ================= -->
+    <div id="menu" class="screen">
+      <div class="menu-brand">
+        <div class="kicker"><i></i> MONDE OUVERT · ACTION · CONDUITE</div>
+        <h1 class="logo"><span class="logo-top">NOVA</span><span class="logo-bottom">CITY</span></h1>
+        <p class="tagline">Une ville sans limites.<br />Un contrat à la fois.</p>
+      </div>
+
+      <div class="menu-panel">
+        <div class="save-pill" id="saveInfo"><i></i> Nouvelle partie · $500</div>
+        <button id="btnContinue" class="btn btn-primary hidden">
+          <span>Continuer</span><small id="continueInfo">Contrat 02 · $2 500</small>
+        </button>
+        <button id="btnNew" class="btn btn-primary">
+          <span>Jouer</span><small>Lancer l'aventure</small>
+        </button>
+        <button id="btnQuality" class="btn btn-ghost">
+          <span id="qualityLabel">Qualité : Élevée</span><small id="qualitySub">Bloom, ombres 2K, lampes dynamiques</small>
+        </button>
+        <button id="btnControlsMain" class="btn btn-ghost">
+          <span>Commandes</span><small>Clavier, souris et tactile</small>
+        </button>
+      </div>
+
+      <div class="menu-features">
+        <div class="feature"><b>01</b><div><strong>Une ville qui vit</strong><span>Trafic, piétons, néons et cycle jour-nuit.</span></div></div>
+        <div class="feature"><b>02</b><div><strong>Conduite arcade</strong><span>Vol de véhicules, dérapages, poursuites.</span></div></div>
+        <div class="feature"><b>03</b><div><strong>Recherché</strong><span>Cinq niveaux de recherche, police et évasion.</span></div></div>
+        <div class="feature"><b>04</b><div><strong>Quatre contrats</strong><span>Braquage, contre-la-montre, élimination.</span></div></div>
+      </div>
+
+      <div class="menu-footer">
+        <span>NOVA CITY — jeu original en 3D temps réel</span>
+        <span>Inspiré des classiques du monde ouvert · aucune ressource GTA n'est utilisée</span>
+      </div>
+      <div class="rotate-hint">Passez en mode paysage pour une meilleure expérience.</div>
+    </div>
+
+    <!-- ================= PAUSE ================= -->
+    <div id="pause" class="screen overlay hidden">
+      <div class="pause-card">
+        <div class="kicker"><i></i> PAUSE</div>
+        <h2>NOVA CITY</h2>
+        <div class="pause-stats">
+          <div><span>ARGENT</span><b id="pauseMoney">$500</b></div>
+          <div><span>CONTRAT</span><b id="pauseMission">01 / 04</b></div>
+          <div><span>RECHERCHE</span><b id="pauseWanted">Aucune</b></div>
+        </div>
+        <button id="btnResume" class="btn btn-primary"><span>Reprendre</span><small>Retour dans la ville</small></button>
+        <button id="btnRestartMission" class="btn btn-ghost"><span>Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></button>
+        <button id="btnPauseControls" class="btn btn-ghost"><span>Commandes</span><small>Voir les touches</small></button>
+        <button id="btnPauseQuality" class="btn btn-ghost"><span id="pauseQualityLabel">Qualité : Élevée</span><small>Basculer élevée / performance</small></button>
+        <button id="btnMenu" class="btn btn-ghost"><span>Retour au menu</span><small>La progression est sauvegardée</small></button>
+      </div>
+    </div>
+
+    <!-- ================= CONTROLS MODAL ================= -->
+    <div id="controlsModal" class="modal hidden">
+      <div class="modal-card">
+        <button class="modal-close" id="btnCloseControls" aria-label="Fermer">✕</button>
+        <div class="kicker"><i></i> MANUEL DU JOUEUR</div>
+        <h2>Commandes</h2>
+        <div class="controls-grid">
+          <div class="control-group">
+            <h3>À pied</h3>
+            <div><kbd>ZQSD</kbd><span>Se déplacer</span></div>
+            <div><kbd>Souris</kbd><span>Regarder autour</span></div>
+            <div><kbd>Maj</kbd><span>Courir</span></div>
+            <div><kbd>Espace</kbd><span>Sauter</span></div>
+            <div><kbd>Clic gauche</kbd><span>Tirer</span></div>
+            <div><kbd>Clic droit</kbd><span>Viser (précision)</span></div>
+            <div><kbd>R</kbd><span>Recharger</span></div>
+            <div><kbd>1 · 2 · 3</kbd><span>Changer d'arme</span></div>
+            <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
+            <div><kbd>E</kbd><span>Interagir / maintenir</span></div>
+          </div>
+          <div class="control-group">
+            <h3>En véhicule</h3>
+            <div><kbd>ZQSD</kbd><span>Accélérer, freiner, tourner</span></div>
+            <div><kbd>Espace</kbd><span>Frein à main / dérapage</span></div>
+            <div><kbd>F</kbd><span>Sortir du véhicule</span></div>
+            <div><kbd>Souris</kbd><span>Orbiter autour de la voiture</span></div>
+            <div><kbd>C</kbd><span>Changer la caméra</span></div>
+            <div><kbd>R</kbd><span>Station radio suivante</span></div>
+            <div><kbd>H</kbd><span>Klaxon</span></div>
+            <div class="control-note">Le frein à main réduit l'adhérence : tournez et glissez pour drifter.</div>
+          </div>
+          <div class="control-group">
+            <h3>Tactile</h3>
+            <div><kbd>Joystick</kbd><span>Se déplacer / conduire</span></div>
+            <div><kbd>Glisser</kbd><span>Tourner la caméra</span></div>
+            <div><kbd>TIR</kbd><span>Tirer (à pied)</span></div>
+            <div><kbd>ENTRER</kbd><span>Entrer / sortir / interagir</span></div>
+            <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
+            <div><kbd>GAZ · FREIN · DÉRAP.</kbd><span>Conduite</span></div>
+            <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux.</div>
+          </div>
+        </div>
+        <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> pour mettre le jeu en pause à tout moment.</div>
+      </div>
+    </div>
+
+    <!-- ================= LOADER ================= -->
+    <div id="loader">
+      <div class="loader-inner">
+        <div class="loader-kicker">CHARGEMENT</div>
+        <div class="loader-logo">NOVA<span>CITY</span></div>
+        <div class="loader-bar"><i></i></div>
+        <div class="loader-text" id="loaderText">Construction de la ville…</div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
