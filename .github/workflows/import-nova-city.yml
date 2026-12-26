@@ -1,0 +1,26 @@
+name: import-nova-city
+on:
+  push:
+    paths:
+      - '.github/workflows/import-nova-city.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify
+        run: |
+          curl -fsSL "https://tmpfiles.org/dl/1798314999.490d072e7e04103f/wxAzNpSDRw3t/nova-city-source.zip" -o /tmp/src.zip
+          echo "aaa841fb679136e8302b4da0304f9089870ee42e90da876d65a23fe7ad24e167  /tmp/src.zip" | sha256sum -c -
+      - name: Unzip
+        run: unzip -o -q /tmp/src.zip -d .
+      - name: Push
+        run: |
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git rm -q .github/workflows/import-nova-city.yml
+          git add -A
+          git commit -m "Import NOVA CITY (HUD allégé)"
+          git push
