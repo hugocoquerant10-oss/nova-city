@@ -1,0 +1,39 @@
+name: Sync NOVA CITY update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-update.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recuperer la mise a jour
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://nova-city-obfnjz-preview.freebuff.site/nova-sync.tar.gz" -o /tmp/nova-sync.tar.gz
+          rm -rf /tmp/nova-sync && mkdir -p /tmp/nova-sync
+          tar -xzf /tmp/nova-sync.tar.gz -C /tmp/nova-sync
+          cp -v /tmp/nova-sync/README.md README.md
+          cp -v /tmp/nova-sync/src/main.js src/main.js
+          cp -v /tmp/nova-sync/src/city.js src/city.js
+          cp -v /tmp/nova-sync/src/vehicles.js src/vehicles.js
+          cp -v /tmp/nova-sync/src/characters.js src/characters.js
+      - name: Commit et push
+        run: |
+          set -euo pipefail
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add README.md src/main.js src/city.js src/vehicles.js src/characters.js
+          if git diff --cached --quiet; then
+            echo "Rien a changer"
+            exit 0
+          fi
+          git commit -m "Ameliore les graphismes et les modeles 3D (style GTA)"
+          git push
