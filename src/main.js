@@ -92,8 +92,8 @@ fx.setFlashLight(world.fxLights[1]); // les explosions réutilisent une lumière
 const markers = new MarkerSystem(scene);
 const audio = new AudioManager();
 
-// cible de rendu avec anticrénelage matériel (MSAA 4x) : contours et arêtes lisses, sans escaliers de pixels
-const msaaTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { samples: 4, type: THREE.HalfFloatType });
+// cible de rendu avec anticrénelage matériel (MSAA 2x) : contours lisses sans escaliers de pixels, deux fois plus léger que 4x
+const msaaTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { samples: 2, type: THREE.HalfFloatType });
 const composer = new EffectComposer(renderer, msaaTarget);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.55, 0.84);
@@ -370,7 +370,7 @@ let useBloom = true;
 let renderScale = 1;          // résolution adaptative : 0.5 à 1
 let manualPixelRatio = null;  // réglage manuel (tests)
 let govAcc = 0, govN = 0, govGoodMs = 0, govSkipUntil = 0, autoFluidNoted = false;
-const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2.0 : 1.35);
+const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.5 : 1.25);
 function applyRenderSize() {
   const pr = manualPixelRatio ?? basePixelRatio() * renderScale;
   renderer.setPixelRatio(pr);
@@ -4006,20 +4006,21 @@ function updateGovernor(rawMs) {
   if (govN < 20 || govAcc < 900) return;
   const avg = govAcc / govN;
   govAcc = 0; govN = 0;
-  if (avg > 30) {
+  if (avg > 26) {
     govGoodMs = 0;
-    if (quality === 'high' && avg > 38) {
+    if (quality === 'high' && avg > 29) {
+      // passage rapide en mode fluide : le jeu reste jouable, l'image reste nette
       applyQuality('perf', false);
       renderScale = 0.92;
       applyRenderSize();
       if (!autoFluidNoted) { autoFluidNoted = true; toast('Mode fluide activé automatiquement.', 'info', 3200); }
-    } else if (renderScale > 0.731) {
+    } else if (renderScale > 0.701) {
       // la résolution baisse un peu pour garder la fluidité, mais jamais assez bas pour pixeliser
-      renderScale = Math.max(0.72, renderScale - 0.08);
+      renderScale = Math.max(0.7, renderScale - 0.08);
       applyRenderSize();
       govSkipUntil = t + 500;
     }
-  } else if (avg < 18) {
+  } else if (avg < 16) {
     if (renderScale < 0.999) {
       govGoodMs += 900;
       if (govGoodMs >= 4000) {
@@ -4072,9 +4073,9 @@ function loop(now) {
     const blurTarget = clamp((spd - 11) / 28, 0, 1) * 0.9;
     gradePass.uniforms.uBlur.value += (blurTarget - gradePass.uniforms.uBlur.value) * Math.min(1, dt * 3.5);
     gradePass.uniforms.uTime.value = gameClock;
-    // ombres : 1 image sur 2 en mode fluide
+    // ombres : 1 image sur 2 dans tous les modes (deux fois plus léger, écart invisible)
     shadowTick++;
-    if (useBloom || (shadowTick & 1) === 0) renderer.shadowMap.needsUpdate = true;
+    if ((shadowTick & 1) === 0) renderer.shadowMap.needsUpdate = true;
     if (debugCam) { camera.position.set(debugCam[0], debugCam[1], debugCam[2]); camera.lookAt(debugCam[3], debugCam[4], debugCam[5]); camera.updateMatrixWorld(); }
     composer.render();
   } catch (err) {
