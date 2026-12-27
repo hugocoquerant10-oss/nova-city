@@ -3256,13 +3256,17 @@ function loop(now) {
     // ombres : 1 image sur 2 en mode fluide
     shadowTick++;
     if (useBloom || (shadowTick & 1) === 0) renderer.shadowMap.needsUpdate = true;
+    if (debugCam) { camera.position.set(debugCam[0], debugCam[1], debugCam[2]); camera.lookAt(debugCam[3], debugCam[4], debugCam[5]); camera.updateMatrixWorld(); }
     composer.render();
   } catch (err) {
     if (!errLogged) { errLogged = true; console.error('[NOVA] Erreur dans la boucle de jeu :', err); }
   }
 }
 
+let debugCam = null;
 window.__nova = {
+  freeCam(x, y, z, tx, ty, tz) { debugCam = [x, y, z, tx, ty, tz].map(Number); },
+  freeCamOff() { debugCam = null; },
   get mode() { return mode; }, get player() { return player; }, get wanted() { return wanted; },
   get missionIndex() { return missionIndex; }, get money() { return money; }, get currentCar() { return currentCar; },
   get activeMission() { return activeMission; }, get cars() { return cars; }, get peds() { return peds; },

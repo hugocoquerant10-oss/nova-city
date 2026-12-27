@@ -803,61 +803,94 @@ export class City {
 
     // forme du toit selon le style
     let rH = 0;
+    // dimensions du dernier niveau (le toit suit toujours ce niveau, il ne déborde jamais)
+    let roofW = w, roofD = d;
+    // Mur d'attique (parapet) continu, à fleur de façade, avec couronnement en pierre.
+    // Réaliste : le toit-terrasse est encaissé derrière ce mur, jamais posé en plateau sur l'immeuble.
+    const addParapet = (ew, ed, baseY) => {
+      const pt = 0.36, ph = 0.95 + rng() * 0.3;
+      const wallCol = 0x9a9da2;
+      const ex = ew / 2 - pt / 2, ez = ed / 2 - pt / 2;
+      for (const s of [-1, 1]) {
+        cBox(this.detailBucket, ew, ph, pt, cx, baseY + ph / 2, cz + s * ez, wallCol);
+        cBox(this.detailBucket, pt, ph, ed, cx + s * ex, baseY + ph / 2, cz, wallCol);
+      }
+      // couronnement (légère saillie de 6 cm)
+      for (const s of [-1, 1]) {
+        cBox(this.detailBucket, ew + 0.14, 0.11, pt + 0.14, cx, baseY + ph + 0.05, cz + s * ez, trim);
+        cBox(this.detailBucket, pt + 0.14, 0.11, ed + 0.14, cx + s * ex, baseY + ph + 0.05, cz, trim);
+      }
+      return ph;
+    };
     if (roofStyle === 'setback') {
+      // terrasse technique au pied de l'étage en retrait : dalle d'étanchéité + parapet
+      this.roofBucket.push(makeTiledBox(w + 0.04, 0.2, d + 0.04, cx, top + 0.04, cz, 9, 9));
+      addParapet(w, d, top + 0.06);
       const t1w = w * (0.62 + rng() * 0.1), t1d = d * (0.62 + rng() * 0.1);
       const t1h = 8 + rng() * 16;
       this._addBucket(style, makeTiledBox(t1w, t1h, t1d, cx, top + t1h / 2, cz, tile, tile, offU + 1.7, offV + 0.9));
       cBox(this.detailBucket, t1w + 0.5, 0.38, t1d + 0.5, cx, top + t1h - 0.14, cz, trim);
-      top += t1h;
+      top += t1h; roofW = t1w; roofD = t1d;
       if (h > 95 && rng() > 0.35) {
+        this.roofBucket.push(makeTiledBox(t1w + 0.04, 0.2, t1d + 0.04, cx, top + 0.04, cz, 9, 9));
+        addParapet(t1w, t1d, top + 0.06);
         const t2w = t1w * 0.6, t2d = t1d * 0.6, t2h = 6 + rng() * 10;
         this._addBucket(style, makeTiledBox(t2w, t2h, t2d, cx, top + t2h / 2, cz, tile, tile, offU + 2.9, offV + 1.3));
         cBox(this.detailBucket, t2w + 0.4, 0.32, t2d + 0.4, cx, top + t2h - 0.1, cz, trim);
-        top += t2h;
+        top += t2h; roofW = t2w; roofD = t2d;
       }
     } else if (roofStyle === 'crown') {
       const cw = w * 0.6, ch = 4 + rng() * 4;
       this.stoneBucket.push(makeTiledBox(cw, ch, cw, cx, top + ch / 2, cz, 6, 6));
       const cw2 = w * 0.38, ch2 = 3 + rng() * 4;
       this.stoneBucket.push(makeTiledBox(cw2, ch2, cw2, cx, top + ch + ch2 / 2, cz, 6, 6));
+      // couronnement en pierre de la lanterne (débord classique de 20 cm)
+      this.stoneBucket.push(makeTiledBox(cw2 + 0.4, 0.3, cw2 + 0.4, cx, top + ch + ch2 + 0.1, cz, 6, 6));
       const sh = 6 + rng() * 9;
       const spire = new THREE.CylinderGeometry(0.1, 0.32, sh, 6);
-      spire.translate(cx, top + ch + ch2 + sh / 2, cz);
+      spire.translate(cx, top + ch + ch2 + 0.25 + sh / 2, cz);
       this.roofPropBucket.push(spire);
-      top += ch + ch2;
+      top += ch + ch2; roofW = cw2; roofD = cw2;
     }
 
-    const flatRoof = roofStyle !== 'pitched' && roofStyle !== 'mansard';
+    const flatRoof = roofStyle !== 'pitched' && roofStyle !== 'mansard' && roofStyle !== 'crown';
+    let rInnerW = 0, rInnerD = 0, rDeckY = top + 0.12;
     if (flatRoof) {
-      this.roofBucket.push(makeTiledBox(collW + 0.5, 0.3, collD + 0.5, cx, top + 0.02, cz, 9, 9));
-      const parH = 0.7;
-      for (const s of [-1, 1]) {
-        this.roofPropBucket.push(new THREE.BoxGeometry(collW + 0.25, parH, 0.35).translate(cx, top + parH / 2, cz + s * (collD / 2 + 0.05)));
-        this.roofPropBucket.push(new THREE.BoxGeometry(0.35, parH, collD + 0.25).translate(cx + s * (collW / 2 + 0.05), top + parH / 2, cz));
-      }
-      // terrasse aménagée : garde-corps et bacs à plantes
-      if (roofStyle === 'terrace') {
+      const pt = 0.36;
+      // dalle d'étanchéité encaissée derrière le parapet
+      this.roofBucket.push(makeTiledBox(Math.max(1, roofW - pt * 2 + 0.06), 0.2, Math.max(1, roofD - pt * 2 + 0.06), cx, top + 0.02, cz, 9, 9));
+      const parH = addParapet(roofW, roofD, top);
+      const innerW = Math.max(1, roofW - pt * 2 - 0.3), innerD = Math.max(1, roofD - pt * 2 - 0.3);
+      const dTop = top + 0.12;
+      rInnerW = innerW; rInnerD = innerD; rDeckY = dTop;
+      const rx = (size) => cx + (rng() - 0.5) * Math.max(0, innerW - size);
+      const rz = (size) => cz + (rng() - 0.5) * Math.max(0, innerD - size);
+      // terrasse aménagée : garde-corps intérieur et bacs à plantes
+      if (roofStyle === 'terrace' && innerW > 8 && innerD > 8) {
         for (const s of [-1, 1]) {
-          cBox(this.detailBucket, collW - 1, 0.9, 0.08, cx, top + 0.8, cz + s * (collD / 2 - 0.4), 0x30363d);
-          cBox(this.detailBucket, 0.08, 0.9, collD - 1, cx + s * (collW / 2 - 0.4), top + 0.8, cz, 0x30363d);
+          cBox(this.detailBucket, innerW, 0.85, 0.06, cx, top + parH + 0.55, cz + s * (innerD / 2 - 0.1), 0x30363d);
+          cBox(this.detailBucket, 0.06, 0.85, innerD, cx + s * (innerW / 2 - 0.1), top + parH + 0.55, cz, 0x30363d);
         }
         for (let k = 0; k < 3; k++) {
-          const hw = 2.4 + rng() * 2.4;
-          cBox(this.detailBucket, hw, 0.7, 1.1, cx + (rng() - 0.5) * (w - 8), top + 0.55, cz + (rng() < 0.5 ? -1 : 1) * (d / 2 - 3), 0x356b33);
+          const hw = Math.min(2.4 + rng() * 2.4, innerW - 1);
+          cBox(this.detailBucket, hw, 0.7, 1.1, rx(hw), dTop + 0.35, cz + (rng() < 0.5 ? -1 : 1) * (innerD / 2 - 1.3), 0x356b33);
         }
-        cBox(this.detailBucket, 6, 0.18, 4, cx + (rng() - 0.5) * 4, top + 2.9, cz, 0x8a5f3c);
-        for (const sx of [-2.7, 2.7]) cBox(this.detailBucket, 0.22, 2.8, 0.22, cx + sx, top + 1.5, cz + (rng() - 0.5), 0x6f4a2c);
+        if (innerW > 12 && innerD > 10) {
+          const px = rx(6), pz = rz(4);
+          cBox(this.detailBucket, 6, 0.18, 4, px, top + 3.0, pz, 0x8a5f3c);
+          for (const sx of [-2.7, 2.7]) for (const sz of [-1.7, 1.7]) cBox(this.detailBucket, 0.22, 2.8, 0.22, px + sx, top + 1.55, pz + sz, 0x6f4a2c);
+        }
       }
-      // panneaux solaires sur les immeubles modernes
-      if (isGlass || style === 'modernWhite' || style === 'modernConcrete' || style === 'brutalist') {
+      // panneaux solaires inclinés sur les immeubles modernes
+      if (innerW > 7 && innerD > 6 && (isGlass || style === 'modernWhite' || style === 'modernConcrete' || style === 'brutalist')) {
         const rows = 1 + Math.floor(rng() * 2);
         for (let k = 0; k < rows; k++) {
-          cBox(this.detailBucket, 3.6, 0.1, 2.2, cx + (rng() - 0.5) * (w - 9), top + 0.75, cz + (rng() - 0.5) * (d - 9), 0x1b3157, 0, 0.38, 0);
+          cBox(this.detailBucket, Math.min(3.6, innerW - 1), 0.1, Math.min(2.2, innerD - 1), rx(Math.min(3.6, innerW - 1)), dTop + 0.62, rz(Math.min(2.2, innerD - 1)), 0x1b3157, 0, 0.38, 0);
         }
       }
       // verrières sur les entrepôts et lofts
-      if (style === 'warehouse' || style === 'redBrickLoft') {
-        for (let k = 0; k < 2; k++) cBox(this.detailBucket, 5.5, 0.18, 2.2, cx + (rng() - 0.5) * (w - 10), top + 0.55, cz + (rng() - 0.5) * (d - 8), 0x86b6d6, 0, 0, 0);
+      if ((style === 'warehouse' || style === 'redBrickLoft') && innerW > 10 && innerD > 6) {
+        for (let k = 0; k < 2; k++) cBox(this.detailBucket, 5.5, 0.18, 2.2, rx(5.5), dTop + 0.5, rz(2.2), 0x86b6d6, 0, 0, 0);
       }
     } else {
       this.roofBucket.push(makeTiledBox(w + 0.3, 0.25, d + 0.3, cx, top + 0.02, cz, 9, 9));
@@ -886,35 +919,38 @@ export class City {
       }
     }
 
-    // toits plats : équipements techniques, antenne, château d'eau, héliport
+    // toits plats : équipements techniques, antenne, château d'eau, héliport (tous posés sur la dalle, dans le parapet)
     if (flatRoof) {
-      const nUnits = 1 + Math.floor(rng() * 3) + (h > 40 ? 1 : 0);
-      for (let k = 0; k < nUnits; k++) {
-        const uw = 1.8 + rng() * 2.8, ud = 1.8 + rng() * 2.8, uh = 0.9 + rng() * 1.5;
-        const ux = cx + (rng() - 0.5) * (w - uw - 5);
-        const uz = cz + (rng() - 0.5) * (d - ud - 5);
-        this.roofPropBucket.push(new THREE.BoxGeometry(uw, uh, ud).translate(ux, top + 0.17 + uh / 2, uz));
-        cCyl(this.detailBucket, 0.55, 0.55, uh + 0.25, ux, top + 0.17 + uh / 2, uz, 0x7d858c, 10);
+      const rx = (size) => cx + (rng() - 0.5) * Math.max(0, rInnerW - size);
+      const rz = (size) => cz + (rng() - 0.5) * Math.max(0, rInnerD - size);
+      if (rInnerW > 7 && rInnerD > 7) {
+        const nUnits = 1 + Math.floor(rng() * 3) + (h > 40 ? 1 : 0);
+        for (let k = 0; k < nUnits; k++) {
+          const uw = Math.min(1.8 + rng() * 2.8, rInnerW - 1), ud = Math.min(1.8 + rng() * 2.8, rInnerD - 1), uh = 0.9 + rng() * 1.5;
+          const ux = rx(uw), uz = rz(ud);
+          this.roofPropBucket.push(new THREE.BoxGeometry(uw, uh, ud).translate(ux, rDeckY + uh / 2, uz));
+          cCyl(this.detailBucket, 0.55, 0.55, uh + 1.0, ux, rDeckY + (uh + 1.0) / 2, uz, 0x7d858c, 10);
+        }
       }
       if (h > 55) {
         const ah = 7 + rng() * 11;
         const mast = new THREE.CylinderGeometry(0.12, 0.2, ah, 6);
-        mast.translate(cx + (rng() - 0.5) * (w * 0.4), top + 0.2 + ah / 2, cz + (rng() - 0.5) * (d * 0.4));
+        mast.translate(cx + (rng() - 0.5) * Math.max(0, rInnerW * 0.5), rDeckY + ah / 2, cz + (rng() - 0.5) * Math.max(0, rInnerD * 0.5));
         this.roofPropBucket.push(mast);
       }
-      if (isBrick && rng() > 0.4) {
-        const tx = cx + (rng() - 0.5) * (w - 8), tz = cz + (rng() - 0.5) * (d - 8);
-        cCyl(this.detailBucket, 1.7, 1.7, 3.4, tx, top + 2.0, tz, 0x8a5f3c, 12);
-        this.roofTileBucket.push(hipRoofGeo(3.6, 3.6, 1.2, tx, top + 3.7, tz, 0x4a3a2e));
-        for (const [ox, oz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) cBox(this.detailBucket, 0.14, 1.1, 0.14, tx + ox, top + 0.65, tz + oz, 0x2b2f35);
+      if (isBrick && rng() > 0.4 && rInnerW > 8 && rInnerD > 8) {
+        const tx = rx(4), tz = rz(4);
+        cCyl(this.detailBucket, 1.7, 1.7, 3.4, tx, rDeckY + 1.7, tz, 0x8a5f3c, 12);
+        this.roofTileBucket.push(hipRoofGeo(3.6, 3.6, 1.2, tx, rDeckY + 3.4, tz, 0x4a3a2e));
+        for (const [ox, oz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) cBox(this.detailBucket, 0.14, 1.2, 0.14, tx + ox, rDeckY + 0.6, tz + oz, 0x2b2f35);
       }
-      if (h > 70 && spec.i !== undefined && spec.i >= 2 && spec.i <= 5 && rng() > 0.5) {
+      if (h > 70 && rInnerW > 12 && rInnerD > 12 && spec.i !== undefined && spec.i >= 2 && spec.i <= 5 && rng() > 0.5) {
         // héliport sur une grande tour du centre
-        cCyl(this.detailBucket, 5.2, 5.2, 0.12, cx, top + 0.24, cz, 0x3a4148, 24);
-        cCyl(this.detailBucket, 4.6, 4.6, 0.14, cx, top + 0.26, cz, 0x565e66, 24);
-        cBox(this.detailBucket, 2.6, 0.05, 0.5, cx, top + 0.36, cz, 0xe8e2d2);
-        cBox(this.detailBucket, 0.5, 0.05, 1.8, cx - 0.85, top + 0.36, cz, 0xe8e2d2);
-        cBox(this.detailBucket, 0.5, 0.05, 1.8, cx + 0.85, top + 0.36, cz, 0xe8e2d2);
+        cCyl(this.detailBucket, 5.2, 5.2, 0.12, cx, rDeckY + 0.06, cz, 0x3a4148, 24);
+        cCyl(this.detailBucket, 4.6, 4.6, 0.14, cx, rDeckY + 0.08, cz, 0x565e66, 24);
+        cBox(this.detailBucket, 2.6, 0.05, 0.5, cx, rDeckY + 0.18, cz, 0xe8e2d2);
+        cBox(this.detailBucket, 0.5, 0.05, 1.8, cx - 0.85, rDeckY + 0.18, cz, 0xe8e2d2);
+        cBox(this.detailBucket, 0.5, 0.05, 1.8, cx + 0.85, rDeckY + 0.18, cz, 0xe8e2d2);
       }
     }
 
