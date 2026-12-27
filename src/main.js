@@ -160,7 +160,7 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -169,11 +169,14 @@ function loadSave() {
         quality: d.quality === 'perf' ? 'perf' : 'high',
         outfit: typeof d.outfit === 'string' ? d.outfit : 'player',
         custom: (d.custom && typeof d.custom === 'object') ? d.custom : null,
+        bank: Number.isFinite(+d.bank) ? Math.max(0, Math.round(+d.bank)) : 0,
+        stocks: (d.stocks && typeof d.stocks === 'object') ? d.stocks : null,
+        collectibles: Array.isArray(d.collectibles) ? d.collectibles.filter((n) => Number.isInteger(n) && n >= 0 && n < 40) : [],
       },
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
   }
 }
 const loadedSave = loadSave();
@@ -1478,12 +1481,14 @@ function renderShop() {
     html += B('rl:even:100', 'Roulette — Pair', 'Mise 100 $ · paiement ×2', 100);
     html += B('rl:odd:100', 'Roulette — Impair', 'Mise 100 $ · paiement ×2', 100);
     html += B('rl:num:50', 'Roulette — Numéro porte-bonheur', 'Mise 50 $ · paiement ×36', 50);
+    html += B('rob', 'Braquer la caisse', 'Butin aléatoire · alarme · 2 étoiles de recherche', 0, { priceText: '⚠ Risqué' });
   } else if (place.id === 'superette') {
     sub = 'De quoi tenir la journée : soins, énergie et trousses de secours.';
     html = B('snack', 'Snack salé', '+35 points de vie', 30, { disabled: player.health >= player.maxHealth });
     html += B('sandwich', 'Sandwich complet', '+70 points de vie', 70, { disabled: player.health >= player.maxHealth });
     html += B('energy', 'Boisson énergisante', 'Sprint accéléré pendant 1 minute', 45, { owned: energyTimer > 0, priceText: 'Déjà active' });
     html += B('kit', 'Trousse de soin', 'Santé au maximum', 120, { owned: player.health >= player.maxHealth });
+    html += B('rob', 'Braquer la caisse', 'Butin aléatoire · alarme · 2 étoiles de recherche', 0, { priceText: '⚠ Risqué' });
   } else if (place.id === 'concession') {
     sub = 'Les modèles achetés sont livrés sur la route, devant la concession.';
     const busy = delivery && !delivery.car;
@@ -1509,6 +1514,7 @@ function renderShop() {
       html = B('repair', 'Réparation complète', 'Carrosserie à 100 %', 180, { disabled: car.health >= 100 });
       html += B('repair-mini', 'Petit entretien', '+45 % de carrosserie', 70, { disabled: car.health >= 100 });
       html += B('coffee', 'Café et snack', '+25 points de vie', 25, { disabled: player.health >= player.maxHealth });
+      html += B('rob', 'Braquer la caisse', 'Butin aléatoire · alarme · 2 étoiles de recherche', 0, { priceText: '⚠ Risqué' });
     }
   } else if (place.id === 'fourriere') {
     if (!car) sub = 'Amenez un véhicule pour le revendre.';
@@ -1609,6 +1615,15 @@ function shopAction(item) {
     playerCustom.sunglasses = on; save.custom = { ...playerCustom }; writeSave();
     rebuildPlayerHuman(currentPlayerOutfit());
     shopSay(on ? 'Lunettes de soleil mises.' : 'Lunettes retirées.', 'good');
+  } else if (item === 'rob') {
+    const loot = 180 + Math.round(Math.random() * 260);
+    const pname = place.name;
+    addMoney(loot, true);
+    closeShop();
+    addWanted(2, 'Braquage de ' + pname);
+    showBanner('BRAQUAGE', 'Caisse vidée', `Butin : ${formatMoney(loot)} · la police est prévenue`, '', 2800);
+    toast(`Braquage de ${pname} : ${formatMoney(loot)} volés. Fuyez !`, 'bad', 3000);
+    audio.radioBlip();
   } else if (item.startsWith('slots:')) {
     const bet = Number(item.split(':')[1]);
     if (!shopPay(bet)) return;
@@ -1823,6 +1838,210 @@ const PHONE_CAR_TAGS = {
 };
 const PHONE_ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.7-4.4A2 2 0 0 1 8.6 5.3h6.8a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11H5zm2.2 0h9.6l-1.2-3.2a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4L7.2 11zM6.8 14.3a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zm10.4 0a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"/></svg>';
 const PHONE_ICON_CONTACT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zm0 2c-4 0-7.4 2.2-7.4 5v1.2c0 .7.6 1.3 1.3 1.3h12.2c.7 0 1.3-.6 1.3-1.3V19c0-2.8-3.4-5-7.4-5z"/></svg>';
+const PHONE_ICON_BANK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6L2.6 7.4v1.9h18.8V7.4L12 2.6zM4.6 10.6v7.2h2.4v-7.2H4.6zm4.2 0v7.2h2.4v-7.2H8.8zm4.4 0v7.2h2.4v-7.2h-2.4zm4.2 0v7.2h2.4v-7.2h-2.4zM2.6 19.1v2.3h18.8v-2.3H2.6z"/></svg>';
+const PHONE_ICON_STOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18v-2H3v2zm1.4-4.2l4.2-4.6 3.3 2.8 5-5.9 2.9 2.4 1.3-1.5-4.4-3.7-4.7 5.6-3.2-2.7-5.8 6.4 1.4 1.2z"/></svg>';
+const PHONE_ICON_JOB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 4.6h5.6a2 2 0 0 1 2 2V8h2.1A1.6 1.6 0 0 1 20.5 9.6v8.8a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6V9.6A1.6 1.6 0 0 1 5.1 8h2.1V6.6a2 2 0 0 1 2-2zm.4 3.4h4.8V6.8H9.6V8z"/></svg>';
+
+/* ---- Banque (Livret Nova), Bourse et missions annexes ---- */
+const STOCK_DEFS = [
+  { id: 'NVC', name: 'Nova Construction', base: 84, drift: 0.003 },
+  { id: 'MRG', name: 'Mirage Loisirs', base: 132, drift: 0.005 },
+  { id: 'ATL', name: 'Atlantique Énergie', base: 57, drift: 0.001 },
+  { id: 'ZEN', name: 'Zenith Tech', base: 210, drift: 0.006 },
+  { id: 'FRT', name: 'Fort Nova Industries', base: 96, drift: 0.002 },
+];
+let bankBalance = save.bank || 0;
+const stocks = {};
+for (const s of STOCK_DEFS) {
+  const sv = (save.stocks && save.stocks[s.id]) || {};
+  const p = Number.isFinite(+sv.price) ? Math.max(4, Math.min(900, +sv.price)) : s.base;
+  stocks[s.id] = { price: p, open: p, shares: Math.max(0, Math.round(+sv.shares) || 0) };
+}
+let stockTimer = 3, bankInterestT = 45, stocksDirty = false;
+function persistFinance() {
+  save.bank = Math.round(bankBalance);
+  save.stocks = {};
+  for (const id in stocks) save.stocks[id] = { price: Math.round(stocks[id].price * 100) / 100, shares: stocks[id].shares };
+  writeSave();
+}
+function tickStocks(dt) {
+  stockTimer -= dt;
+  if (stockTimer > 0) return;
+  stockTimer = 3;
+  for (const d of STOCK_DEFS) {
+    const st = stocks[d.id];
+    st.open = st.price;
+    const shock = Math.random() < 0.06 ? (Math.random() - 0.5) * 0.22 : 0;
+    st.price = Math.max(4, Math.min(900, st.price * (1 + d.drift + (Math.random() - 0.5) * 0.06 + shock)));
+  }
+  stocksDirty = true;
+}
+function stockBuy(id) {
+  const st = stocks[id]; if (!st) return;
+  const cost = st.price;
+  if (money < cost) { toast('Pas assez d\'argent pour cette action.', 'bad', 2200); return; }
+  addMoney(-cost, false);
+  st.shares += 1; persistFinance();
+  audio.pickup();
+  toast(`Bourse : 1 action ${id} achetée pour ${formatMoney(cost)}.`, 'good', 2200);
+}
+function stockSell(id) {
+  const st = stocks[id]; if (!st) return;
+  if (st.shares <= 0) { toast('Vous ne détenez aucune action ' + id + '.', 'bad', 2200); return; }
+  const gain = st.price;
+  st.shares -= 1;
+  addMoney(gain, true); persistFinance();
+  audio.pickup();
+  toast(`Bourse : 1 action ${id} vendue pour ${formatMoney(gain)}.`, 'good', 2200);
+}
+function bankMove(deposit, amount) {
+  if (deposit) {
+    const amt = amount === 'all' ? Math.floor(money) : Math.min(amount, Math.floor(money));
+    if (amt <= 0) { toast('Pas assez d\'argent liquide.', 'bad', 2200); return; }
+    addMoney(-amt, false); bankBalance += amt;
+    toast(`Livret Nova : ${formatMoney(amt)} déposés.`, 'good', 2200);
+  } else {
+    const amt = amount === 'all' ? Math.round(bankBalance) : Math.min(amount, Math.round(bankBalance));
+    if (amt <= 0) { toast('Le livret est vide.', 'bad', 2200); return; }
+    bankBalance -= amt; addMoney(amt, true);
+    toast(`Livret Nova : ${formatMoney(amt)} retirés.`, 'good', 2200);
+  }
+  persistFinance(); audio.uiClick();
+}
+function renderPhonePage(page) {
+  if (page === 'bank') {
+    return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Livret Nova</b><span class="phone-cash">${formatMoney(bankBalance)}</span></div>
+      <p class="phone-sub">Épargne rémunérée : +2 % toutes les 45 secondes (dès 100 $). Argent liquide : ${formatMoney(money)}.</p>
+      <div class="phone-list">
+        <button class="phone-item" data-act="bank" data-id="dep:500"><span>Déposer 500 $</span><small>Sur le livret</small></button>
+        <button class="phone-item" data-act="bank" data-id="dep:1000"><span>Déposer 1 000 $</span><small>Sur le livret</small></button>
+        <button class="phone-item" data-act="bank" data-id="dep:all"><span>Tout déposer</span><small>${formatMoney(Math.floor(money))}</small></button>
+        <button class="phone-item" data-act="bank" data-id="wd:500"><span>Retirer 500 $</span><small>En espèces</small></button>
+        <button class="phone-item" data-act="bank" data-id="wd:all"><span>Tout retirer</span><small>${formatMoney(Math.round(bankBalance))}</small></button>
+      </div>`;
+  }
+  if (page === 'bourse') {
+    let value = 0;
+    for (const d of STOCK_DEFS) value += stocks[d.id].price * stocks[d.id].shares;
+    return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Bourse</b><span class="phone-cash">${formatMoney(value)}</span></div>
+      <p class="phone-sub">Cours mis à jour toutes les 3 s. Achetez bas, vendez haut. Espèces : ${formatMoney(money)}.</p>
+      <div class="phone-list">${STOCK_DEFS.map((d) => {
+        const st = stocks[d.id];
+        const chg = st.open > 0 ? ((st.price - st.open) / st.open) * 100 : 0;
+        const arrow = chg > 0.05 ? '▲' : chg < -0.05 ? '▼' : '■';
+        const cls = chg > 0.05 ? 'up' : chg < -0.05 ? 'down' : 'flat';
+        return `<div class="phone-row"><div class="phone-row-info"><span>${d.id} · ${d.name}</span><small>${st.price.toFixed(2).replace('.', ',')} $ <i class="${cls}">${arrow} ${Math.abs(chg).toFixed(1).replace('.', ',')} %</i> · ${st.shares} action${st.shares > 1 ? 's' : ''}</small></div><button class="phone-mini" data-act="stock" data-id="buy:${d.id}">Acheter</button><button class="phone-mini sell" data-act="stock" data-id="sell:${d.id}" ${st.shares <= 0 ? 'disabled' : ''}>Vendre</button></div>`;
+      }).join('')}</div>`;
+  }
+  if (page === 'jobs') {
+    if (missionIndex < 4) {
+      return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Missions annexes</b></div>
+        <div class="phone-deliver"><div class="phone-deliver-icon">${PHONE_ICON_JOB}</div><h3>Contrats de Malik en cours</h3><p>Terminez les 4 contrats de Malik pour débloquer les missions annexes : taxi, ambulance, coursier.</p></div>`;
+    }
+    if (sideJob) {
+      const jd = JOB_DEFS[sideJob.type];
+      return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Missions annexes</b></div>
+        <div class="phone-deliver"><div class="phone-deliver-icon">${PHONE_ICON_JOB}</div><h3>${jd.label}</h3><p>${sideJob.step === 'pickup' ? jd.tip : 'Livrez la course au point indiqué sur la carte.'} Paye : ${formatMoney(sideJob.pay)} · Temps restant : ${Math.max(0, Math.ceil(sideJob.timeLeft))} s</p><button class="phone-item" data-act="job" data-id="cancel"><span>Abandonner la mission</span><small>Sans paye</small></button></div>`;
+    }
+    return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Missions annexes</b></div>
+      <p class="phone-sub">Des petits boulots sans fin, payés comptant. Choisissez-en un : le repère s'affiche sur la carte.</p>
+      <div class="phone-list">${Object.keys(JOB_DEFS).map((id) => { const jd = JOB_DEFS[id]; return `<button class="phone-item" data-act="job" data-id="${id}"><span>${jd.label}</span><small>${jd.pay} $ ${jd.needCar ? '· en véhicule' : ''}</small></button>`; }).join('')}</div>`;
+  }
+  return '';
+}
+
+/* ---- Missions annexes : taxi, ambulance, coursier ---- */
+const JOB_DEFS = {
+  taxi: { label: 'Chauffeur de taxi', icon: 'T', color: '#ffd23f', pay: 320, time: 130, needCar: true, pickup: 'Client', tip: 'Prenez le client à bord de votre véhicule, puis déposez-le à sa destination.' },
+  ambulance: { label: 'Ambulance', icon: '+', color: '#ff6b6b', pay: 420, time: 140, needCar: true, pickup: 'Patient', tip: 'Transportez le patient jusqu\'à l\'hôpital Nova.' },
+  coursier: { label: 'Coursier express', icon: '!', color: '#39d5ff', pay: 260, time: 100, needCar: false, pickup: 'Colis', tip: 'Récupérez le colis puis livrez-le au destinataire.' },
+};
+let sideJob = null;
+function nearestRoadPoint(x, z) {
+  let best = ROAD_POINTS[0], bd = 1e9;
+  for (const p of ROAD_POINTS) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function restoreFreeRoam() {
+  markers.clear();
+  hideMissionProgress(); hidePrompt(); promptContext = null;
+  setPrimaryMarker({ x: SPOTS.malik.x, z: SPOTS.malik.z, icon: 'M', color: '#ffd23f', radius: 2.8, label: 'Contrats de Malik' });
+  setMissionCard('MODE LIBRE', 'Contrats de Malik', "Malik propose des livraisons sans fin. Rejoignez l'atelier au Parc Nova.");
+}
+function cancelSideJob(silent = false) {
+  if (!sideJob) return;
+  sideJob = null;
+  if (!silent) { restoreFreeRoam(); toast('Mission annexe abandonnée.', 'info', 2200); }
+}
+function startJob(type) {
+  const jd = JOB_DEFS[type];
+  if (!jd) return;
+  if (missionIndex < 4) { toast('Terminez d\'abord les 4 contrats de Malik.', 'info', 2600); return; }
+  if (activeMission && activeMission.step === 'deliver') { toast('Une livraison de Malik est en cours.', 'info', 2600); return; }
+  const cand = ROAD_POINTS.filter((p) => { const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z); return d > 55 && d < 240; });
+  const from = cand[Math.floor(Math.random() * cand.length)] || ROAD_POINTS[Math.floor(Math.random() * ROAD_POINTS.length)];
+  let to;
+  if (type === 'ambulance') {
+    const hop = nearestRoadPoint(SPOTS.hospital.x, SPOTS.hospital.z);
+    to = Math.hypot(hop.x - from.x, hop.z - from.z) > 70 ? hop : null;
+  }
+  if (!to) {
+    const ends = ROAD_POINTS.filter((p) => Math.hypot(p.x - from.x, p.z - from.z) > 95);
+    to = ends[Math.floor(Math.random() * ends.length)] || ROAD_POINTS[(ROAD_POINTS.indexOf(from) + 5) % ROAD_POINTS.length];
+  }
+  sideJob = { type, step: 'pickup', from, to, timeLeft: jd.time, pay: jd.pay };
+  markers.clear();
+  setPrimaryMarker({ x: from.x, z: from.z, icon: jd.icon, color: jd.color, radius: 5.5, label: jd.pickup });
+  setMissionCard('MISSION ANNEXE', jd.label, jd.tip);
+  showBanner('MISSION ANNEXE', jd.label, `${jd.pickup} : rejoignez le repère sur la carte.`);
+  toast(`${jd.label} : ${jd.pickup} vous attend.`, 'info', 2600);
+  audio.radioBlip();
+  if (phoneOpen) setPhonePage('jobs');
+}
+function updateSideJob(dt) {
+  const j = sideJob;
+  if (!j || missionCooldown > 0) return;
+  const jd = JOB_DEFS[j.type];
+  j.timeLeft -= dt;
+  const pt = j.step === 'pickup' ? j.from : j.to;
+  const dx = player.pos.x - pt.x, dz = player.pos.z - pt.z;
+  const d = Math.hypot(dx, dz);
+  const stopped = currentCar && Math.abs(currentCar.speed) < 8.5;
+  const okCar = d < 9.5 && stopped;
+  const okFoot = d < 7.0;
+  const reached = jd.needCar ? okCar : (okCar || okFoot);
+  if (j.step === 'pickup') {
+    if (reached) {
+      j.step = 'drop';
+      setPrimaryMarker({ x: j.to.x, z: j.to.z, icon: jd.icon, color: '#55e58f', radius: 5.5, label: jd.type === 'ambulance' ? 'Hôpital Nova' : (j.type === 'taxi' ? 'Destination' : 'Destinataire') });
+      const dropLabel = j.type === 'ambulance' ? 'Hôpital Nova' : (j.type === 'taxi' ? 'Destination' : 'Destinataire');
+      setMissionCard('MISSION ANNEXE', jd.label, `LIVREZ : ${dropLabel}. Paye à l'arrivée : ${formatMoney(j.pay)}.`);
+      toast(`${jd.pickup} à bord. Livrez au point vert.`, 'good', 2600);
+      audio.pickup();
+      return;
+    }
+    if (jd.needCar && d < 30 && !currentCar) setMissionProgress(`${jd.pickup} · ${Math.round(d)} m — prenez un véhicule`, `${Math.max(0, Math.ceil(j.timeLeft))} s`, clamp(j.timeLeft / jd.time, 0, 1), j.timeLeft < 20);
+    else setMissionProgress(`${jd.pickup} · ${Math.round(d)} m${jd.needCar ? (currentCar ? ' — arrêtez-vous sur place' : '') : ''}`, `${Math.max(0, Math.ceil(j.timeLeft))} s`, clamp(j.timeLeft / jd.time, 0, 1), j.timeLeft < 20);
+  } else {
+    if (reached) {
+      addMoney(j.pay, true);
+      audio.missionComplete();
+      const jd2 = jd;
+      sideJob = null;
+      restoreFreeRoam();
+      setMissionCard('MISSION ANNEXE TERMINÉE', jd2.label, 'Prochaine mission dans le menu Jobs du téléphone.');
+      showBanner('MISSION ANNEXE TERMINÉE', jd2.label, `+ ${formatMoney(jd2.pay)}`, 'gold', 2800);
+      return;
+    }
+    setMissionProgress(`Livraison · ${Math.round(d)} m${jd.needCar && currentCar ? ' — arrêtez-vous sur place' : ''}`, `${Math.max(0, Math.ceil(j.timeLeft))} s`, clamp(j.timeLeft / jd.time, 0, 1), j.timeLeft < 20);
+  }
+  if (j.timeLeft <= 0) {
+    sideJob = null;
+    restoreFreeRoam();
+    audio.missionFail();
+    toast('Mission annexe échouée : temps écoulé.', 'bad', 2600);
+  }
+}
 function phoneClockText() { return els.clock.textContent || '17:36'; }
 function phoneFocusables() { return [...els.phoneView.querySelectorAll('[data-act]')]; }
 function applyPhoneFocus() {
@@ -1852,8 +2071,11 @@ function renderPhone() {
       <div class="phone-apps">
         <button class="phone-app" data-act="page" data-page="cars">${PHONE_ICON_CAR}<span>Voitures</span></button>
         <button class="phone-app" data-act="page" data-page="contacts">${PHONE_ICON_CONTACT}<span>Contacts</span></button>
+        <button class="phone-app" data-act="page" data-page="jobs">${PHONE_ICON_JOB}<span>Jobs</span></button>
+        <button class="phone-app" data-act="page" data-page="bank">${PHONE_ICON_BANK}<span>Banque</span></button>
+        <button class="phone-app" data-act="page" data-page="bourse">${PHONE_ICON_STOCK}<span>Bourse</span></button>
       </div>
-      <div class="phone-home-note">Garage Nova livre une voiture sur la route, près de vous.</div>
+      <div class="phone-home-note">Garage Nova livre une voiture près de vous. Jobs : taxi, ambulance, coursier. Banque : épargne rémunérée. Bourse : achetez et vendez des actions.</div>
     </div>`;
   } else if (phonePage === 'cars') {
     html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Voitures</b><span class="phone-cash">${formatMoney(money)}</span></div>
@@ -1885,6 +2107,8 @@ function renderPhone() {
     const m = phoneDialog || { from: 'NovaPhone', initial: 'N', time: 'NOVA CITY', title: 'Message', text: '' };
     html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>${m.title}</b></div>
       <div class="phone-msg"><div class="phone-msg-from"><span class="phone-avatar">${m.initial}</span><div><b>${m.from}</b><span>${m.time}</span></div></div><div class="phone-bubble">${m.text}</div></div>`;
+  } else if (phonePage === 'bank' || phonePage === 'bourse' || phonePage === 'jobs') {
+    html = renderPhonePage(phonePage);
   }
   els.phoneView.innerHTML = html;
   applyPhoneFocus();
@@ -1930,6 +2154,18 @@ function activatePhoneEl(el) {
   else if (act === 'back') phoneBack();
   else if (act === 'car') orderCar(el.dataset.id);
   else if (act === 'call') callContact(el.dataset.id);
+  else if (act === 'stock') {
+    const [what, id] = (el.dataset.id || '').split(':');
+    if (what === 'buy') stockBuy(id); else stockSell(id);
+    if (phoneOpen && phonePage === 'bourse') renderPhone();
+  } else if (act === 'bank') {
+    const [what, id] = (el.dataset.id || '').split(':');
+    bankMove(what === 'dep', id === 'all' ? 'all' : Number(id) || 0);
+    if (phoneOpen && phonePage === 'bank') renderPhone();
+  } else if (act === 'job') {
+    if (el.dataset.id === 'cancel') { cancelSideJob(false); if (phoneOpen) setPhonePage('jobs'); }
+    else startJob(el.dataset.id);
+  }
 }
 function handlePhoneKey(code) {
   if (code === 'ArrowUp' || code === 'KeyZ' || code === 'KeyW') movePhoneFocus(-1);
@@ -1982,6 +2218,28 @@ function spawnDeliveredCar() {
   if (phoneOpen && phonePage === 'delivery') renderPhone();
 }
 function updatePhone(dt) {
+  tickStocks(dt);
+  if (stocksDirty) {
+    stocksDirty = false;
+    persistFinance();
+    if (phoneOpen && phonePage === 'bourse') {
+      const sc = els.phoneView.scrollTop;
+      renderPhone();
+      els.phoneView.scrollTop = sc;
+    }
+  }
+  if (bankBalance >= 100) {
+    bankInterestT -= dt;
+    if (bankInterestT <= 0) {
+      bankInterestT = 45;
+      const gain = Math.round(bankBalance * 0.02);
+      if (gain > 0) {
+        bankBalance += gain; persistFinance();
+        toast(`Livret Nova : +${formatMoney(gain)} d'intérêts.`, 'good', 2600);
+        if (phoneOpen && phonePage === 'bank') renderPhone();
+      }
+    }
+  }
   if (delivery) {
     if (delivery.car) {
       if (delivery.car === currentCar || delivery.car.wrecked || !cars.includes(delivery.car)) {
@@ -2799,6 +3057,7 @@ function onBossDown() {
   toast("Cible éliminée. Rejoignez l'extraction.", 'good', 2800);
 }
 function startDelivery() {
+  if (sideJob) { sideJob = null; }
   const cands = ROAD_POINTS.filter((p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > 90);
   const target = cands[Math.floor(Math.random() * cands.length)] || ROAD_POINTS[0];
   activeMission = { id: 4, step: 'deliver', target, timeLeft: 95 };
@@ -2816,6 +3075,7 @@ function completeMission(idx, reward) {
   else { missionIndex = 4; save.missionIndex = 4; }
   writeSave();
   activeMission = null; missionCooldown = 3.6; missionCooldownAnnounce = true;
+  sideJob = null;
   cleanupMissionEntities(); markers.clear(); hideMissionProgress(); hidePrompt(); promptContext = null;
   if (wanted.stars > 0 || copsFoot.length > 0 || copCars.length > 0) clearWanted(true);
   setMissionCard(idx < 4 ? 'CONTRAT TERMINÉ' : 'LIVRAISON TERMINÉE', title, idx < 4 ? 'Prochain contrat dans un instant…' : 'Malik a d’autres livraisons pour vous.');
@@ -2824,7 +3084,8 @@ function completeMission(idx, reward) {
 }
 function failMission(reason, silent = false) {
   const idx = missionIndex;
-  cleanupMissionEntities(); markers.clear(); hideMissionProgress(); hidePrompt(); promptContext = null; activeMission = null; holdProgress = 0;
+  cleanupMissionEntities(); markers.clear(); hideMissionProgress(); hidePrompt(); promptContext = null;   activeMission = null; holdProgress = 0;
+  sideJob = null;
   if (idx === 0) resetCarTo(missionCar, SPOTS.carStart);
   if (!silent) {
     audio.missionFail();
@@ -3386,6 +3647,8 @@ function updateGameplay(dt) {
   if (mode !== 'playing') return;
   updateMission(dt);
   if (mode !== 'playing') return;
+  updateSideJob(dt);
+  if (mode !== 'playing') return;
   updatePickups(dt);
   updateTrafficPopulation(dt);
   updatePedPopulation();
@@ -3525,6 +3788,7 @@ function startGame(fresh = false) {
   if (phoneOpen) closePhone(false);
   if (shopOpen) closeShop(false);
   delivery = null;
+  sideJob = null;
   if (fresh) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
   } else hasProgress = true;
@@ -3586,6 +3850,7 @@ function gotoMenu() {
   if (phoneOpen) closePhone(false);
   if (shopOpen) closeShop(false);
   delivery = null;
+  sideJob = null;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; holdProgress = 0; transitionCallback = null; fadeOutActive = false; transitionTimer = 0;
@@ -3782,6 +4047,8 @@ window.__nova = {
   get phoneOpen() { return phoneOpen; }, get phonePage() { return phonePage; }, get delivery() { return delivery; },
   get shopOpen() { return shopOpen; }, get places() { return world.places; }, get base() { return BASE; },
   openShop(id) { openShop(id); }, closeShop() { closeShop(false); }, shopAction(item) { shopAction(item); },
+  get bank() { return bankBalance; }, get stocks() { return stocks; }, get sideJob() { return sideJob; }, startJob(t) { startJob(t); }, cancelJob() { cancelSideJob(false); },
+  get missionIndex() { return missionIndex; }, setMissionIndexForTest(i) { missionIndex = i; save.missionIndex = i; writeSave(); },
   get playerOutfit() { return playerOutfitId; }, setOutfit(id) { if (!OUTFIT_SETS[id]) return; playerOutfitId = id; rebuildPlayerHuman(currentPlayerOutfit()); },
   openPhone() { openPhone(); }, closePhone() { closePhone(true); }, deliverCar(id) { orderCar(id); },
   get footCamMode() { return footCamMode; }, get carCamMode() { return carCamMode; }, cycleCamera() { cycleCamera(); },

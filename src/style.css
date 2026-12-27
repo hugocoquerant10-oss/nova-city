@@ -508,3 +508,23 @@ body.in-car .only-foot { display: none !important; }
 .shop-reels { display: flex; justify-content: center; gap: 10px; font-size: 38px; letter-spacing: 4px; padding: 6px 0; }
 .shop-foot { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.38); }
 @media (max-width: 640px) { .shop-title { font-size: 19px; } .shop-shell { padding: 12px 12px 8px; } }
+
+/* ---- Téléphone : banque, bourse, jobs ---- */
+.phone-apps { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.phone-app { padding: 10px 4px 8px; font-size: 9px; gap: 5px; }
+.phone-app svg { width: 22px; height: 22px; }
+.phone-app[data-page="jobs"] svg { fill: #7ee0ff; }
+.phone-app[data-page="bank"] svg { fill: #8ef07a; }
+.phone-app[data-page="bourse"] svg { fill: #ff9a5c; }
+.phone-row { display: flex; align-items: center; gap: 5px; padding: 8px 9px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.045); }
+.phone-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phone-row-info span { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-row-info small { font-size: 8.5px; font-weight: 700; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.phone-row-info i { font-style: normal; font-weight: 800; }
+.phone-row-info i.up { color: #6ee87a; }
+.phone-row-info i.down { color: #ff6b6b; }
+.phone-row-info i.flat { color: rgba(255, 255, 255, 0.5); }
+.phone-mini { flex: none; padding: 7px 8px; border-radius: 9px; border: 1px solid rgba(110, 232, 122, 0.55); background: rgba(110, 232, 122, 0.16); color: #d8ffdc; font-size: 9px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; transition: background 0.15s, border-color 0.15s; }
+.phone-mini.sell { border-color: rgba(255, 179, 71, 0.55); background: rgba(255, 179, 71, 0.16); color: #ffe3b0; }
+.phone-mini.focus, .phone-mini:hover { background: rgba(255, 255, 255, 0.22); border-color: #fff; }
+.phone-mini:disabled { opacity: 0.35; }
