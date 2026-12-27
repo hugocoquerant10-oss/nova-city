@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { City, GRID } from './city.js';
+import { installPlaces } from './places.js';
 import { Car, CAR_TYPES, CAR_COLORS, resolveCarCollisions, setVehicleNight, trafficColor } from './vehicles.js';
 import { Humanoid, Ped, OUTFITS, randomCivilOutfit, makeCivilianRoute } from './characters.js';
 import { FXManager, MarkerSystem } from './effects.js';
@@ -41,6 +42,8 @@ const els = {
   pauseQualityLabel: $('pauseQualityLabel'), btnMenu: $('btnMenu'), btnCloseControls: $('btnCloseControls'),
   vignette: $('vignette'), loaderText: $('loaderText'),
   evadeWrap: $('evadeWrap'), evadeBar: $('evadeBar'), reloadBar: $('reloadBar'),
+  shop: $('shop'), shopKicker: $('shopKicker'), shopTitle: $('shopTitle'), shopSub: $('shopSub'), shopCash: $('shopCash'),
+  shopBody: $('shopBody'), shopResult: $('shopResult'), shopClose: $('shopClose'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -82,6 +85,7 @@ camera.position.set(40, 70, 40);
 scene.add(camera);
 
 const world = new City(scene, renderer);
+const places = installPlaces(world);
 const fx = new FXManager(scene);
 fx.setFlashLight(world.fxLights[1]); // les explosions réutilisent une lumière de la ville
 const markers = new MarkerSystem(scene);
@@ -156,18 +160,20 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf' }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
         money: Number.isFinite(+d.money) ? Math.max(0, +d.money) : 500,
         missionIndex: clampInt(+d.missionIndex, 0, 4),
         quality: d.quality === 'perf' ? 'perf' : 'high',
+        outfit: typeof d.outfit === 'string' ? d.outfit : 'player',
+        custom: (d.custom && typeof d.custom === 'object') ? d.custom : null,
       },
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'perf' }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null }, stored: false };
   }
 }
 const loadedSave = loadSave();
@@ -234,7 +240,43 @@ const tmpLook = new THREE.Vector3(), tmpTarget = new THREE.Vector3(), tmpDesired
 let menuT = 0;
 let shake = 0;
 
-const playerHuman = new Humanoid({ ...OUTFITS.player, gun: true, scale: 1.0, lit: true });
+// Tenues du joueur : classiques + tenue de soldat (passe inaperçu à Fort Nova).
+const MILITARY_OUTFIT = {
+  skin: 0xd6a37e, nose: 0xbb8763, hair: 0x2a2118, jacket: 0x4f5c3c, sleeve: 0x4f5c3c, shirt: 0x3b4630, accent: 0x8a8f4a,
+  pants: 0x3f4a34, shoes: 0x1f221c, gloves: 0x2f3528, belt: 0x23281c, vest: 0x38422c, collar: 0x38422c,
+  hat: { color: 0x4f5c3c, accent: 0x2c3524 }, wide: 1.02,
+};
+const OUTFIT_SETS = {
+  player: OUTFITS.player, business: OUTFITS.business, worker: OUTFITS.worker, jogger: OUTFITS.jogger,
+  tourist: OUTFITS.tourist, shopper: OUTFITS.shopper, medic: OUTFITS.medic, punk: OUTFITS.punk, soldat: MILITARY_OUTFIT,
+};
+let playerOutfitId = OUTFIT_SETS[save.outfit] ? save.outfit : 'player';
+let playerCustom = {
+  hair: (save.custom && save.custom.hair != null) ? save.custom.hair : null,
+  hat: (save.custom && save.custom.hat) || 'base',
+  sunglasses: !!(save.custom && save.custom.sunglasses),
+};
+function currentPlayerOutfit() {
+  const base = { ...(OUTFIT_SETS[playerOutfitId] || OUTFITS.player) };
+  if (playerCustom.hair != null) base.hair = playerCustom.hair;
+  if (playerCustom.hat === 'none') { base.hat = null; base.beanie = null; base.beanieCuff = null; }
+  else if (playerCustom.hat === 'cap') { base.hat = { color: 0x2f3f55, accent: 0xe8e2d2 }; base.beanie = null; base.beanieCuff = null; }
+  else if (playerCustom.hat === 'beanie') { base.hat = null; base.beanie = 0x7b3030; base.beanieCuff = 0x5a2222; }
+  if (playerCustom.sunglasses) base.sunglasses = true;
+  return base;
+}
+function rebuildPlayerHuman(outfit) {
+  scene.remove(playerHuman.root);
+  playerHuman.dispose();
+  playerHuman = new Humanoid({ ...outfit, gun: true, scale: 1.0, lit: true });
+  playerHuman.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  playerHuman.root.position.set(player.pos.x, player.pos.y + player.jumpY, player.pos.z);
+  playerHuman.root.rotation.y = player.heading;
+  scene.add(playerHuman.root);
+  playerHuman.setWeapon(WEAPONS[player.weapon].id);
+  syncPlayerVisibility();
+}
+let playerHuman = new Humanoid({ ...currentPlayerOutfit(), gun: true, scale: 1.0, lit: true });
 playerHuman.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 playerHuman.root.position.copy(player.pos);
 playerHuman.root.rotation.y = player.heading;
@@ -286,7 +328,7 @@ function updateFpGun(dt) {
   const w = WEAPONS[player.weapon];
   syncFpGun();
   const scoped = document.body.classList.contains('scoped');
-  const show = mode === 'playing' && !currentCar && footCamMode === 1 && !phoneOpen && !scoped && player.health > 0;
+  const show = mode === 'playing' && !currentCar && footCamMode === 1 && !phoneOpen && !shopOpen && !scoped && player.health > 0;
   fpGun.visible = show;
   fpGunLight.visible = show;
   if (!show) return;
@@ -533,7 +575,7 @@ function syncPlayerVisibility() {
   const hidden = !!currentCar || footCamMode === 1;
   playerHuman.root.visible = !hidden;
   playerHuman.setGunVisible(!hidden);
-  if (fpGun) { fpGun.visible = !hidden && mode === 'playing' && !phoneOpen; fpGunLight.visible = fpGun.visible && footCamMode === 1; }
+  if (fpGun) { fpGun.visible = !hidden && mode === 'playing' && !phoneOpen && !shopOpen; fpGunLight.visible = fpGun.visible && footCamMode === 1; }
 }
 function cycleCamera() {
   if (currentCar) {
@@ -706,7 +748,7 @@ const CIV_BLOCKS = (() => {
   for (let i = 0; i < GRID.CENTERS.length; i++) {
     for (let j = 0; j < GRID.CENTERS.length; j++) {
       const key = `${i},${j}`;
-      if (GRID.PARK_BLOCKS.includes(key) || key === GRID.LOT_BLOCK) continue;
+      if (GRID.PARK_BLOCKS.includes(key) || key === GRID.LOT_BLOCK || key === GRID.BASE_BLOCK) continue;
       out.push([i, j]);
     }
   }
@@ -1102,7 +1144,7 @@ document.addEventListener('pointerlockchange', () => {
     hideLockHint();
   } else {
     pointerLocked = false;
-    if (mode === 'playing' && !isTouch && !phoneOpen && performance.now() - phoneClosedAt > 500) pauseGame();
+    if (mode === 'playing' && !isTouch && !phoneOpen && !shopOpen && performance.now() - phoneClosedAt > 500) pauseGame();
   }
 });
 document.addEventListener('pointerlockerror', () => {
@@ -1125,12 +1167,17 @@ window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
+    if (shopOpen) { closeShop(); return; }
     if (phoneOpen) { closePhone(); return; }
     if (mode === 'playing') pauseGame();
     else if (mode === 'paused') resumeGame(false);
     return;
   }
   if (mode !== 'playing') return;
+  if (shopOpen) {
+    if (code === 'KeyE' || code === 'KeyP') closeShop();
+    return;
+  }
   if (phoneOpen) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace'].includes(code)) e.preventDefault();
     if (e.repeat) return;
@@ -1147,7 +1194,7 @@ window.addEventListener('keydown', (e) => {
     if (currentCar) exitCar();
     else { const car = findNearestCar(); if (car) enterCar(car); }
   } else if (code === 'KeyE') {
-    if (!currentCar) tryInteract();
+    tryInteract();
   } else if (code === 'KeyR') {
     if (currentCar) nextRadio(); else startReload();
   } else if (code === 'KeyC') {
@@ -1162,7 +1209,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.code); });
 window.addEventListener('wheel', (e) => {
-  if (mode !== 'playing' || currentCar || phoneOpen) return;
+  if (mode !== 'playing' || currentCar || phoneOpen || shopOpen) return;
   cycleWeapon(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 
@@ -1172,7 +1219,7 @@ if (!isTouch) {
     if (pointerLocked || dragging) applyLook(e.movementX || 0, e.movementY || 0);
   });
   canvas.addEventListener('mousedown', (e) => {
-    if (mode !== 'playing' || phoneOpen) return;
+    if (mode !== 'playing' || phoneOpen || shopOpen) return;
     e.preventDefault();
     if (e.button === 0) {
       mouse.left = true; fireQueued = true; dragging = true;
@@ -1192,7 +1239,7 @@ if (!isTouch) {
 
 // touch camera drag on the 3D view
 document.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || mode !== 'playing' || phoneOpen) return;
+  if (e.pointerType !== 'touch' || mode !== 'playing' || phoneOpen || shopOpen) return;
   if (e.target !== canvas) return;
   lookPointerId = e.pointerId; lastTX = e.clientX; lastTY = e.clientY;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -1262,12 +1309,13 @@ bindTouchButton(els.tReload, () => { if (!currentCar) startReload(); });
 bindTouchButton(els.tWeapon, () => { if (!currentCar) cycleWeapon(1); });
 bindTouchButton(els.tPhone, () => { if (!phoneOpen) openPhone(); });
 bindTouchButton(els.tCam, () => { if (mode === 'playing' && !phoneOpen) cycleCamera(); });
-els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar && !phoneOpen) cycleWeapon(1); });
+els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar && !phoneOpen && !shopOpen) cycleWeapon(1); });
 bindTouchButton(els.tGas, () => { touchState.gas = true; }, () => { touchState.gas = false; });
 bindTouchButton(els.tBrake, () => { touchState.brake = true; }, () => { touchState.brake = false; });
 bindTouchButton(els.tHand, () => { touchState.handbrake = true; }, () => { touchState.handbrake = false; });
 bindTouchButton(els.tEnter, () => {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || shopOpen) return;
+  if (promptContext && promptContext.type === 'place') { tryInteract(); return; }
   if (currentCar) { exitCar(); return; }
   touchState.interact = true;
   if (promptContext && promptContext.type === 'mission') { tryInteract(); return; }
@@ -1294,6 +1342,400 @@ function updateControlsHint() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Comptoirs : boutiques, services, casino et base militaire           */
+/* ------------------------------------------------------------------ */
+let shopOpen = null, shopResult = '', shopResultKind = '';
+let energyTimer = 0;
+const OUTFIT_SHOP = [
+  ['player', 'Tenue classique', 'La tenue de départ'],
+  ['business', 'Costume-cravate', 'Élégant, pour les affaires'],
+  ['worker', 'Tenue de chantier', 'Gilet fluo et casque'],
+  ['jogger', 'Tenue de sport', 'Coupe-vent et short'],
+  ['tourist', 'Tenue de touriste', 'Chemise à fleurs et lunettes'],
+  ['shopper', 'Tenue chic', 'Veste colorée et sac'],
+  ['medic', 'Blouse médicale', 'Tenue de secouriste'],
+  ['punk', 'Look punk', 'Crête et perfecto'],
+  ['soldat', 'Tenue de soldat', 'Passe inaperçu à Fort Nova'],
+];
+const OUTFIT_PRICES = { player: 0, business: 180, worker: 140, jogger: 120, tourist: 130, shopper: 160, medic: 220, punk: 200, soldat: 900 };
+const HAIR_SHOP = [['Noir', 0x141110], ['Brun', 0x4a3020], ['Blond', 0x9a7a3a], ['Roux', 0xa8452a], ['Gris', 0x9a9a96], ['Bleu', 0x2a6fb0], ['Rose', 0xd14a8a]];
+const PAINT_SHOP = [['Rouge course', 0xc21f24], ['Orange', 0xd9641e], ['Jaune', 0xe8c02b], ['Vert olive', 0x4f5c3c], ['Bleu nuit', 0x1e3a6e], ['Turquoise', 0x1f8f8f], ['Blanc perle', 0xe8e6df], ['Noir mat', 0x14161a], ['Violet', 0x5a2f85], ['Rose', 0xd14a8a], ['Argent', 0xb8bcc2], ['Or', 0xc9a227]];
+const CAR_PRICES = { cinq: 3500, mini: 4200, gti: 5800, hatch: 5200, sedan: 6500, ev: 12000, sports: 15000, muscle: 13500, offroad: 9000, pickup: 8000, suv: 9500, coupeM: 15000, etoile: 14000, roadster: 13500, super: 65000, classeg: 21000, toro: 36000, fiamma: 32000 };
+const DEALER_ORDER = ['cinq', 'mini', 'gti', 'hatch', 'sedan', 'ev', 'sports', 'muscle', 'offroad', 'pickup', 'suv', 'coupeM', 'etoile', 'roadster', 'classeg', 'toro', 'fiamma', 'super'];
+
+function placeById(id) { return world.places ? world.places.find((p) => p.id === id) : null; }
+function findNearbyPlace() {
+  if (!world.places) return null;
+  let best = null, bestD = 1e9;
+  const px = currentCar ? currentCar.pos.x : player.pos.x, pz = currentCar ? currentCar.pos.z : player.pos.z;
+  for (const pl of world.places) {
+    if (pl.mode === 'car' && !currentCar) continue;
+    if (pl.mode === 'foot' && currentCar) continue;
+    const d = Math.hypot(px - pl.px, pz - pl.pz);
+    const rad = pl.mode === 'car' ? 11.5 : 3.2;
+    if (d < rad && d < bestD) { best = pl; bestD = d; }
+  }
+  return best;
+}
+function openShop(id) {
+  if (mode !== 'playing' || shopOpen) return;
+  shopOpen = id; shopResult = ''; shopResultKind = '';
+  clearInputState(); releasePointer(); hideLockHint();
+  document.body.classList.add('shop-open');
+  els.shop.classList.remove('hidden');
+  if (isTouch) els.touch.classList.add('hidden');
+  renderShop();
+  audio.uiClick();
+}
+function closeShop(relock = true) {
+  if (!shopOpen) return;
+  shopOpen = null;
+  document.body.classList.remove('shop-open');
+  els.shop.classList.add('hidden');
+  if (isTouch && mode === 'playing') els.touch.classList.remove('hidden');
+  if (relock) requestPointerLockSafe();
+}
+function shopBtn(id, label, sub, price, opts = {}) {
+  const owned = !!opts.owned, disabled = !!opts.disabled;
+  let txt, cls = '';
+  if (owned) { txt = opts.priceText || 'Équipé'; cls = 'owned'; }
+  else if (opts.gain) { txt = '+' + formatMoney(price); }
+  else if (disabled) { txt = opts.priceText || 'Indisponible'; }
+  else if (price <= 0) { txt = opts.priceText || 'Gratuit'; }
+  else { txt = formatMoney(price); cls = money >= price ? '' : 'poor'; }
+  return `<button class="shop-item ${disabled ? 'disabled' : ''}" data-item="${id}" ${disabled ? 'disabled' : ''}><span class="si-main"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="si-price ${cls}">${txt}</span></button>`;
+}
+function shopSwatch(id, hex, label, priceText) {
+  return `<button class="shop-swatch" data-item="${id}"><i style="background:#${(hex >>> 0).toString(16).padStart(6, '0')}"></i>${label}${priceText ? ` · ${priceText}` : ''}</button>`;
+}
+function carSellValue(car) {
+  const t = car.type;
+  return Math.max(300, Math.round((500 + t.maxSpeed * 95 + (t.accel || 10) * 110) / 50) * 50);
+}
+function applyNeon(car, hex) {
+  if (car.neonGroup) {
+    car.group.remove(car.neonGroup);
+    car.neonGroup.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    car.neonGroup = null;
+  }
+  car.neonColor = hex ?? null;
+  if (hex == null) return;
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: hex, toneMapped: false });
+  const L = car.length, W = car.width;
+  for (const sx of [-1, 1]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, L * 0.62), mat);
+    strip.position.set(sx * (W / 2 - 0.02), 0.12, 0);
+    g.add(strip);
+  }
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.95, L * 0.82), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.38, toneMapped: false, depthWrite: false }));
+  under.rotation.x = -Math.PI / 2; under.position.y = 0.055;
+  g.add(under);
+  car.group.add(g);
+  car.neonGroup = g;
+}
+function renderShop() {
+  if (!shopOpen) return;
+  const place = placeById(shopOpen);
+  if (!place) { closeShop(false); return; }
+  setText(els.shopKicker, place.mode === 'car' ? 'SERVICE AU VOLANT' : 'COMPTOIR');
+  setText(els.shopTitle, place.name);
+  setText(els.shopCash, formatMoney(money));
+  els.shopResult.textContent = shopResult;
+  els.shopResult.className = 'shop-result ' + shopResultKind;
+  const car = currentCar;
+  let sub = place.sub, html = '';
+  const B = shopBtn;
+  if (place.id === 'armurerie') {
+    sub = 'Munitions, protections et soins. Tout est livré immédiatement.';
+    const packs = [['9 mm', 'Pistolet', 60, 60], ['.44', 'Revolver', 36, 120], ['SMG', 'Vector', 150, 140], ['Fusil à pompe', 'Cartouches', 36, 110], ['Carabine', 'Assaut', 150, 160], ['Précision', 'Fusil sniper', 25, 200]];
+    html = packs.map((p, i) => B('ammo' + i, 'Munitions ' + p[0], `+${p[2]} pour le ${p[1].toLowerCase()}`, p[3])).join('');
+    html += B('ammopack', 'Pack munitions complet', 'Toutes les réserves au maximum', 700);
+    html += B('armor', 'Gilet pare-balles', 'Armure au maximum (100)', 350, { owned: player.armor >= player.maxArmor });
+    html += B('medkit', 'Trousse de soin', 'Santé au maximum', 150, { owned: player.health >= player.maxHealth });
+  } else if (place.id === 'vetements') {
+    sub = 'Choisissez une tenue : elle s\'affiche tout de suite sur votre personnage.';
+    html = OUTFIT_SHOP.map(([id, label, s]) => {
+      const owned = playerOutfitId === id;
+      return B('outfit:' + id, label, s, OUTFIT_PRICES[id] || 0, { owned, priceText: owned ? 'Porté' : (OUTFIT_PRICES[id] ? undefined : 'Gratuit') });
+    }).join('');
+  } else if (place.id === 'barbier') {
+    sub = 'Coiffure, couvre-chef et lunettes. Le résultat est immédiat.';
+    html = `<div class="shop-swatches">${HAIR_SHOP.map(([label, hex]) => shopSwatch('hair:' + hex, hex, label, playerCustom.hair === hex ? 'Porté' : '$90')).join('')}</div>`;
+    html += B('hat:base', 'Couvre-chef d\'origine', 'Celui de votre tenue actuelle', 0, { owned: playerCustom.hat === 'base' });
+    html += B('hat:cap', 'Casquette', 'Casquette bleu marine', 110, { owned: playerCustom.hat === 'cap' });
+    html += B('hat:beanie', 'Bonnet', 'Bonnet rouge tricoté', 90, { owned: playerCustom.hat === 'beanie' });
+    html += B('hat:none', 'Tête nue', 'Sans rien sur la tête', 0, { owned: playerCustom.hat === 'none', priceText: 'Gratuit' });
+    html += B('shades:on', 'Lunettes de soleil', 'Verres teintés', 130, { owned: playerCustom.sunglasses });
+    html += B('shades:off', 'Retirer les lunettes', 'Retour à visage découvert', 0, { disabled: !playerCustom.sunglasses, priceText: 'Gratuit' });
+  } else if (place.id === 'casino') {
+    sub = 'Bienvenue au Mirage. Machines à sous et roulette européenne : les gains sont versés tout de suite.';
+    html = B('slots:50', 'Machine à sous', 'Mise 50 $ · jusqu\'à ×20', 50);
+    html += B('slots:100', 'Machine à sous', 'Mise 100 $ · jusqu\'à ×20', 100);
+    html += B('slots:250', 'Machine à sous', 'Mise 250 $ · jusqu\'à ×20', 250);
+    html += B('rl:red:100', 'Roulette — Rouge', 'Mise 100 $ · paiement ×2', 100);
+    html += B('rl:black:100', 'Roulette — Noir', 'Mise 100 $ · paiement ×2', 100);
+    html += B('rl:even:100', 'Roulette — Pair', 'Mise 100 $ · paiement ×2', 100);
+    html += B('rl:odd:100', 'Roulette — Impair', 'Mise 100 $ · paiement ×2', 100);
+    html += B('rl:num:50', 'Roulette — Numéro porte-bonheur', 'Mise 50 $ · paiement ×36', 50);
+  } else if (place.id === 'superette') {
+    sub = 'De quoi tenir la journée : soins, énergie et trousses de secours.';
+    html = B('snack', 'Snack salé', '+35 points de vie', 30, { disabled: player.health >= player.maxHealth });
+    html += B('sandwich', 'Sandwich complet', '+70 points de vie', 70, { disabled: player.health >= player.maxHealth });
+    html += B('energy', 'Boisson énergisante', 'Sprint accéléré pendant 1 minute', 45, { owned: energyTimer > 0, priceText: 'Déjà active' });
+    html += B('kit', 'Trousse de soin', 'Santé au maximum', 120, { owned: player.health >= player.maxHealth });
+  } else if (place.id === 'concession') {
+    sub = 'Les modèles achetés sont livrés sur la route, devant la concession.';
+    const busy = delivery && !delivery.car;
+    html = DEALER_ORDER.map((id) => {
+      const t = CAR_TYPES[id];
+      const speed = Math.round(t.maxSpeed * 3.6);
+      return B('car:' + id, t.label, `${speed} km/h · accélération ${t.accel.toFixed(0)}/10`, CAR_PRICES[id] || 5000, { disabled: busy });
+    }).join('');
+    if (busy) sub += ' Une livraison est déjà en cours.';
+  } else if (place.id === 'tuning') {
+    if (!car) sub = 'Entrez avec un véhicule pour le personnaliser.';
+    else {
+      sub = `${car.label} · personnalisez la peinture, ajoutez des néons ou réparez la carrosserie.`;
+      html = `<div class="shop-swatches">${PAINT_SHOP.map(([label, hex]) => shopSwatch('paint:' + hex, hex, label, car.color === hex ? 'Actuelle' : '$250')).join('')}</div>`;
+      html += B('neon:on', 'Néons sous la caisse', 'Éclairage violet autour du véhicule', 400, { owned: car.neonColor != null });
+      html += B('neon:off', 'Retirer les néons', 'Éteint et démonte les néons', 0, { disabled: car.neonColor == null, priceText: 'Gratuit' });
+      html += B('repair', 'Réparation complète', 'Carrosserie à 100 %', 200, { disabled: car.health >= 100 });
+    }
+  } else if (place.id === 'station') {
+    if (!car) sub = 'Présentez un véhicule pour l\'entretien.';
+    else {
+      sub = `${car.label} · état de la carrosserie : ${Math.round(car.health)} %.`;
+      html = B('repair', 'Réparation complète', 'Carrosserie à 100 %', 180, { disabled: car.health >= 100 });
+      html += B('repair-mini', 'Petit entretien', '+45 % de carrosserie', 70, { disabled: car.health >= 100 });
+      html += B('coffee', 'Café et snack', '+25 points de vie', 25, { disabled: player.health >= player.maxHealth });
+    }
+  } else if (place.id === 'fourriere') {
+    if (!car) sub = 'Amenez un véhicule pour le revendre.';
+    else {
+      const no = car.isMission || car.type.police;
+      sub = no ? `${car.label} · ce véhicule n'est pas repris.` : `${car.label} · reprise immédiate, payée comptant.`;
+      html = B('sell', 'Vendre le véhicule', no ? 'Véhicule non repris' : `Reprise de votre ${car.label}`, no ? 0 : carSellValue(car), { disabled: no, gain: !no });
+    }
+  }
+  setText(els.shopSub, sub);
+  els.shopBody.innerHTML = html;
+}
+function shopSay(text, kind = 'good') {
+  shopResult = text; shopResultKind = kind;
+  renderShop();
+}
+function shopPay(price) {
+  if (money < price) { shopSay('Pas assez d\'argent.', 'bad'); return false; }
+  if (price > 0) addMoney(-price, false);
+  return true;
+}
+function buyOwnedCar(typeKey) {
+  const price = CAR_PRICES[typeKey];
+  if (!price || !CAR_TYPES[typeKey]) return;
+  if (delivery && !delivery.car) { shopSay('Une livraison est déjà en cours. Attendez-la.', 'bad'); return; }
+  if (!shopPay(price)) return;
+  delivery = { typeKey, t: 2.4, total: 2.4, car: null };
+  const label = CAR_TYPES[typeKey].label;
+  closeShop();
+  toast(`Nova Motors : ${label} livrée sur la route, près de vous.`, 'good', 3600);
+  audio.pickup();
+}
+function shopAction(item) {
+  const place = placeById(shopOpen);
+  if (!place) return;
+  const car = currentCar;
+  if (item.startsWith('ammo')) {
+    const idx = Number(item.slice(4));
+    if (item === 'ammopack') {
+      if (!shopPay(700)) return;
+      for (let i = 0; i < WEAPONS.length; i++) reserve[i] = Math.max(reserve[i], WEAPONS[i].mag * 6);
+      ammo = ammo.map((a, i) => Math.max(a, WEAPONS[i].mag));
+      updateWeaponHUD();
+      shopSay('Pack complet livré : toutes les réserves sont pleines.', 'good');
+      return;
+    }
+    const amounts = [60, 36, 150, 36, 150, 25], prices = [60, 120, 140, 110, 160, 200];
+    if (!shopPay(prices[idx])) return;
+    reserve[idx] += amounts[idx];
+    updateWeaponHUD();
+    shopSay(`+${amounts[idx]} munitions livrées.`, 'good');
+  } else if (item === 'armor') {
+    if (player.armor >= player.maxArmor) { shopSay('Votre gilet est déjà neuf.', 'bad'); return; }
+    if (!shopPay(350)) return;
+    player.armor = player.maxArmor;
+    shopSay('Gilet pare-balles enfilé.', 'good');
+  } else if (item === 'medkit' || item === 'kit') {
+    if (player.health >= player.maxHealth) { shopSay('Vous êtes déjà en pleine forme.', 'bad'); return; }
+    if (!shopPay(item === 'kit' ? 120 : 150)) return;
+    player.health = player.maxHealth;
+    shopSay('Soins appliqués : santé au maximum.', 'good');
+  } else if (item === 'snack' || item === 'sandwich' || item === 'coffee') {
+    const def = item === 'snack' ? [30, 35, 'Snack mangé'] : item === 'sandwich' ? [70, 70, 'Sandwich mangé'] : [25, 25, 'Café bu'];
+    if (player.health >= player.maxHealth) { shopSay('Vous n\'avez plus faim.', 'bad'); return; }
+    if (!shopPay(def[0])) return;
+    player.health = Math.min(player.maxHealth, player.health + def[1]);
+    shopSay(`${def[2]} : +${def[1]} vie.`, 'good');
+  } else if (item === 'energy') {
+    if (energyTimer > 0) { shopSay('Vous êtes déjà sous énergie.', 'bad'); return; }
+    if (!shopPay(45)) return;
+    energyTimer = 60;
+    shopSay('Boisson énergisante : sprint accéléré pendant 1 minute.', 'good');
+  } else if (item.startsWith('outfit:')) {
+    const id = item.slice(7);
+    if (!OUTFIT_SETS[id] || playerOutfitId === id) return;
+    if (!shopPay(OUTFIT_PRICES[id] || 0)) return;
+    playerOutfitId = id; save.outfit = id; writeSave();
+    rebuildPlayerHuman(currentPlayerOutfit());
+    shopSay('Tenue enfilée.', 'good');
+  } else if (item.startsWith('hair:')) {
+    const hex = Number(item.slice(5));
+    if (playerCustom.hair === hex) return;
+    if (!shopPay(90)) return;
+    playerCustom.hair = hex; save.custom = { ...playerCustom }; writeSave();
+    rebuildPlayerHuman(currentPlayerOutfit());
+    shopSay('Nouvelle couleur de cheveux.', 'good');
+  } else if (item.startsWith('hat:')) {
+    const hat = item.slice(4);
+    if (playerCustom.hat === hat) return;
+    if (!shopPay({ base: 0, cap: 110, beanie: 90, none: 0 }[hat] || 0)) return;
+    playerCustom.hat = hat; save.custom = { ...playerCustom }; writeSave();
+    rebuildPlayerHuman(currentPlayerOutfit());
+    shopSay('Couvre-chef changé.', 'good');
+  } else if (item.startsWith('shades:')) {
+    const on = item.endsWith('on');
+    if (playerCustom.sunglasses === on) return;
+    if (!shopPay(on ? 130 : 0)) return;
+    playerCustom.sunglasses = on; save.custom = { ...playerCustom }; writeSave();
+    rebuildPlayerHuman(currentPlayerOutfit());
+    shopSay(on ? 'Lunettes de soleil mises.' : 'Lunettes retirées.', 'good');
+  } else if (item.startsWith('slots:')) {
+    const bet = Number(item.split(':')[1]);
+    if (!shopPay(bet)) return;
+    const reels = ['🍒', '🔔', '💎', '7️⃣', '⭐', '🍀'];
+    const pick = () => reels[Math.floor(Math.random() * reels.length)];
+    const a = pick(); let b = pick(), c = pick();
+    if (Math.random() < 0.3) { b = a; if (Math.random() < 0.32) c = a; }
+    let mult = 0;
+    if (a === b && b === c) mult = a === '7️⃣' ? 20 : a === '💎' ? 10 : 5;
+    else if (a === b || b === c || a === c) mult = 2;
+    const win = Math.round(bet * mult);
+    if (win > 0) addMoney(win, false);
+    shopSay(`${a} ${b} ${c} — ${win > 0 ? 'gain ' + formatMoney(win) : 'perdu'}`, win > 0 ? 'good' : 'bad');
+  } else if (item.startsWith('rl:')) {
+    const [, kind, betStr] = item.split(':');
+    const bet = Number(betStr);
+    if (!shopPay(bet)) return;
+    const n = Math.floor(Math.random() * 37);
+    const reds = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+    let win = 0, extra = '';
+    if (kind === 'red' && reds.has(n)) win = bet * 2;
+    else if (kind === 'black' && n !== 0 && !reds.has(n)) win = bet * 2;
+    else if (kind === 'even' && n !== 0 && n % 2 === 0) win = bet * 2;
+    else if (kind === 'odd' && n % 2 === 1) win = bet * 2;
+    else if (kind === 'num') { const lucky = 1 + Math.floor(Math.random() * 36); extra = ` (votre numéro : ${lucky})`; if (n === lucky) win = bet * 36; }
+    if (win > 0) addMoney(win, false);
+    const col = n === 0 ? 'vert' : (reds.has(n) ? 'rouge' : 'noir');
+    shopSay(`Tirage : ${n} ${col}${extra} — ${win > 0 ? 'gain ' + formatMoney(win) : 'perdu'}`, win > 0 ? 'good' : 'bad');
+  } else if (item.startsWith('car:')) {
+    buyOwnedCar(item.slice(4));
+  } else if (item.startsWith('paint:')) {
+    if (!car) return;
+    const hex = Number(item.slice(6));
+    if (car.color === hex) return;
+    if (!shopPay(250)) return;
+    car.repaint(hex);
+    applyNeon(car, car.neonColor ?? null);
+    shopSay('Nouvelle peinture appliquée.', 'good');
+  } else if (item === 'neon:on') {
+    if (!car || car.neonColor != null) return;
+    if (!shopPay(400)) return;
+    applyNeon(car, 0x8a3dff);
+    shopSay('Néons installés.', 'good');
+  } else if (item === 'neon:off') {
+    if (!car || car.neonColor == null) return;
+    applyNeon(car, null);
+    shopSay('Néons retirés.', 'good');
+  } else if (item === 'repair' || item === 'repair-mini') {
+    if (!car || car.health >= 100) return;
+    const full = item === 'repair';
+    if (!shopPay(full ? (place.id === 'station' ? 180 : 200) : 70)) return;
+    car.health = full ? 100 : Math.min(100, car.health + 45);
+    if (full) { car.wrecked = false; car.exploded = false; car.smokeTimer = 0; }
+    shopSay(full ? 'Carrosserie réparée à 100 %.' : 'Petit entretien fait : carrosserie consolidée.', 'good');
+  } else if (item === 'sell') {
+    if (!car) return;
+    if (car.isMission || car.type.police) { shopSay('Ce véhicule n\'est pas repris.', 'bad'); return; }
+    const price = carSellValue(car), label = car.label;
+    addMoney(price, true);
+    exitCar(true);
+    removeCar(car);
+    closeShop();
+    toast(`Fourrière : ${label} vendue pour ${formatMoney(price)}.`, 'good', 3200);
+  }
+}
+if (els.shopClose) els.shopClose.addEventListener('click', () => { audio.uiClick(); closeShop(); });
+if (els.shopBody) els.shopBody.addEventListener('click', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-item]') : null;
+  if (!el || el.disabled) return;
+  audio.uiClick();
+  shopAction(el.dataset.item);
+});
+
+/* ---- Base militaire Fort Nova : soldats, véhicules et zone interdite ---- */
+const BASE = world.base;
+const baseGuards = [];
+let baseEnterCd = 0;
+const BASE_GUARD_SPOTS = [[-6.5, -23, 0], [6.5, -23, 0], [0, -18.5, Math.PI], [10, -13, 0.4], [-9, -12, -0.4], [21, -12, 0], [-12, -25, 0], [9, -27, 0]];
+function ensureBaseGuards() {
+  for (const g of [...baseGuards]) removePed(g);
+  baseGuards.length = 0;
+  if (!BASE) return;
+  for (const [ox, oz, hd] of BASE_GUARD_SPOTS) {
+    const p = new Ped(scene, world, {
+      role: 'cop', x: BASE.cx + ox, z: BASE.cz + oz, heading: hd,
+      outfit: { ...MILITARY_OUTFIT, scale: 1.0 }, health: 120, gun: true, state: 'idle',
+    });
+    p.isSoldier = true; p.idleHeading = hd; p.hostile = false; p.alerted = false; p.onShoot = copShoot;
+    peds.push(p); baseGuards.push(p);
+  }
+}
+function resetBaseGuards() {
+  if (!BASE) return;
+  baseGuards.forEach((g, i) => {
+    if (g.isDead) return;
+    const [ox, oz, hd] = BASE_GUARD_SPOTS[i % BASE_GUARD_SPOTS.length];
+    g.pos.set(BASE.cx + ox, world.surfaceHeight(BASE.cx + ox, BASE.cz + oz), BASE.cz + oz);
+    g.heading = hd; g.idleHeading = hd; g.hostile = false; g.alerted = false; g.state = 'idle'; g.speed = 0; g.fleeTimer = 0; g.threat = null;
+  });
+}
+const BASE_VEHICLES = [['offroad', -2.5, -21, Math.PI, 0x4f5c3c], ['pickup', 4.5, -21, Math.PI, 0x55613f], ['pickup', 3, -8.5, Math.PI / 2, 0x55613f], ['suv', 8.5, -5, 0, 0x3f4a34], ['van', -3, -13.5, Math.PI / 2, 0x4a5638]];
+function createMilitaryVehicles() {
+  if (!BASE) return;
+  for (const [typeKey, ox, oz, heading, color] of BASE_VEHICLES) {
+    const spot = { x: BASE.cx + ox, z: BASE.cz + oz, heading };
+    const car = new Car(scene, typeKey, { world, x: spot.x, z: spot.z, heading, color });
+    car.makeParked(); car.military = true; car.parkSpot = spot;
+    cars.push(car);
+  }
+}
+function resetMilitaryVehicles() {
+  for (const car of cars) if (car.military && car.parkSpot) resetCarTo(car, car.parkSpot);
+}
+function updateMilitaryBase(dt) {
+  if (baseEnterCd > 0) baseEnterCd -= dt;
+  if (!BASE || mode !== 'playing') return;
+  const inside = Math.abs(player.pos.x - BASE.cx) < BASE.inner && Math.abs(player.pos.z - BASE.cz) < BASE.inner;
+  if (inside && playerOutfitId !== 'soldat' && wanted.stars < 5 && baseEnterCd <= 0) {
+    baseEnterCd = 14;
+    addWanted(5, 'Intrusion à Fort Nova');
+    showBanner('FORT NOVA', 'ALERTE MAXIMALE', 'Zone militaire interdite : la garnison vous a repéré.');
+    toast('Intrusion à Fort Nova : la garnison est alertée !', 'bad', 3000);
+    audio.radioBlip();
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Player on foot                                                      */
 /* ------------------------------------------------------------------ */
 let activeMission = null;
@@ -1311,7 +1753,8 @@ function updatePlayerOnFoot(dt) {
   if (len > 1) { ix /= len; iz /= len; len = 1; }
   const aiming = !isTouch && mouse.right;
   const sprint = (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchState.sprint) && !aiming;
-  const targetSpeed = len < 0.05 ? 0 : aiming ? 2.3 : sprint ? 6.3 : 3.6;
+  if (energyTimer > 0) energyTimer = Math.max(0, energyTimer - dt);
+  const targetSpeed = len < 0.05 ? 0 : aiming ? 2.3 : sprint ? (energyTimer > 0 ? 7.6 : 6.3) : 3.6;
   const fX = Math.sin(lookYaw), fZ = Math.cos(lookYaw);
   const rX = -Math.cos(lookYaw), rZ = Math.sin(lookYaw);
   let mx = fX * iz + rX * ix, mz = fZ * iz + rZ * ix;
@@ -1928,7 +2371,11 @@ function nextRadio() {
 /* Interactions & prompts                                              */
 /* ------------------------------------------------------------------ */
 function tryInteract() {
-  if (mode !== 'playing' || currentCar || !activeMission || missionCooldown > 0) return false;
+  if (mode !== 'playing' || shopOpen) return false;
+  // comptoirs de boutique : à pied ou au volant selon le lieu
+  const place = findNearbyPlace();
+  if (place) { openShop(place.id); return true; }
+  if (currentCar || !activeMission || missionCooldown > 0) return false;
   const m = activeMission;
   const dm = Math.hypot(player.pos.x - SPOTS.malik.x, player.pos.z - SPOTS.malik.z);
   if (m.id === 1 && m.step === 'approach' && dm < 4.4) { startTimeTrial(); return true; }
@@ -1952,10 +2399,10 @@ function hidePrompt() {
 }
 function updatePrompt() {
   promptContext = null;
-  if (mode !== 'playing' || currentCar) { hidePrompt(); return; }
+  if (mode !== 'playing' || shopOpen) { hidePrompt(); return; }
   const m = activeMission;
   let prompt = null;
-  if (m && missionCooldown <= 0) {
+  if (!currentCar && m && missionCooldown <= 0) {
     const dm = Math.hypot(player.pos.x - SPOTS.malik.x, player.pos.z - SPOTS.malik.z);
     if (m.id === 1 && m.step === 'approach' && dm < 4.4) prompt = { type: 'mission', key: 'E', text: 'Parler à Malik — Lancer le contre-la-montre' };
     else if (m.id === 2 && m.step === 'approach' && Math.hypot(player.pos.x - SPOTS.startM3.x, player.pos.z - SPOTS.startM3.z) < 4.6) prompt = { type: 'mission', key: 'E', text: 'Parler à Malik — Lancer le nettoyage' };
@@ -1963,6 +2410,10 @@ function updatePrompt() {
     else if (m.id === 4 && m.step === 'approach' && dm < 4.4) prompt = { type: 'mission', key: 'E', text: 'Parler à Malik — Livraison express' };
   }
   if (!prompt) {
+    const place = findNearbyPlace();
+    if (place) prompt = { type: 'place', key: 'E', text: (currentCar ? 'Service' : 'Entrer') + ' — ' + place.name + (place.id === 'armurerie' ? ' (armes, munitions)' : place.id === 'vetements' ? ' (vêtements)' : place.id === 'barbier' ? ' (coiffure)' : place.id === 'casino' ? ' (casino)' : place.id === 'superette' ? ' (snacks, boissons)' : place.id === 'concession' ? ' (voitures)' : place.id === 'tuning' ? ' (tuning)' : place.id === 'station' ? ' (réparation)' : place.id === 'fourriere' ? ' (revente)' : '').trim(), place };
+  }
+  if (!prompt && !currentCar) {
     const car = findNearestCar();
     if (car) {
       const hot = car.driver === 'ai' || car.driver === 'cop' || car.aiMode === 'chase';
@@ -2004,6 +2455,7 @@ function clearWanted(silent = false) {
   wanted.stars = 0; wanted.flash = 0; wanted.evade = 0; wanted.bustT = 0;
   refreshWantedHUD();
   retireCops();
+  resetBaseGuards();
   if (had && !silent) toast('Vous êtes libre.', 'good', 2400);
 }
 function cleanupCops() {
@@ -2928,6 +3380,8 @@ function updateGameplay(dt) {
   if (mode !== 'playing') return;
   if (!currentCar) resolvePlayerCarContacts(dt);
   if (mode !== 'playing') return;
+  updateMilitaryBase(dt);
+  if (mode !== 'playing') return;
   updateWanted(dt);
   if (mode !== 'playing') return;
   updateMission(dt);
@@ -2976,6 +3430,7 @@ let fadeOutActive = false;
 function beginFade(style, kicker, title, sub, duration, cb) {
   mode = 'transition';
   if (phoneOpen) closePhone(false);
+  if (shopOpen) closeShop(false);
   transitionTimer = duration; transitionCallback = cb; fadeOutActive = false;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
   document.body.classList.remove('scoped');
@@ -3068,6 +3523,7 @@ function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
 function startGame(fresh = false) {
   audio.init();
   if (phoneOpen) closePhone(false);
+  if (shopOpen) closeShop(false);
   delivery = null;
   if (fresh) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
@@ -3077,7 +3533,8 @@ function startGame(fresh = false) {
   activeMission = null; missionCooldown = 0; missionCooldownAnnounce = true; holdProgress = 0; promptContext = null; hidePrompt(); hideMissionProgress();
   transitionCallback = null; fadeOutActive = false; els.fade.className = '';
   // vehicles
-  for (const car of [...cars]) if (car !== missionCar && car !== malikCar && car !== policeParkedCar) removeCar(car);
+  for (const car of [...cars]) if (car !== missionCar && car !== malikCar && car !== policeParkedCar && !car.military) removeCar(car);
+  resetMilitaryVehicles();
   resetCarTo(missionCar, SPOTS.carStart); resetCarTo(malikCar, SPOTS.malikCar); resetCarTo(policeParkedCar, SPOTS.policeCar);
   const trng = makeRng(777 + (fresh ? 0 : Math.floor(Math.random() * 997)));
   for (let i = 0; i < 12; i++) spawnTrafficCar(SPAWN.x, SPAWN.z, 55, 150, trng);
@@ -3086,6 +3543,7 @@ function startGame(fresh = false) {
     if (ped.role !== 'civil') removePed(ped);
     else { ped._wantedHit = false; if (Math.hypot(ped.pos.x - SPAWN.x, ped.pos.z - SPAWN.z) > 145) relocateCivilian(ped, Math.random); }
   }
+  ensureBaseGuards(); baseEnterCd = 0;
   for (const p of pickups) { p.active = true; p.group.visible = true; p.respawn = 0; }
   // world & clock
   world.setTime(17.6); gameClock = 0; trafficTimer = 0; minimapTimer = 0;
@@ -3126,6 +3584,7 @@ function gotoMenu() {
     save.money = money; save.missionIndex = missionIndex; writeSave(); hasProgress = true;
   }
   if (phoneOpen) closePhone(false);
+  if (shopOpen) closeShop(false);
   delivery = null;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
@@ -3147,6 +3606,7 @@ function pauseGame() {
   if (mode !== 'playing' || fadeOutActive) return;
   mode = 'paused';
   if (phoneOpen) closePhone(false);
+  if (shopOpen) closeShop(false);
   clearInputState(); releasePointer(); hideLockHint();
   els.touch.classList.add('hidden'); els.pause.classList.remove('hidden'); updatePauseStats();
   document.body.classList.remove('scoped');
@@ -3320,6 +3780,9 @@ window.__nova = {
   giveMoney(n) { addMoney(Number(n) || 0); },
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
   get phoneOpen() { return phoneOpen; }, get phonePage() { return phonePage; }, get delivery() { return delivery; },
+  get shopOpen() { return shopOpen; }, get places() { return world.places; }, get base() { return BASE; },
+  openShop(id) { openShop(id); }, closeShop() { closeShop(false); }, shopAction(item) { shopAction(item); },
+  get playerOutfit() { return playerOutfitId; }, setOutfit(id) { if (!OUTFIT_SETS[id]) return; playerOutfitId = id; rebuildPlayerHuman(currentPlayerOutfit()); },
   openPhone() { openPhone(); }, closePhone() { closePhone(true); }, deliverCar(id) { orderCar(id); },
   get footCamMode() { return footCamMode; }, get carCamMode() { return carCamMode; }, cycleCamera() { cycleCamera(); },
   resolveCarContacts(dt) { if (!currentCar) resolvePlayerCarContacts(dt || 1 / 60); },
@@ -3378,6 +3841,8 @@ window.__nova = {
 buildBaseMap();
 createInitialCars();
 createInitialPeds();
+createMilitaryVehicles();
+ensureBaseGuards();
 createPickups();
 applyQuality(quality, false);
 world.setTime(17.6);

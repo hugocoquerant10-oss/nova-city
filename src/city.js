@@ -197,6 +197,7 @@ export const GRID = {
   CURB: 0.16,
   PARK_BLOCKS: ['2,2', '5,5'],
   LOT_BLOCK: '5,2',
+  BASE_BLOCK: '7,7',
   GARAGE: { x: 114, z: -104 },
 };
 
@@ -730,6 +731,8 @@ export class City {
           this._buildPark(i, j, cx, cz);
         } else if (key === GRID.LOT_BLOCK) {
           this._buildLot(i, j, cx, cz);
+        } else if (key === GRID.BASE_BLOCK) {
+          this._buildMilitaryBase(i, j, cx, cz);
         } else {
           this._buildRegularBlock(i, j, cx, cz);
         }
@@ -1148,6 +1151,206 @@ export class City {
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Base militaire « Fort Nova » (bloc 7,7)                            */
+  /* ------------------------------------------------------------------ */
+  _buildMilitaryBase(i, j, cx, cz) {
+    const y0 = GRID.CURB;
+    const D = this.detailBucket;
+    const WB = this.whiteBucket;
+    const HW = 28.4; // demi-largeur de l'enceinte
+    const olive = 0x55613f, oliveDark = 0x3c4632, concreteCol = 0x9b9a90, warn = 0xd9c23a;
+    this.base = { i, j, cx, cz, half: HW, inner: 27 };
+
+    // dalle béton sur tout le bloc
+    this.concreteBucket.push(makeTiledBox(57, 0.08, 57, cx, y0 + 0.04, cz, 10, 10));
+    // piste d'atterrissage en asphalte
+    const rwMat = this.mat.asphalt.clone();
+    rwMat.map = this.textures.asphalt.clone();
+    rwMat.map.repeat.set(14, 3);
+    rwMat.map.needsUpdate = true;
+    const runway = new THREE.Mesh(new THREE.PlaneGeometry(52, 10), rwMat);
+    runway.rotation.x = -Math.PI / 2;
+    runway.position.set(cx, y0 + 0.09, cz + 7);
+    runway.receiveShadow = true;
+    this.scene.add(runway);
+    // marquages de la piste : axe central, seuils, numéros de seuil
+    for (let k = -6; k <= 6; k++) this._addFlat(WB, 2.2, 0.36, cx + k * 3.8, y0 + 0.095, cz + 7);
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 5; k++) this._addFlat(WB, 0.42, 0.95, cx + sx * 24.3, y0 + 0.095, cz + 7 - 3.4 + k * 1.7);
+      this._addFlat(WB, 0.42, 6.2, cx + sx * 25.6, y0 + 0.095, cz + 7);
+    }
+    // bandes d'arrêt le long des bords
+    for (const sz of [-1, 1]) this._addFlat(WB, 48, 0.16, cx, y0 + 0.095, cz + 7 + sz * 4.6);
+
+    // enceinte : murs béton avec ouverture au nord pour le portail
+    const wh = 3.2, wt = 0.45;
+    const wall = (w, d, x, z, cw, cd) => {
+      this.concreteBucket.push(makeTiledBox(w, wh, d, x, y0 + wh / 2, z, 6, 3));
+      cBox(D, w + 0.14, 0.14, d + 0.14, x, y0 + wh + 0.07, z, 0xd6d3c6);
+      this._addCollider(x, z, cw ?? w, cd ?? d, wh);
+    };
+    const gateHalf = 5.6;
+    const sideLen = HW - gateHalf;
+    wall(sideLen, wt, cx - gateHalf - sideLen / 2, cz - HW, sideLen, wt);
+    wall(sideLen, wt, cx + gateHalf + sideLen / 2, cz - HW, sideLen, wt);
+    wall(wt, HW * 2, cx - HW, cz, wt, HW * 2);
+    wall(wt, HW * 2, cx + HW, cz, wt, HW * 2);
+    wall(HW * 2, wt, cx, cz + HW, HW * 2, wt);
+
+    // portail : piliers, barrière levée, panneau « FORT NOVA »
+    for (const sx of [-1, 1]) {
+      this.concreteBucket.push(makeTiledBox(1.0, 4.8, 1.0, cx + sx * gateHalf, y0 + 2.4, cz - HW, 3, 3));
+      cBox(D, 1.3, 0.2, 1.3, cx + sx * gateHalf, y0 + 4.9, cz - HW, 0xd6d3c6);
+      cBox(D, 0.18, 4.4, 0.18, cx + sx * gateHalf, y0 + 2.2, cz - HW - 0.55, oliveDark);
+    }
+    const signMat = this.getSignMaterial('FORT NOVA', '#dfe6c8', '#26311f', 'ZONE MILITAIRE · ACCÈS INTERDIT');
+    const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 1.9), signMat);
+    gateSign.position.set(cx, y0 + 6.1, cz - HW - 0.05);
+    gateSign.rotation.y = Math.PI;
+    this.scene.add(gateSign);
+    // barrière levée (rayée jaune / noir)
+    for (let k = 0; k < 6; k++) {
+      cBox(D, 0.12, 0.12, 0.8, cx - 1.6, y0 + 1.3 + k * 0.05, cz - HW - 0.3 - k * 0.78, k % 2 ? 0x1c1f22 : warn, 0, -1.12, 0);
+    }
+    cBox(D, 0.35, 1.3, 0.35, cx - 1.6, y0 + 0.65, cz - HW - 0.3, 0x33393d);
+
+    // guérite à gauche du portail
+    {
+      const gx = cx - 10, gz = cz - 25;
+      this.concreteBucket.push(makeTiledBox(3.2, 2.9, 3.2, gx, y0 + 1.45, gz, 3, 3));
+      cBox(D, 3.3, 0.95, 3.3, gx, y0 + 1.95, gz, 0x263740);
+      cBox(D, 4.0, 0.22, 4.0, gx, y0 + 3.0, gz, oliveDark);
+      cBox(D, 0.9, 2.1, 0.12, gx + 0.4, y0 + 1.05, gz + 1.64, 0x2b3036);
+      this._addCollider(gx, gz, 3.2, 3.2, 3.2);
+    }
+
+    // tour de contrôle à droite du portail
+    {
+      const tx = cx + 19.5, tz = cz - 19.5;
+      this.concreteBucket.push(makeTiledBox(5.2, 9.0, 5.2, tx, y0 + 4.5, tz, 4, 4));
+      cBox(D, 6.6, 2.7, 6.6, tx, y0 + 10.35, tz, 0x2a3c47);
+      for (const [ox, oz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) cBox(D, 0.55, 2.9, 0.55, tx + ox * 3.1, y0 + 10.35, tz + oz * 3.1, 0x3e4636);
+      cBox(D, 7.4, 0.32, 7.4, tx, y0 + 11.85, tz, oliveDark);
+      cBox(D, 7.0, 1.0, 0.14, tx, y0 + 12.5, tz - 3.5, 0xb9b7ad);
+      cBox(D, 7.0, 1.0, 0.14, tx, y0 + 12.5, tz + 3.5, 0xb9b7ad);
+      cBox(D, 0.14, 1.0, 7.0, tx - 3.5, y0 + 12.5, tz, 0xb9b7ad);
+      cBox(D, 0.14, 1.0, 7.0, tx + 3.5, y0 + 12.5, tz, 0xb9b7ad);
+      cCyl(D, 0.09, 0.13, 5.0, tx + 2.2, y0 + 15.5, tz + 2.2, 0x4a4f55, 6);
+      cBox(D, 0.3, 0.3, 0.3, tx + 2.2, y0 + 18.1, tz + 2.2, 0xff5040);
+      this._addCollider(tx, tz, 5.2, 5.2, 12);
+    }
+
+    // casernes (murs olive, toit sombre, fenêtres et porte)
+    const barracks = (bx, bz) => {
+      const bw = 12, bd = 8, bh = 4.4;
+      cBox(D, bw, bh, bd, bx, y0 + bh / 2, bz, olive);
+      cBox(D, bw + 0.5, 0.28, bd + 0.5, bx, y0 + bh + 0.14, bz, oliveDark);
+      cBox(D, 1.5, 2.4, 0.16, bx + bw / 2 + 0.04, y0 + 1.2, bz + 1.8, 0x2b3036);
+      for (let k = 0; k < 3; k++) {
+        cBox(D, 0.12, 1.0, 0.9, bx + bw / 2 + 0.03, y0 + 2.5, bz - 2.4 + k * 1.8, 0x2a3a44);
+      }
+      for (let k = 0; k < 4; k++) {
+        cBox(D, 1.0, 1.0, 0.12, bx - 3.6 + k * 2.4, y0 + 2.5, bz + bd / 2 + 0.03, 0x2a3a44);
+      }
+      this._addCollider(bx, bz, bw, bd, bh);
+    };
+    barracks(cx - 20.5, cz - 16);
+    barracks(cx - 20.5, cz - 4.5);
+
+    // dépôt de munitions + caisses
+    {
+      const dx = cx + 16.5, dz = cz - 5.5;
+      this.concreteBucket.push(makeTiledBox(9, 3.8, 9, dx, y0 + 1.9, dz, 4, 2));
+      cBox(D, 9.5, 0.3, 9.5, dx, y0 + 3.95, dz, oliveDark);
+      cBox(D, 2.6, 2.8, 0.18, dx, y0 + 1.4, dz - 4.56, 0x33383c);
+      cBox(D, 2.8, 0.2, 0.3, dx, y0 + 2.9, dz - 4.62, warn);
+      const depSign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.1), this.getSignMaterial('DÉPÔT DE MUNITIONS', '#f0e4b0', '#3a2c16', 'ACCÈS RÉSERVÉ'));
+      depSign.position.set(dx, y0 + 5.0, dz - 4.62);
+      depSign.rotation.y = Math.PI;
+      this.scene.add(depSign);
+      cBox(D, 0.14, 2.0, 0.14, dx - 2.6, y0 + 4.0, dz - 4.7, 0x3e4636);
+      cBox(D, 0.14, 2.0, 0.14, dx + 2.6, y0 + 4.0, dz - 4.7, 0x3e4636);
+      this._addCollider(dx, dz, 9, 9, 4.2);
+      // caisses de munitions et de ravitaillement
+      let n = 0;
+      for (const [ox, oz, col] of [[-1.6, -2.2, 0x4f5c3c], [0.2, -2.5, 0x8a7c58], [1.8, -1.9, 0x4f5c3c], [-0.8, -6.4, 0x8a7c58], [0.9, -6.7, 0x4f5c3c]]) {
+        cBox(D, 1.15, 1.0, 1.15, dx + ox, y0 + 0.55, dz + oz, col);
+        cBox(D, 1.18, 0.14, 1.18, dx + ox, y0 + 1.12, dz + oz, 0x3a3f34);
+        if (n === 0) cBox(D, 1.15, 1.0, 1.15, dx + ox, y0 + 1.57, dz + oz, 0x4f5c3c);
+        n++;
+      }
+    }
+
+    // cuves de carburant
+    for (const oz of [-3.2, 1.4]) {
+      const fx = cx + 23.6, fz = cz + oz;
+      cCyl(D, 1.55, 1.55, 3.6, fx, y0 + 1.8, fz, 0xb3b6ab, 16);
+      cCyl(D, 1.6, 1.6, 0.3, fx, y0 + 3.5, fz, 0x8d9086, 16);
+      cBox(D, 3.2, 0.35, 3.2, fx, y0 + 0.18, fz, 0x777a70);
+      this._addCollider(fx, fz, 3.2, 3.2, 3.8);
+    }
+
+    // radar
+    {
+      const rx = cx + 24.2, rz = cz - 25;
+      cCyl(D, 0.16, 0.22, 7.2, rx, y0 + 3.6, rz, 0x4a4f55, 8);
+      cBox(D, 0.9, 0.5, 0.9, rx, y0 + 7.3, rz, 0x3e4636);
+      const dish = new THREE.CylinderGeometry(0.12, 2.1, 0.55, 16, 1, true);
+      dish.rotateX(1.05);
+      dish.translate(rx - 0.5, y0 + 8.4, rz - 0.6);
+      D.push(paintGeo(dish, 0xd4d6cf));
+      this._addCollider(rx, rz, 1.0, 1.0, 8);
+    }
+
+    // mâts de projecteurs aux quatre coins
+    for (const [sx, sz] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+      const px = cx + sx * 26, pz = cz + sz * 26;
+      cCyl(D, 0.12, 0.18, 6.4, px, y0 + 3.2, pz, 0x3e4636, 6);
+      cBox(D, 0.9, 0.16, 1.5, px, y0 + 6.5, pz - sz * 0.6, 0x2f352c);
+      cBox(D, 0.75, 0.5, 0.35, px, y0 + 6.35, pz - sz * 1.2, 0xfff4cf);
+      this._addCollider(px, pz, 0.5, 0.5, 6);
+    }
+
+    // murets de sacs de sable devant le portail et le long du dépôt
+    const sandbags = (sx0, sz0, count, ry) => {
+      for (let k = 0; k < count; k++) {
+        const off = (k - (count - 1) / 2) * 0.95;
+        const x = sx0 + (ry === 0 ? off : 0), z = sz0 + (ry === 0 ? 0 : off);
+        cBox(D, ry === 0 ? 0.9 : 0.5, 0.42, ry === 0 ? 0.5 : 0.9, x, y0 + 0.21, z, 0xbfae82);
+        if (k % 2 === 0) cBox(D, ry === 0 ? 0.88 : 0.5, 0.42, ry === 0 ? 0.5 : 0.88, x + (ry === 0 ? 0.12 : 0), y0 + 0.63, z + (ry === 0 ? 0 : 0.12), 0xb3a277);
+      }
+    };
+    sandbags(cx - 8.6, cz - 22.5, 6, 0);
+    sandbags(cx + 8.6, cz - 22.5, 6, 0);
+    sandbags(cx + 11.6, cz - 5.5, 7, 1);
+
+    // deux hangars au sud, portes ouvertes vers la piste
+    const hangar = (hx, hz) => {
+      const hw = 9.5, hd = 6.5, hh = 6.2;
+      cBox(D, hw * 2, hh, hd * 2, hx, y0 + hh / 2, hz, 0x858b7b);
+      cBox(D, hw * 2 + 0.8, 0.5, hd * 2 + 0.8, hx, y0 + hh + 0.25, hz, 0x4c5448);
+      cBox(D, hw * 2 - 1.2, 0.9, hd * 2 - 1.2, hx, y0 + hh + 0.9, hz, 0x3f473d);
+      // grande ouverture sombre et cadre de porte
+      cBox(D, 11.5, hh - 1.2, 0.2, hx, y0 + (hh - 1.2) / 2, hz - hd + 0.06, 0x1c2228);
+      for (const s of [-1, 1]) cBox(D, 0.6, hh, 0.5, hx + s * 6.0, y0 + hh / 2 - 0.2, hz - hd + 0.1, 0x5c6354);
+      cBox(D, 12.6, 0.7, 0.5, hx, y0 + hh - 1.15, hz - hd + 0.1, 0x5c6354);
+      // numéro de hangar
+      cBox(D, 2.2, 0.9, 0.12, hx - 6.4, y0 + hh + 0.9, hz - hd - 0.2, warn);
+      this._addCollider(hx, hz, hw * 2, hd * 2, hh + 1.2);
+    };
+    hangar(cx - 13.5, cz + 20.5);
+    hangar(cx + 13.5, cz + 20.5);
+
+    // drapeaux près du portail
+    for (const sx of [-1, 1]) {
+      const fx = cx + sx * 8.6, fz = cz - 26.1;
+      cCyl(D, 0.07, 0.1, 7.2, fx, y0 + 3.6, fz, 0xcfd2c8, 6);
+      cBox(D, 2.2, 1.35, 0.06, fx + 1.15, y0 + 6.45, fz, 0x4d5a3a);
+      cBox(D, 2.2, 0.45, 0.07, fx + 1.15, y0 + 6.45, fz, 0x66744a);
+    }
+  }
+
   _buildPark(i, j, cx, cz) {
     // grass and paths
     const grass = makeTiledPlane(50.5, 50.5, cx, GRID.CURB + 0.012, cz, 9, 9);
@@ -1378,6 +1581,7 @@ export class City {
       for (let j = 0; j < CENTERS.length; j++) {
         const cx = CENTERS[i], cz = CENTERS[j];
         const key = `${i},${j}`;
+        if (key === GRID.BASE_BLOCK) continue; // la base militaire a son propre éclairage
         for (const sx of [-1, 1]) {
           for (const sz of [-1, 1]) {
             if (key === GRID.LOT_BLOCK && sz === -1) continue; // keep garage entrance clear
@@ -1587,7 +1791,7 @@ export class City {
     for (let k = 0; k < 46; k++) {
       const bi = Math.floor(r() * CENTERS.length), bj = Math.floor(r() * CENTERS.length);
       const cx = CENTERS[bi], cz = CENTERS[bj];
-      if (GRID.PARK_BLOCKS.includes(`${bi},${bj}`) || `${bi},${bj}` === GRID.LOT_BLOCK) continue;
+      if (GRID.PARK_BLOCKS.includes(`${bi},${bj}`) || `${bi},${bj}` === GRID.LOT_BLOCK || `${bi},${bj}` === GRID.BASE_BLOCK) continue;
       const side = Math.floor(r() * 4);
       const along = (r() - 0.5) * 44;
       const out = 26.4 + r() * 0.8;
@@ -1702,6 +1906,7 @@ export class City {
     const spots = [];
     for (const cx of CENTERS) {
       for (const cz of CENTERS) {
+        if (Math.abs(cx - 266) < 31 && Math.abs(cz - 266) < 31) continue; // pas de borne dans la base militaire
         if (r() > 0.45) spots.push({ x: cx + 26.6 * (r() > 0.5 ? 1 : -1), z: cz + 25.0 * (r() > 0.5 ? 1 : -1) + (r() - 0.5) * 6, rot: r() * Math.PI });
       }
     }
@@ -1716,6 +1921,7 @@ export class City {
     const binMat = new THREE.MeshStandardMaterial({ map: this.textures.metal, color: 0x3f5a4a, roughness: 0.6, metalness: 0.45 });
     const binSpots = [];
     for (const cx of CENTERS) for (const cz of CENTERS) {
+      if (Math.abs(cx - 266) < 31 && Math.abs(cz - 266) < 31) continue; // pas de poubelle dans la base militaire
       if (r() < 0.6) binSpots.push({ x: cx + 26.7 * (r() > 0.5 ? 1 : -1), z: cz + 24.2 * (r() > 0.5 ? 1 : -1) + (r() - 0.5) * 4, rot: r() * 6 });
       if (r() < 0.35) binSpots.push({ x: cx + 24.4 * (r() > 0.5 ? 1 : -1) + (r() - 0.5) * 4, z: cz + 26.7 * (r() > 0.5 ? 1 : -1), rot: r() * 6 });
     }
@@ -1731,6 +1937,7 @@ export class City {
     const mailSpots = [];
     for (let k = 0; k < 18; k++) {
       const bi = Math.floor(r() * CENTERS.length), bj = Math.floor(r() * CENTERS.length);
+      if (bi === 7 && bj === 7) continue; // pas de boîte aux lettres dans la base militaire
       const cx = CENTERS[bi], cz = CENTERS[bj];
       mailSpots.push({ x: cx + 26.5 * (r() > 0.5 ? 1 : -1), z: cz + (r() - 0.5) * 28, rot: r() > 0.5 ? 0 : Math.PI });
     }
@@ -1750,6 +1957,7 @@ export class City {
     }
     for (let k = 0; k < 16; k++) {
       const bi = 6 + Math.floor(r() * 2), bj = 5 + Math.floor(r() * 2);
+      if (bi === 7 && bj === 7) continue; // pas de cônes dans la base militaire
       const cx = CENTERS[bi], cz = CENTERS[bj];
       coneSpots.push({ x: cx - 26.1 + r() * 2, z: cz + (r() - 0.5) * 18, rot: r() * 3 });
     }
@@ -1764,6 +1972,7 @@ export class City {
     const streetSignMat = new THREE.MeshStandardMaterial({ color: 0x1e6b4a, roughness: 0.5, metalness: 0.3, emissive: 0x06180f, emissiveIntensity: 0.5 });
     const signSpots = [];
     for (let i = 0; i < CENTERS.length; i++) for (let j = 0; j < CENTERS.length; j++) {
+      if (i === 7 && j === 7) continue; // pas de panneau de rue dans la base militaire
       if (r() < 0.55) continue;
       const sx = r() > 0.5 ? 1 : -1, sz = r() > 0.5 ? 1 : -1;
       signSpots.push({ x: CENTERS[i] + sx * 27.2, z: CENTERS[j] + sz * 27.2, rot: Math.atan2(sx, sz) });
@@ -1817,7 +2026,7 @@ export class City {
     for (let k = 0; k < 34; k++) {
       const bi = Math.floor(r() * CENTERS.length), bj = Math.floor(r() * CENTERS.length);
       const cx = CENTERS[bi], cz = CENTERS[bj];
-      if (GRID.PARK_BLOCKS.includes(`${bi},${bj}`) || `${bi},${bj}` === GRID.LOT_BLOCK) continue;
+      if (GRID.PARK_BLOCKS.includes(`${bi},${bj}`) || `${bi},${bj}` === GRID.LOT_BLOCK || `${bi},${bj}` === GRID.BASE_BLOCK) continue;
       const side = Math.floor(r() * 4);
       const along = (r() - 0.5) * 30;
       const out = 26.3;
@@ -2185,6 +2394,7 @@ export class City {
       const key = `${bi},${bj}`;
       if (PARK_BLOCKS.includes(key)) return 'PARC NOVA';
       if (key === LOT_BLOCK) return 'GARAGE NOVA';
+      if (key === GRID.BASE_BLOCK) return 'FORT NOVA';
       if (bi >= 6 && bj >= 5) return 'ZONE INDUSTRIELLE';
       if (bi <= 1 && bj <= 1) return 'QUARTIER NORD-OUEST';
       if (bi >= 6 && bj <= 2) return 'QUARTIER EST';

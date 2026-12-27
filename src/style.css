@@ -477,3 +477,34 @@ body.in-car .only-foot { display: none !important; }
   .toasts { top: 8px !important; }
   .toast { font-size: 11px !important; padding: 6px 10px !important; }
 }
+
+/* ---------- Comptoirs (boutiques et services) ---------- */
+#shop { position: absolute; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4, 6, 10, 0.55); }
+.shop-shell { width: min(700px, 96vw); max-height: 88vh; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 10px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(160deg, rgba(24, 28, 36, 0.97), rgba(11, 14, 19, 0.98)); box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65); color: #f2efe6; font-family: inherit; }
+.shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.shop-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #f2b34a; }
+.shop-title { font-size: 24px; font-weight: 900; letter-spacing: 0.04em; line-height: 1.05; margin-top: 2px; }
+.shop-right { display: flex; align-items: center; gap: 10px; }
+.shop-cash { font-size: 15px; font-weight: 800; color: #8ef0a4; white-space: nowrap; }
+.shop-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: inherit; font-size: 14px; cursor: pointer; }
+.shop-close:hover { background: rgba(255, 255, 255, 0.16); }
+.shop-sub { font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.62); }
+.shop-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; scrollbar-width: thin; }
+.shop-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.045); color: inherit; text-align: left; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.shop-item:hover:not(.disabled) { background: rgba(242, 179, 74, 0.18); border-color: rgba(242, 179, 74, 0.65); }
+.shop-item.disabled { opacity: 0.45; cursor: default; }
+.shop-item .si-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shop-item .si-main small { font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.5); }
+.shop-item .si-price { font-size: 12.5px; font-weight: 800; white-space: nowrap; color: #8ef0a4; }
+.shop-item .si-price.poor { color: #ff7b6b; }
+.shop-item .si-price.owned { color: #f2b34a; }
+.shop-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-swatch { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05); color: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.shop-swatch:hover { border-color: rgba(242, 179, 74, 0.7); background: rgba(242, 179, 74, 0.16); }
+.shop-swatch i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); display: block; }
+.shop-result { min-height: 18px; font-size: 13px; font-weight: 800; color: #f2b34a; text-align: center; }
+.shop-result.good { color: #8ef0a4; }
+.shop-result.bad { color: #ff7b6b; }
+.shop-reels { display: flex; justify-content: center; gap: 10px; font-size: 38px; letter-spacing: 4px; padding: 6px 0; }
+.shop-foot { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.38); }
+@media (max-width: 640px) { .shop-title { font-size: 19px; } .shop-shell { padding: 12px 12px 8px; } }

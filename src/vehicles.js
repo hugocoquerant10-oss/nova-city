@@ -932,6 +932,21 @@ export class Car {
     this.vx = 0; this.vz = 0; this.speed = 0; this.steerAngle = 0; this.steerInput = 0;
   }
 
+  // Reconstruit la carrosserie avec une nouvelle peinture (atelier de tuning).
+  repaint(color) {
+    if (color !== undefined) this.color = color;
+    this.scene.remove(this.group);
+    this.group.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+    if (this.tailMat) this.tailMat.dispose();
+    if (this.sirenRedMat) this.sirenRedMat.dispose();
+    if (this.sirenBlueMat) this.sirenBlueMat.dispose();
+    this._buildMesh();
+    this.group.position.copy(this.pos);
+    this.group.rotation.y = this.heading;
+    this.group.visible = true;
+    this.scene.add(this.group);
+  }
+
   _lanePoint(ix, iz, dir) {
     const rx = GRID.ROADS[ix], rz = GRID.ROADS[iz];
     if (dir.x !== 0) return { x: rx, z: rz + dir.x * GRID.LANE };
