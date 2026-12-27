@@ -438,9 +438,9 @@ export function createLeafTexture() {
 /* ------------------------------------------------------------------ */
 
 const FACADE_STYLES = {
-  glassBlue: { kind: 'glass', base: '#173650', hi: '#2e6588', frame: '#101d28', lit: ['#ffd58a', '#ffe8bf', '#8fd3ff'], litP: 0.3 },
-  glassTeal: { kind: 'glass', base: '#123f41', hi: '#2c7b78', frame: '#0c2226', lit: ['#ffe0a3', '#a8f0e0', '#ffd08a'], litP: 0.26 },
-  modernDark: { kind: 'glass', base: '#1d252d', hi: '#36495a', frame: '#0c1116', lit: ['#ffe9be', '#bfe4ff', '#ffd28f'], litP: 0.34, spandrel: 0.42 },
+  glassBlue: { kind: 'glass', base: '#1d4866', hi: '#4286b4', frame: '#132434', lit: ['#ffd58a', '#ffe8bf', '#8fd3ff'], litP: 0.3 },
+  glassTeal: { kind: 'glass', base: '#16494c', hi: '#35928e', frame: '#0e282c', lit: ['#ffe0a3', '#a8f0e0', '#ffd08a'], litP: 0.26 },
+  modernDark: { kind: 'glass', base: '#263a4a', hi: '#4d6e8c', frame: '#111b24', lit: ['#ffe9be', '#bfe4ff', '#ffd28f'], litP: 0.34, spandrel: 0.42 },
   modernWhite: { kind: 'frame', base: '#c9c7c0', panel: '#e0ddd5', frame: '#232b31', glassA: '#1a2a37', glassB: '#35566f', lit: ['#ffe2a8', '#c8e6ff'], litP: 0.32 },
   concreteWarm: { kind: 'frame', base: '#9f907d', panel: '#b4a591', frame: '#5f5446', glassA: '#182630', glassB: '#2f4858', lit: ['#ffd08a', '#ffe3b3'], litP: 0.24 },
   concreteCool: { kind: 'frame', base: '#828b92', panel: '#a3abb1', frame: '#3f484f', glassA: '#16232c', glassB: '#2f4a5b', lit: ['#ffe6b5', '#c7e2f6'], litP: 0.25 },
@@ -454,7 +454,7 @@ const FACADE_STYLES = {
   brutalist: { kind: 'frame', base: '#7b7f81', panel: '#8f9395', frame: '#3d4144', glassA: '#101a22', glassB: '#243a48', lit: ['#ffe4b2', '#cfe6f6'], litP: 0.2, slit: true },
   redBrickLoft: { kind: 'frame', base: '#8a4434', panel: '#9c5342', frame: '#22272c', glassA: '#121c24', glassB: '#2b4352', lit: ['#ffe0a4', '#d4e6f2'], litP: 0.28, brick: true, loft: true },
   hotelCream: { kind: 'frame', base: '#d5c9ae', panel: '#e6dcc4', frame: '#6e5c40', glassA: '#152028', glassB: '#30454f', lit: ['#ffe6b0', '#fff0d0'], litP: 0.33, tall: true, cornice: true, rail: '#2b2c2e' },
-  glassSunset: { kind: 'glass', base: '#6a3d22', hi: '#c98a4a', frame: '#2a170c', lit: ['#ffd58a', '#ffe0a8', '#ffb46a'], litP: 0.32, spandrel: 0.24 },
+  glassSunset: { kind: 'glass', base: '#7a4a2c', hi: '#d99a5c', frame: '#33200f', lit: ['#ffd58a', '#ffe0a8', '#ffb46a'], litP: 0.32, spandrel: 0.24 },
   mediterranean: { kind: 'frame', base: '#e6e0d3', panel: '#f2ede1', frame: '#9b8f7c', glassA: '#16222b', glassB: '#33505e', lit: ['#ffe0a6', '#ffecc8'], litP: 0.24, shutters: '#3b6f96', arch: true },
   modernConcrete: { kind: 'frame', base: '#b8bbb9', panel: '#d0d2cf', frame: '#2a2f2e', glassA: '#18262d', glassB: '#3d5a66', lit: ['#ffe4b2', '#d6ecf6'], litP: 0.28, ribbon: true, woodAccent: '#a9773f' },
 };
@@ -901,137 +901,399 @@ export function createFacadeSet(styleName) {
   return { map, emissiveMap, tileW: FACADE_TILE, tileH: FACADE_TILE, style: styleName };
 }
 
-export function createStorefrontSet() {
-  const SZ = 2048;
-  const H = 1024;
-  const names = ['CAFÉ NOVA', 'ÉPICERIE', 'TACOS 24', 'VINYLE', 'ATELIER', 'HÔTEL', 'PHARMACIE', 'STUDIO 9'];
-  const palettes = [
-    ['#f4b23e', '#2a1c12'], ['#e0523f', '#fff2dc'], ['#38c8c0', '#082426'], ['#f5e9d0', '#1c1d22'],
-    ['#f0c64a', '#221a10'], ['#ff6f91', '#2a0f1b'], ['#62d98a', '#0c2416'], ['#8ea6ff', '#10162e'],
-  ];
-  // Le dessin d'origine est pensé pour 1024x512 : on travaille à 2048x1024 avec le même code (coordonnées doublées).
-  const k = SZ / 1024;
+/* ------------------------------------------------------------------ */
+/* Bibliothèque de vitrines et d'enseignes de commerces                */
+/* Chaque façade de boutique est un dessin unique (nom, couleurs,      */
+/* matériau de mur, auvent, vitrine) pour éviter tout copier-coller.   */
+/* ------------------------------------------------------------------ */
+
+export const SHOP_BAYS = [
+  { name: 'LE PETIT BRIQUET', sub: 'BISTROT · CAFÉ', accent: '#ffcf7a', bg: '#2a1810', wall: 'brick', wallCol: '#8a4a3a', trim: '#d8c3a5', awning: 0xb33a2e, lit: ['#ffe0a8', '#ffb65e'] },
+  { name: 'BOULANGERIE DORÉE', sub: 'PAIN · VIENNOISERIE', accent: '#ffe2a0', bg: '#3a2410', wall: 'plaster', wallCol: '#d9c7a8', trim: '#8a6a44', awning: 0xc9932e, lit: ['#fff0c8', '#ffc978'] },
+  { name: 'FLEURS & COMPAGNIE', sub: 'FLEURISTE', accent: '#ff9dbb', bg: '#22131c', wall: 'stone', wallCol: '#b8b1a3', trim: '#6e6558', awning: 0x2f6b4f, lit: ['#ffe8d8', '#ffc0cf'] },
+  { name: 'LIBRAIRIE DU COIN', sub: 'LIVRES · PRESSE', accent: '#9ad0ff', bg: '#101c2a', wall: 'brick', wallCol: '#6b4a3a', trim: '#d0c0a4', awning: 0x2c4d78, lit: ['#ffe6bc', '#ffd08a'] },
+  { name: 'PHARMACIE VERTE', sub: 'PARAPHARMACIE', accent: '#8ef0b0', bg: '#0c2418', wall: 'plaster', wallCol: '#e8e4d8', trim: '#7a8a7c', awning: 0x2e7d54, lit: ['#f2fff4', '#c8f5d8'] },
+  { name: 'MODE URBANE', sub: 'PRÊT-À-PORTER', accent: '#f5f5f5', bg: '#141414', wall: 'metal', wallCol: '#3a3f46', trim: '#c8ccd2', awning: 0x1f1f22, lit: ['#fff2e0', '#ffd8b0'] },
+  { name: 'PIZZERIA VOLCANO', sub: 'PIZZA · PASTA', accent: '#ff9a68', bg: '#2b1208', wall: 'brick', wallCol: '#94452f', trim: '#e0ccb0', awning: 0xc0392b, lit: ['#ffd9a0', '#ff9a52'] },
+  { name: 'TABAC PRESSE', sub: 'JOURNAUX · JEUX', accent: '#ffd166', bg: '#241408', wall: 'wood', wallCol: '#7a4a2c', trim: '#d8b98a', awning: 0xb33a2e, lit: ['#ffe8b8', '#ffc872'] },
+  { name: 'OPTIQUE LUMIÈRE', sub: 'LUNETTES · SOLAIRES', accent: '#a8f0ff', bg: '#0e1e26', wall: 'plaster', wallCol: '#cfd6d8', trim: '#5a6a70', awning: 0x2c6b78, lit: ['#f0fbff', '#bfeaf5'] },
+  { name: 'CHARCUTERIE MARCEL', sub: 'BOUCHERIE · TRAITEUR', accent: '#ffd9a0', bg: '#2a160c', wall: 'tile', wallCol: '#d8d2c2', trim: '#8a2f2a', awning: 0x8a2f2a, lit: ['#fff0d4', '#ffcf90'] },
+  { name: 'STUDIO TATOUAGE', sub: 'ENCRE · PIERCING', accent: '#ff7bdc', bg: '#160a1c', wall: 'brick', wallCol: '#4a3540', trim: '#a898b0', awning: 0x5a2a6a, lit: ['#ffd8f4', '#ff9ae0'] },
+  { name: 'ÉPICERIE SOLAIRE', sub: 'PRIMEUR · BIO', accent: '#ffb347', bg: '#1c2410', wall: 'plaster', wallCol: '#c9c39a', trim: '#6a6b3a', awning: 0x3b6b3a, lit: ['#fff2cc', '#ffe08a'] },
+  { name: 'BAR LE TORNADE', sub: 'COCKTAILS · LIVE', accent: '#ff6b6b', bg: '#1c0a0e', wall: 'brick', wallCol: '#5a2c30', trim: '#c8a890', awning: 0x7a1f28, lit: ['#ffd0b0', '#ff7a5c'] },
+  { name: 'TRAITEUR ASIATIQUE', sub: 'WOK · SUSHI', accent: '#7be8d8', bg: '#08201e', wall: 'tile', wallCol: '#c4c9c2', trim: '#2c5a56', awning: 0x1f6b6b, lit: ['#e8fff8', '#9af0e0'] },
+  { name: 'GALERIE 9', sub: 'ART · DÉCORATION', accent: '#e8e2d2', bg: '#161616', wall: 'stone', wallCol: '#d4cfc2', trim: '#3a3a3a', awning: 0x3b3f46, lit: ['#fff8e8', '#ffe6b8'] },
+  { name: 'TÉLÉPHONIE EXPRESS', sub: 'MOBILES · RÉPARATION', accent: '#8ab8ff', bg: '#0c1424', wall: 'metal', wallCol: '#2f4054', trim: '#a8b8cc', awning: 0x2c4d78, lit: ['#eaf4ff', '#b0d0ff'] },
+];
+export const SHOP_BAY_COUNT = SHOP_BAYS.length;
+export const SHOP_AWNING = SHOP_BAYS.map((s) => s.awning);
+
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return `rgb(${r},${g},${b})`;
+}
+
+// Une façade de boutique : 6 m de large sur 5,2 m de haut (un seul commerce par panneau).
+export function createStorefrontSet(variant = 0) {
+  const vi = ((variant % SHOP_BAYS.length) + SHOP_BAYS.length) % SHOP_BAYS.length;
+  const B = SHOP_BAYS[vi];
+  const W = 576, H = 500;
+  const mx = (m) => (m / 6) * W;
+  const my = (m) => (m / 5.2) * H;
   const drawBase = (g, emissive) => {
-    const r = makeRng(emissive ? 919 : 424);
-    g.fillStyle = emissive ? '#000' : '#2a2c31';
-    g.fillRect(0, 0, SZ, H);
+    const r = makeRng(vi * 977 + (emissive ? 919 : 424));
+    g.fillStyle = emissive ? '#000000' : B.wallCol;
+    g.fillRect(0, 0, W, H);
     if (!emissive) {
-      // maçonnerie supérieure
-      g.fillStyle = '#383b42';
-      g.fillRect(0, 0, SZ, H);
-      for (let i = 0; i < 2200; i++) {
-        const v = 40 + r() * 44;
-        g.fillStyle = `rgba(${v},${v + 2},${v + 6},0.35)`;
-        g.fillRect(r() * SZ, r() * H, 8 + r() * 26, 3 + r() * 8);
-      }
-    }
-    for (let bay = 0; bay < 2; bay++) {
-      const x0 = bay * 512 * k;
-      const pal = palettes[bay];
-      const name = names[bay];
-      // bandeau d'enseigne
-      g.fillStyle = emissive ? pal[0] : '#17191d';
-      g.fillRect(x0 + 26 * k, 24 * k, 460 * k, 92 * k);
-      g.fillStyle = pal[0];
-      g.fillRect(x0 + 26 * k, 24 * k, 460 * k, 6 * k);
-      if (emissive) {
-        g.globalAlpha = 0.25;
-        g.fillStyle = pal[0];
-        g.fillRect(x0 + 26 * k, 24 * k, 460 * k, 92 * k);
-        g.globalAlpha = 1;
-      }
-      g.fillStyle = emissive ? '#16120d' : pal[1];
-      g.font = `900 ${Math.round(58 * k)}px "Arial Black", Impact, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(name, x0 + 256 * k, 76 * k, 420 * k);
-      // auvent rayé
-      for (let s = 0; s < 9; s++) {
-        g.fillStyle = emissive ? 'rgba(0,0,0,0)' : (s % 2 ? pal[0] : '#e9e2d2');
-        if (!emissive) g.fillRect(x0 + 34 * k + s * 50 * k, 126 * k, 50 * k, 30 * k);
-      }
-      // piliers
-      if (!emissive) {
-        g.fillStyle = '#1c1e22';
-        g.fillRect(x0 + 10 * k, 0, 26 * k, H);
-        g.fillRect(x0 + 488 * k, 0, 26 * k, H);
-        g.fillStyle = '#15171a';
-        g.fillRect(x0 + 24 * k, 146 * k, 464 * k, 12 * k);
-      }
-      // vitrines
-      const wx = x0 + 56 * k;
-      const wy = 168 * k;
-      const ww = 304 * k;
-      const wh = 300 * k;
-      if (emissive) {
-        const grd = g.createLinearGradient(wx, wy, wx, wy + wh);
-        grd.addColorStop(0, '#ffe4a8');
-        grd.addColorStop(0.55, '#ffc66c');
-        grd.addColorStop(1, '#b8742d');
-        g.fillStyle = grd;
-        g.globalAlpha = 0.92;
-        g.fillRect(wx, wy, ww, wh);
-        g.globalAlpha = 1;
-        // silhouettes de meubles / produits
-        g.fillStyle = 'rgba(20,12,6,0.72)';
-        for (let s = 0; s < 3; s++) {
-          g.fillRect(wx, wy + (170 + s * 34) * k, ww, 8 * k);
-          for (let c = 0; c < 7; c++) {
-            g.fillRect(wx + (14 + c * 42) * k + r() * 8 * k, wy + (130 + s * 34) * k + r() * 10 * k, (16 + r() * 14) * k, (40 + r() * 12) * k);
+      // --- matériau du mur ---
+      if (B.wall === 'brick') {
+        const bh = my(0.09), bw = mx(0.24);
+        g.fillStyle = shade(B.wallCol, 0.62);
+        g.fillRect(0, 0, W, H);
+        for (let row = 0; row * bh < H; row++) {
+          for (let c = -1; c * bw < W + bw; c++) {
+            const off = row % 2 ? bw / 2 : 0;
+            g.fillStyle = shade(B.wallCol, 0.84 + r() * 0.3);
+            g.fillRect(c * bw + off + 1.5, row * bh + 1.5, bw - 3, bh - 3);
           }
         }
-        g.fillStyle = 'rgba(0,0,0,0.8)';
-        g.fillRect(wx + ww / 2 - 4 * k, wy, 8 * k, wh);
-        g.fillRect(wx, wy + 140 * k, ww, 7 * k);
+      } else if (B.wall === 'stone') {
+        const bh = my(0.3), bw = mx(0.62);
+        g.fillStyle = shade(B.wallCol, 0.7);
+        g.fillRect(0, 0, W, H);
+        for (let row = 0; row * bh < H; row++) {
+          for (let c = -1; c * bw < W + bw; c++) {
+            const off = row % 2 ? bw / 2 : 0;
+            g.fillStyle = shade(B.wallCol, 0.86 + r() * 0.22);
+            g.fillRect(c * bw + off + 2, row * bh + 2, bw - 4, bh - 4);
+          }
+        }
+      } else if (B.wall === 'tile') {
+        const th = my(0.17), tw = mx(0.17);
+        g.fillStyle = shade(B.wallCol, 0.72);
+        g.fillRect(0, 0, W, H);
+        for (let row = 0; row * th < H; row++) for (let c = 0; c * tw < W; c++) {
+          g.fillStyle = shade(B.wallCol, 0.88 + r() * 0.18);
+          g.fillRect(c * tw + 1.5, row * th + 1.5, tw - 3, th - 3);
+        }
+      } else if (B.wall === 'wood') {
+        for (let c = -1; c * mx(0.18) < W; c++) {
+          g.fillStyle = shade(B.wallCol, 0.78 + r() * 0.26);
+          g.fillRect(c * mx(0.18), 0, mx(0.175), H);
+          g.fillStyle = 'rgba(20,10,4,0.28)';
+          g.fillRect(c * mx(0.18) + mx(0.168), 0, 3, H);
+        }
+      } else if (B.wall === 'metal') {
+        for (let c = -1; c * mx(0.3) < W; c++) {
+          const grd = g.createLinearGradient(c * mx(0.3), 0, (c + 1) * mx(0.3), 0);
+          grd.addColorStop(0, shade(B.wallCol, 0.82));
+          grd.addColorStop(0.45, shade(B.wallCol, 1.22));
+          grd.addColorStop(1, shade(B.wallCol, 0.78));
+          g.fillStyle = grd;
+          g.fillRect(c * mx(0.3), 0, mx(0.3), H);
+          g.fillStyle = 'rgba(0,0,0,0.35)';
+          g.fillRect(c * mx(0.3), 0, 2, H);
+        }
       } else {
-        g.fillStyle = '#11181d';
-        g.fillRect(wx - 8 * k, wy - 8 * k, ww + 16 * k, wh + 16 * k);
-        const grd = g.createLinearGradient(wx, wy, wx + ww, wy + wh);
-        grd.addColorStop(0, '#38566a');
-        grd.addColorStop(0.5, '#15232d');
-        grd.addColorStop(1, '#2e4a5c');
-        g.fillStyle = grd;
-        g.fillRect(wx, wy, ww, wh);
-        g.fillStyle = '#16191d';
-        g.fillRect(wx + ww / 2 - 4 * k, wy, 8 * k, wh);
-        g.fillRect(wx, wy + 140 * k, ww, 7 * k);
-        // reflet
-        g.fillStyle = 'rgba(180,220,255,0.13)';
-        g.beginPath();
-        g.moveTo(wx + 30 * k, wy);
-        g.lineTo(wx + 100 * k, wy);
-        g.lineTo(wx + 20 * k, wy + wh);
-        g.lineTo(wx - 30 * k, wy + wh);
-        g.closePath();
-        g.fill();
+        // enduit : légers nuages + traces
+        for (let i = 0; i < 60; i++) {
+          const gx = r() * W, gy = r() * H, gr = 30 + r() * 90;
+          const rg = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
+          rg.addColorStop(0, `rgba(${r() > 0.5 ? '255,255,255' : '40,34,26'},0.05)`);
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = rg;
+          g.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+        }
       }
-      // porte
-      const dx = x0 + 388 * k;
-      const dw = 88 * k;
-      if (emissive) {
-        g.fillStyle = 'rgba(255,200,120,0.75)';
-        g.fillRect(dx, 190 * k, dw, 278 * k);
-        g.fillStyle = 'rgba(0,0,0,0.8)';
-        g.fillRect(dx + dw * 0.48, 190 * k, 6 * k, 278 * k);
-        g.fillRect(dx - 4 * k, 184 * k, dw + 8 * k, 8 * k);
-      } else {
-        g.fillStyle = '#10151a';
-        g.fillRect(dx - 8 * k, 182 * k, dw + 16 * k, 294 * k);
-        g.fillStyle = '#223642';
-        g.fillRect(dx, 190 * k, dw, 278 * k);
-        g.fillStyle = '#11161b';
-        g.fillRect(dx + dw * 0.48, 190 * k, 6 * k, 278 * k);
+      // patine, salissures et traces d'humidité
+      for (let i = 0; i < 150; i++) {
+        g.fillStyle = `rgba(24,18,12,${0.03 + r() * 0.07})`;
+        g.fillRect(r() * W, r() * H, 5 + r() * 46, 3 + r() * 20);
       }
-      if (!emissive) {
-        g.fillStyle = '#b9b3a6';
-        g.fillRect(dx + 12 * k, 320 * k, 5 * k, 44 * k);
+      const drip = g.createLinearGradient(0, 0, 0, my(1.6));
+      drip.addColorStop(0, 'rgba(16,14,12,0.42)');
+      drip.addColorStop(1, 'rgba(16,14,12,0)');
+      g.fillStyle = drip;
+      g.fillRect(0, my(1.05), W, my(1.6));
+      const grt = g.createLinearGradient(0, H * 0.72, 0, H);
+      grt.addColorStop(0, 'rgba(0,0,0,0)');
+      grt.addColorStop(1, 'rgba(0,0,0,0.34)');
+      g.fillStyle = grt;
+      g.fillRect(0, H * 0.72, W, H * 0.28);
+    }
+
+    // --- bandeau d'enseigne (fascia) : l'enseigne 3D est posée devant en ville ---
+    g.fillStyle = emissive ? 'rgba(0,0,0,0)' : B.bg;
+    g.fillRect(0, 0, W, my(1.06));
+    g.fillStyle = B.accent;
+    g.fillRect(0, 0, W, my(0.09));
+    g.fillRect(0, my(1.0), W, my(0.06));
+    if (emissive) {
+      g.globalAlpha = 0.3;
+      g.fillStyle = B.accent;
+      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffe9c4';
+      g.font = `900 ${Math.round(my(0.46))}px "Arial Black", Impact, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(B.name, W / 2, my(0.56), W - mx(0.7));
+    } else {
+      g.fillStyle = B.bg;
+      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.strokeStyle = B.accent;
+      g.lineWidth = 4;
+      g.strokeRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.fillStyle = B.accent;
+      g.font = `900 ${Math.round(my(0.42))}px "Arial Black", Impact, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(B.name, W / 2, my(0.5), W - mx(0.75));
+      g.font = `700 ${Math.round(my(0.17))}px Arial, sans-serif`;
+      g.fillText(B.sub, W / 2, my(0.82), W - mx(0.8));
+    }
+
+    // --- soubassement en pierre ---
+    if (!emissive) {
+      g.fillStyle = '#4e4a44';
+      g.fillRect(0, my(4.86), W, my(0.34));
+      g.fillStyle = '#6a655d';
+      g.fillRect(0, my(4.86), W, my(0.05));
+      // piliers latéraux
+      g.fillStyle = shade(B.wall === 'metal' ? B.wallCol : B.trim, 0.72);
+      g.fillRect(0, my(1.06), mx(0.34), my(3.8));
+      g.fillRect(W - mx(0.3), my(1.06), mx(0.3), my(3.8));
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fillRect(mx(0.34), my(1.06), 3, my(3.8));
+    }
+
+    // --- vitrine : cadre sombre + intérieur éclairé ---
+    const wx = mx(0.5), wy = my(1.42), ww = mx(3.55), wh = my(2.62);
+    if (emissive) {
+      const grd = g.createLinearGradient(wx, wy, wx, wy + wh);
+      grd.addColorStop(0, B.lit[0]);
+      grd.addColorStop(0.6, B.lit[1]);
+      grd.addColorStop(1, '#7a4a22');
+      g.fillStyle = grd;
+      g.globalAlpha = 0.95;
+      g.fillRect(wx, wy, ww, wh);
+      g.globalAlpha = 1;
+      // étagères et silhouettes de produits
+      g.fillStyle = 'rgba(24,14,6,0.78)';
+      const shelves = 3;
+      for (let s = 0; s < shelves; s++) {
+        const sy = wy + wh * (0.26 + s * 0.24);
+        g.fillRect(wx, sy, ww, my(0.06));
+        for (let c = 0; c < 8; c++) {
+          const pw = ww / 10 * (0.7 + r() * 0.7);
+          g.fillRect(wx + (c + 0.3) * (ww / 8), sy - wh * (0.08 + r() * 0.09), pw, wh * (0.08 + r() * 0.09));
+        }
       }
+      // montants de vitrine
+      g.fillStyle = 'rgba(0,0,0,0.9)';
+      g.fillRect(wx + ww * 0.5 - 5, wy, 10, wh);
+      g.fillRect(wx, wy + wh * 0.42 - 3, ww, 6);
+      if (r() > 0.4) {
+        g.fillRect(wx + ww * 0.2 - 4, wy, 8, wh);
+        g.fillRect(wx + ww * 0.8 - 4, wy, 8, wh);
+      }
+    } else {
+      // cadre en bois / métal
+      g.fillStyle = '#14161a';
+      g.fillRect(wx - mx(0.12), wy - my(0.12), ww + mx(0.24), wh + my(0.24));
+      g.fillStyle = shade(B.trim, 0.9);
+      g.fillRect(wx - mx(0.06), wy - my(0.06), ww + mx(0.12), my(0.05));
+      const grd = g.createLinearGradient(wx, wy, wx + ww * 0.4, wy + wh);
+      grd.addColorStop(0, '#3a5568');
+      grd.addColorStop(0.45, '#15222c');
+      grd.addColorStop(1, B.wall === 'metal' ? '#2b3a46' : '#2e4a5c');
+      g.fillStyle = grd;
+      g.fillRect(wx, wy, ww, wh);
+      // reflet de la vitrine
+      g.save();
+      g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
+      g.fillStyle = 'rgba(190,225,255,0.15)';
+      g.beginPath();
+      g.moveTo(wx + ww * 0.12, wy); g.lineTo(wx + ww * 0.3, wy);
+      g.lineTo(wx + ww * 0.05, wy + wh); g.lineTo(wx - ww * 0.1, wy + wh);
+      g.closePath(); g.fill();
+      g.fillStyle = 'rgba(190,225,255,0.08)';
+      g.beginPath();
+      g.moveTo(wx + ww * 0.45, wy); g.lineTo(wx + ww * 0.52, wy);
+      g.lineTo(wx + ww * 0.3, wy + wh); g.lineTo(wx + ww * 0.2, wy + wh);
+      g.closePath(); g.fill();
+      // affiches collées côté vitrine
+      for (let p = 0; p < 3; p++) {
+        if (r() > 0.55) {
+          const ax2 = wx + ww * (0.12 + p * 0.3), ay2 = wy + wh * (0.58 + r() * 0.14);
+          g.fillStyle = ['#e8d8a8', B.accent, '#d8d8d8'][p % 3];
+          g.globalAlpha = 0.75;
+          g.fillRect(ax2, ay2, ww * 0.15, wh * 0.22);
+          g.globalAlpha = 1;
+        }
+      }
+      // montants et traverse
+      g.fillStyle = '#14161a';
+      g.fillRect(wx + ww * 0.5 - 5, wy, 10, wh);
+      g.fillRect(wx, wy + wh * 0.42 - 3, ww, 6);
+      g.fillRect(wx + ww * 0.2 - 4, wy, 8, wh);
+      g.fillRect(wx + ww * 0.8 - 4, wy, 8, wh);
+      // rebord de vitrine
+      g.fillStyle = '#2a2c30';
+      g.fillRect(wx - mx(0.16), wy + wh + my(0.08), ww + mx(0.32), my(0.1));
+      // décor intérieur visible (plantes)
+      for (let p = 0; p < 2; p++) {
+        const px = wx + ww * (0.16 + p * 0.16), py = wy + wh - my(0.18);
+        g.fillStyle = '#2f5a30';
+        g.beginPath(); g.ellipse(px, py - my(0.16), mx(0.13), my(0.2), 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#8a5a3a';
+        g.fillRect(px - mx(0.07), py - my(0.05), mx(0.14), my(0.12));
+      }
+      g.restore();
+    }
+
+    // --- porte vitrée ---
+    const dx0 = mx(4.32), dw = mx(1.12), dy0 = my(2.42), dh = my(2.44);
+    if (emissive) {
+      g.fillStyle = 'rgba(255,214,150,0.85)';
+      g.fillRect(dx0, dy0, dw, dh);
+      g.fillStyle = 'rgba(0,0,0,0.85)';
+      g.fillRect(dx0 + dw * 0.47, dy0, 7, dh);
+      g.fillRect(dx0, dy0 + dh * 0.5, dw, 5);
+      g.fillRect(dx0 - 6, dy0 - 8, dw + 12, 10);
+    } else {
+      g.fillStyle = '#101418';
+      g.fillRect(dx0 - mx(0.1), dy0 - my(0.1), dw + mx(0.2), dh + my(0.1));
+      g.fillStyle = shade(B.trim, 0.95);
+      g.fillRect(dx0 - mx(0.08), dy0 - my(0.08), dw + mx(0.16), my(0.07));
+      const dgr = g.createLinearGradient(dx0, dy0, dx0 + dw, dy0 + dh);
+      dgr.addColorStop(0, '#3c5e72');
+      dgr.addColorStop(0.5, '#15242e');
+      dgr.addColorStop(1, '#27414f');
+      g.fillStyle = dgr;
+      g.fillRect(dx0, dy0, dw, dh);
+      g.fillStyle = '#12161a';
+      g.fillRect(dx0 + dw * 0.47, dy0, 7, dh);
+      g.fillRect(dx0, dy0 + dh * 0.52, dw, 5);
+      g.fillStyle = 'rgba(190,225,255,0.16)';
+      g.beginPath();
+      g.moveTo(dx0 + dw * 0.15, dy0); g.lineTo(dx0 + dw * 0.35, dy0);
+      g.lineTo(dx0 + dw * 0.08, dy0 + dh); g.lineTo(dx0 - dw * 0.08, dy0 + dh);
+      g.closePath(); g.fill();
+      // poignée en laiton
+      g.fillStyle = '#d8b25a';
+      g.fillRect(dx0 + dw * 0.4, dy0 + dh * 0.42, 6, my(0.36));
+      // petite affiche « OUVERT » sur la porte
+      g.fillStyle = B.accent;
+      g.fillRect(dx0 + dw * 0.12, dy0 + dh * 0.12, dw * 0.7, my(0.2));
+      g.fillStyle = B.bg;
+      g.font = `800 ${Math.round(my(0.14))}px Arial, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('OUVERT', dx0 + dw * 0.47, dy0 + dh * 0.12 + my(0.1));
+    }
+
+    // --- applique murale au-dessus de la vitrine ---
+    if (emissive) {
+      const lx = mx(2.25), ly = my(1.24);
+      const lg = g.createRadialGradient(lx, ly, 0, lx, ly, mx(1.1));
+      lg.addColorStop(0, 'rgba(255,220,150,0.85)');
+      lg.addColorStop(1, 'rgba(255,220,150,0)');
+      g.fillStyle = lg;
+      g.fillRect(lx - mx(1.1), ly - mx(1.1), mx(2.2), mx(2.2));
+    } else {
+      g.fillStyle = '#1c1f24';
+      g.fillRect(mx(1.95), my(1.18), mx(0.6), my(0.1));
+      g.fillStyle = '#ffe2a8';
+      g.fillRect(mx(2.05), my(1.26), mx(0.4), my(0.08));
     }
   };
-  let map, emissiveMap;
-  map = canvasTexture(SZ, H, (g) => drawBase(g, false), { repeat: true });
-  emissiveMap = canvasTexture(SZ, H, (g) => drawBase(g, true), { repeat: true });
-  return { map, emissiveMap, tileW: 12, tileH: 5.2 };
+  const map = canvasTexture(W, H, (g) => drawBase(g, false), { repeat: true });
+  const emissiveMap = canvasTexture(W, H, (g) => drawBase(g, true), { repeat: true });
+  return { map, emissiveMap, tileW: 6, tileH: 5.2, variant: vi };
+}
+
+/* Atlas d'enseignes : 8 x 8 = 64 enseignes de commerces différentes,     */
+/* dessinées dans une seule texture (un seul appel de rendu en ville).    */
+const SIGN_NAMES = [
+  'LE PETIT BRIQUET', 'BOULANGERIE DORÉE', 'FLEURS & CIE', 'LIBRAIRIE DU COIN', 'PHARMACIE VERTE', 'MODE URBANE', 'PIZZERIA VOLCANO', 'TABAC PRESSE',
+  'OPTIQUE LUMIÈRE', 'CHARCUTERIE MARCEL', 'STUDIO TATOUAGE', 'ÉPICERIE SOLAIRE', 'BAR LE TORNADE', 'TRAITEUR WOK', 'GALERIE 9', 'TÉLÉPHONIE EXPRESS',
+  'CAVISTE DU PORT', 'FROMAGERIE FINE', 'GLACIER POLAIRE', 'CRÊPERIE BRETONNE', 'SUSHI KOI', 'BURGER STATION', 'COIFFURE MODERNE', 'BARBIER NOVA',
+  'PRESSING ÉCLAIR', 'CORDONNERIE PAUL', 'BIJOUTERIE OR', 'MERCERIE LILI', 'PAPETERIE BLEUE', 'JOUETS MAGIQUES', 'SPORT EXTREME', 'SALLE DE FITNESS',
+  'AUTO-ÉCOLE ROUTE', 'AGENCE IMMO SUD', 'BANQUE RIVIERA', 'ASSURANCES AZUR', 'VOYAGES LAGON', 'CINÉMA REX', 'THÉÂTRE DES ARTS', 'ÉCOLE DE DANSE',
+  'MUSIQUE & CO', 'INFORMATIQUE PRO', 'GAME ZONE', 'TÉLÉVISION PLUS', 'MEUBLES DÉPÔT', 'DÉCOR & MAISON', 'CUISINES IDÉAL', 'QUINCAILLERIE MAX',
+  'PRIMEUR DU MARCHÉ', 'POISSONNERIE ANCRAGE', 'VÉTÉRINAIRE CLINIC', 'CABINET DENTAIRE', 'CABINET MÉDICAL', 'NOTAIRE DU CENTRE', 'AVOCAT CONSEIL', 'GARAGE DU COIN',
+  'STATION SERVICE 24', 'LAVERIE BULLE', 'HÔTEL MERIDIAN', 'AUBERGE DU PARC', 'PUB SHAMROCK', 'BRASSERIE CENTRALE', 'CHOCOLATIER SUCRÉ', 'ATELIER CADEAUX',
+];
+const SIGN_PALETTES = [
+  ['#0b1026', '#ffb347', '#ffffff'], ['#2a0d0d', '#ff6b6b', '#ffe8d0'], ['#0c2416', '#8ef0b0', '#ffffff'],
+  ['#1c1408', '#ffd166', '#fff4dc'], ['#101c2a', '#7cc4ff', '#ffffff'], ['#1c0a24', '#ff7bdc', '#ffffff'],
+  ['#141414', '#f2f2f2', '#ffd166'], ['#08201e', '#7be8d8', '#ffffff'],
+];
+const SIGN_GLYPHS = ['circle', 'star', 'diamond', 'ring', 'triangle', 'leaf'];
+
+export function createSignAtlas() {
+  const cols = 8, rows = 8;
+  const cw = 256, ch = 128;
+  const map = canvasTexture(cw * cols, ch * rows, (g) => {
+    const r = makeRng(31337);
+    for (let i = 0; i < cols * rows; i++) {
+      const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
+      const pal = SIGN_PALETTES[i % SIGN_PALETTES.length];
+      const name = SIGN_NAMES[i % SIGN_NAMES.length];
+      g.save();
+      g.beginPath(); g.rect(cx, cy, cw, ch); g.clip();
+      const grd = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
+      grd.addColorStop(0, pal[0]);
+      grd.addColorStop(1, shade(pal[0], 1.9));
+      g.fillStyle = grd;
+      g.fillRect(cx, cy, cw, ch);
+      // liseré lumineux
+      g.strokeStyle = pal[1];
+      g.lineWidth = 6;
+      g.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
+      // logo : cercle coloré avec un glyphe simple
+      const lx = cx + 42, ly = cy + ch / 2;
+      g.fillStyle = pal[1];
+      g.beginPath(); g.arc(lx, ly, 25, 0, Math.PI * 2); g.fill();
+      g.fillStyle = pal[0];
+      const glyph = SIGN_GLYPHS[i % SIGN_GLYPHS.length];
+      if (glyph === 'circle') { g.beginPath(); g.arc(lx, ly, 11, 0, Math.PI * 2); g.fill(); }
+      else if (glyph === 'star') {
+        g.beginPath();
+        for (let p = 0; p < 10; p++) { const a = -Math.PI / 2 + p * Math.PI / 5; const rr = p % 2 ? 6 : 15; g.lineTo(lx + Math.cos(a) * rr, ly + Math.sin(a) * rr); }
+        g.closePath(); g.fill();
+      } else if (glyph === 'diamond') {
+        g.beginPath(); g.moveTo(lx, ly - 15); g.lineTo(lx + 12, ly); g.lineTo(lx, ly + 15); g.lineTo(lx - 12, ly); g.closePath(); g.fill();
+      } else if (glyph === 'triangle') {
+        g.beginPath(); g.moveTo(lx, ly - 15); g.lineTo(lx + 14, ly + 12); g.lineTo(lx - 14, ly + 12); g.closePath(); g.fill();
+      } else if (glyph === 'leaf') {
+        g.beginPath(); g.ellipse(lx, ly, 8, 15, 0.5, 0, Math.PI * 2); g.fill();
+      } else {
+        g.lineWidth = 6; g.strokeStyle = pal[0]; g.beginPath(); g.arc(lx, ly, 12, 0, Math.PI * 2); g.stroke();
+      }
+      // nom du commerce
+      g.fillStyle = pal[2];
+      g.shadowColor = pal[1];
+      g.shadowBlur = 10;
+      g.font = `900 ${name.length > 16 ? 23 : 27}px "Arial Black", Impact, sans-serif`;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(name, cx + 78, cy + ch * 0.44, cw - 92);
+      g.shadowBlur = 0;
+      // sous-ligne décorative
+      g.fillStyle = pal[1];
+      g.fillRect(cx + 78, cy + ch * 0.7, Math.min(cw - 100, 30 + r() * 120), 4);
+      g.fillStyle = 'rgba(255,255,255,0.6)';
+      g.font = '700 12px Arial, sans-serif';
+      g.fillText('OUVERT · NOVA CITY', cx + 78, cy + ch * 0.83, cw - 92);
+      g.restore();
+    }
+  }, { repeat: false });
+  return { map, cols, rows };
 }
 
 /* ------------------------------------------------------------------ */

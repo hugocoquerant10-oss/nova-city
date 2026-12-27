@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   makeRng, createAsphaltTexture, createSidewalkTexture, createConcreteTexture, createGrassTexture,
   createGravelTexture, createFacadeSet, createStorefrontSet, createBillboardTexture,
+  createSignAtlas, SHOP_BAY_COUNT, SHOP_AWNING,
   createSignTexture, createGlowTexture, createWoodTexture, createStoneTexture, createBrickWallTexture,
   createRoofTexture, createMetalTexture, createLeafTexture,
 } from './textures.js';
@@ -481,24 +482,46 @@ export class City {
     for (const [name, maxE, rough, metal] of facadeDefs) {
       const set = createFacadeSet(name);
       aniso(set.map); if (set.emissiveMap) aniso(set.emissiveMap);
+      const isGlassStyle = name.startsWith('glass') || name === 'modernDark';
       const mat = new THREE.MeshStandardMaterial({
         map: set.map, emissiveMap: set.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0,
-        roughness: rough, metalness: metal, envMapIntensity: name.startsWith('glass') ? 0.95 : (metal > 0.2 ? 0.5 : 0.3),
-        bumpMap: set.map, bumpScale: rough > 0.7 ? 0.012 : 0,
+        roughness: isGlassStyle ? 0.12 : rough, metalness: isGlassStyle ? 0.42 : metal,
+        envMapIntensity: isGlassStyle ? 1.7 : (metal > 0.2 ? 0.5 : 0.3),
+        bumpMap: set.map, bumpScale: isGlassStyle ? 0 : (rough > 0.7 ? 0.012 : 0),
       });
+      // le verre reflète le ciel : on éclaircit légèrement les tours vitrées très sombres
+      if (isGlassStyle) {
+        const boost = name === 'glassTeal' ? 1.05 : name === 'glassSunset' ? 1.12 : 1.32;
+        mat.color.setRGB(boost, boost * 1.02, boost * 1.08);
+      }
       mat.userData.nightEmissive = maxE;
       this.facadeMats[name] = mat;
       this.windowMats.push(mat);
     }
-    const store = createStorefrontSet();
-    aniso(store.map); aniso(store.emissiveMap);
-    const storeMat = new THREE.MeshStandardMaterial({
-      map: store.map, emissiveMap: store.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0,
-      roughness: 0.62, metalness: 0.08, envMapIntensity: 0.3,
+    // bibliothèque de vitrines : chaque commerce a son propre dessin
+    this.shopMats = [];
+    for (let v = 0; v < SHOP_BAY_COUNT; v++) {
+      const store = createStorefrontSet(v);
+      aniso(store.map); aniso(store.emissiveMap);
+      const storeMat = new THREE.MeshStandardMaterial({
+        map: store.map, emissiveMap: store.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0,
+        roughness: 0.58, metalness: 0.08, envMapIntensity: 0.35,
+      });
+      storeMat.userData.nightEmissive = 1.5;
+      this.shopMats.push(storeMat);
+      this.windowMats.push(storeMat);
+    }
+    this.facadeMats.storefront = this.shopMats[0];
+    // atlas des enseignes : 64 enseignes différentes, un seul matériau
+    const atlas = createSignAtlas();
+    aniso(atlas.map);
+    this.signAtlas = atlas;
+    this.signAtlasMat = new THREE.MeshStandardMaterial({
+      map: atlas.map, emissiveMap: atlas.map, emissive: 0xffffff, emissiveIntensity: 0,
+      roughness: 0.4, metalness: 0.15, side: THREE.DoubleSide, envMapIntensity: 0.4,
     });
-    storeMat.userData.nightEmissive = 1.45;
-    this.facadeMats.storefront = storeMat;
-    this.windowMats.push(storeMat);
+    this.signAtlasMat.userData.nightEmissive = 1.32;
+    this.signMats.push(this.signAtlasMat);
 
     // billboards & signs
     const billboardKinds = ['nova', 'lumen', 'orbit', 'electric', 'coliseum', 'atelier'];
@@ -755,7 +778,8 @@ export class City {
   _addBuilding(spec) {
     const { cx, cz, w, d, h, style, podium = true, rng, roofStyle = 'flat' } = spec;
     const y0 = GRID.CURB;
-    const offU = rng() * 4, offV = rng() * 4;
+    // décalages par multiples de 0,25 tuile : le quadrillage des fenêtres reste aligné sur le relief 3D
+    const offU = Math.round(rng() * 16) / 4, offV = Math.round(rng() * 16) / 4;
     const tile = 13;
     const trim = TRIM_COLORS[style] ?? 0xb0a898;
     const roofCol = ROOF_COLORS[Math.floor(rng() * ROOF_COLORS.length)];
@@ -767,8 +791,8 @@ export class City {
       const pH = 5.2;
       const pw = w + 1.5, pd = d + 1.5;
       collW = pw; collD = pd;
-      const pg = makeTiledBox(pw, pH, pd, cx, y0 + pH / 2, cz, 12, 5.2, rng() * 2, 0);
-      this._addBucket('storefront', pg);
+      // corps du podium en béton : les vitrines (panneaux séparés) sont posées devant
+      this.concreteBucket.push(makeTiledBox(pw, pH, pd, cx, y0 + pH / 2, cz, 10, 5.2));
       // bandeau de séparation entre les boutiques et les étages
       cBox(this.detailBucket, pw + 0.5, 0.45, pd + 0.5, cx, y0 + pH + 0.1, cz, trim);
       const bodyH = Math.max(1.5, h - pH);
@@ -797,26 +821,16 @@ export class City {
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) cBox(this.detailBucket, 0.72, h, 0.72, cx + sx * w / 2, y0 + h / 2, cz + sz * d / 2, trim);
     }
 
+    // relief 3D des façades : piliers, bandeaux d'étage, appuis et linteaux de fenêtres
+    this._addFacadeRelief(spec, { cx, cz, w, d, h, style, podium, rng, trim, awning, sides, isGlass });
+
     if (podium) {
       const pw = w + 1.5, pd = d + 1.5, pH = 5.2;
-      // auvents colorés et enseigne au-dessus des vitrines
-      for (const [dx, dz] of sides) {
-        const faceLen = dx !== 0 ? pd : pw;
-        for (const s of [-0.24, 0.24]) {
-          const px = cx + dx * (pw / 2 + 0.48) + (dx !== 0 ? 0 : s * faceLen);
-          const pz = cz + dz * (pd / 2 + 0.48) + (dx !== 0 ? s * faceLen : 0);
-          cBox(this.detailBucket, dx !== 0 ? 1.0 : 3.2, 0.14, dx !== 0 ? 3.2 : 1.0, px, y0 + 3.25, pz, awning, 0, dx !== 0 ? 0 : dz * 0.34, dx !== 0 ? -dx * 0.34 : 0);
-        }
-        // auvent de porte
-        const px2 = cx + dx * (pw / 2 + 0.55);
-        const pz2 = cz + dz * (pd / 2 + 0.55);
-        cBox(this.detailBucket, dx !== 0 ? 1.15 : 2.2, 0.16, dx !== 0 ? 2.2 : 1.15, px2, y0 + 3.0, pz2, 0x23282e);
-      }
-      // luminaire de façade au-dessus de l'enseigne
-      for (const [dx, dz] of sides) {
-        cBox(this.detailBucket, dx !== 0 ? 0.12 : 1.4, 0.16, dx !== 0 ? 1.4 : 0.12,
-          cx + dx * (pw / 2 + 0.12), y0 + pH - 0.55, cz + dz * (pd / 2 + 0.12), 0xffd9a0);
-      }
+      // vitrines, enseignes en relief et auvents : un commerce différent par panneau de façade
+      this._addShopFronts(cx, cz, pw / 2, pd / 2, y0, pH, rng, sides);
+      // piliers d'angle du podium et corniche basse au-dessus des enseignes
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) cBox(this.detailBucket, 0.72, pH + 0.2, 0.72, cx + sx * pw / 2, y0 + (pH + 0.2) / 2, cz + sz * pd / 2, trim);
+      cBox(this.detailBucket, pw + 0.26, 0.2, pd + 0.26, cx, y0 + pH - 0.16, cz, trim);
     }
 
     // balcons avec garde-corps sur les étages (immeubles résidentiels et hôtels)
@@ -1029,11 +1043,238 @@ export class City {
     this.buildings.push({ i: spec.i, j: spec.j, cx, cz, w, d, h, style, top, collW, collD, roofStyle });
   }
 
+  /* Enseigne en relief prise dans l'atlas (64 commerces différents). */
+  _addAtlasSign(x, y, z, w, h, ry, nx, nz, idx, frameCol = 0x1a1e24) {
+    const A = this.signAtlas;
+    const cols = A.cols, rows = A.rows;
+    const col = ((idx % cols) + cols) % cols, row = Math.floor(idx / cols) % rows;
+    const g = new THREE.PlaneGeometry(w, h);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (col + uv.getX(i)) / cols, 1 - (row + 1 - uv.getY(i)) / rows);
+    }
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    this._addBucket('__signatlas', g);
+    // caisson et cadre de l'enseigne, qui dépassent du mur
+    const t = 0.12, dep = 0.26, off = 0.06;
+    const bx = x + nx * off, bz = z + nz * off;
+    cBox(this.detailBucket, nx !== 0 ? dep : w + t * 2, t, nx !== 0 ? w + t * 2 : dep, bx, y + h / 2 + t / 2, bz, frameCol);
+    cBox(this.detailBucket, nx !== 0 ? dep : w + t * 2, t, nx !== 0 ? w + t * 2 : dep, bx, y - h / 2 - t / 2, bz, frameCol);
+    cBox(this.detailBucket, nx !== 0 ? dep : t, h, nx !== 0 ? t : dep, bx + (nx !== 0 ? 0 : w / 2 + t / 2), y, bz + (nx !== 0 ? w / 2 + t / 2 : 0), frameCol);
+    cBox(this.detailBucket, nx !== 0 ? dep : t, h, nx !== 0 ? t : dep, bx + (nx !== 0 ? 0 : -(w / 2 + t / 2)), y, bz + (nx !== 0 ? -(w / 2 + t / 2) : 0), frameCol);
+  }
+
+  /* Vitrines de commerces au rez-de-chaussée : chaque panneau prend une boutique différente. */
+  _addShopFronts(cx, cz, halfW, halfD, y0, pH, rng, sides) {
+    for (const [dx, dz] of sides) {
+      const faceLen = dx !== 0 ? halfD * 2 : halfW * 2;
+      const n = Math.max(1, Math.round(faceLen / 6.2));
+      const pw = faceLen / n;
+      let prev = -1, prev2 = -1;
+      for (let k = 0; k < n; k++) {
+        let v;
+        do { v = Math.floor(rng() * SHOP_BAY_COUNT); } while (v === prev || v === prev2);
+        prev2 = prev; prev = v;
+        const along = -faceLen / 2 + pw * (k + 0.5);
+        const px = cx + dx * (halfW + 0.03) + (dx !== 0 ? 0 : along);
+        const pz = cz + dz * (halfD + 0.03) + (dx !== 0 ? along : 0);
+        const ry = Math.atan2(dx, dz);
+        const g = new THREE.PlaneGeometry(pw, pH);
+        g.rotateY(ry);
+        g.translate(px, y0 + pH / 2, pz);
+        this._addBucket('shop' + v, g);
+        // enseigne 3D au-dessus de la vitrine
+        const signW = Math.min(4.4, pw * 0.72), signH = signW * 0.42;
+        this._addAtlasSign(px + dx * 0.16, y0 + pH - 0.6, pz + dz * 0.16, signW, signH, ry, dx, dz, Math.floor(rng() * 64), 0x1a1e24);
+        // auvent en volume, incliné vers la rue
+        const awnCol = SHOP_AWNING[v] ?? AWNING_COLORS[k % AWNING_COLORS.length];
+        const aw = Math.min(pw * 0.86, 5.4);
+        const ax = px + dx * 0.55, az = pz + dz * 0.55;
+        if (dx !== 0) {
+          cBox(this.detailBucket, 1.15, 0.12, aw, ax, y0 + 3.05, az, awnCol, 0, 0, -dx * 0.34);
+          cBox(this.detailBucket, 0.06, 0.3, aw, ax + dx * 0.5, y0 + 2.7, az, awnCol);
+        } else {
+          cBox(this.detailBucket, aw, 0.12, 1.15, ax, y0 + 3.05, az, awnCol, 0, dz * 0.34, 0);
+          cBox(this.detailBucket, aw, 0.3, 0.06, ax, y0 + 2.7, az + dz * 0.5, awnCol);
+        }
+        // petit luminaire de façade entre deux boutiques
+        const lx = cx + dx * (halfW + 0.14) + (dx !== 0 ? 0 : along + pw / 2);
+        const lz = cz + dz * (halfD + 0.14) + (dx !== 0 ? along + pw / 2 : 0);
+        cBox(this.detailBucket, dx !== 0 ? 0.18 : 0.5, 0.16, dx !== 0 ? 0.5 : 0.18, lx, y0 + pH - 0.16, lz, 0xffd9a0);
+      }
+    }
+  }
+
+  /* Relief géométrique des façades : piliers, bandeaux d'étage, appuis et linteaux. */
+  _addFacadeRelief(spec, b) {
+    const { cx, cz, w, d, h, style, podium, rng, trim, awning, sides, isGlass } = b;
+    const y0 = GRID.CURB;
+    const baseY = podium ? y0 + 5.2 : y0;
+    const bodyH = h - (podium ? 5.2 : 0);
+    if (bodyH < 2.5 || style === 'warehouse') return;
+    const pitch = 3.25; // 4 fenêtres par tuile de 13 m
+    const reliefCol = isGlass ? (style === 'glassSunset' ? 0x4a3624 : 0x27313a) : trim;
+    const allSides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dx, dz] of allSides) {
+      const faceLen = dx !== 0 ? d : w;
+      const hw = dx !== 0 ? w / 2 : d / 2;
+      const isStreet = sides.some(([sx, sz]) => sx === dx && sz === dz);
+      const nBay = Math.floor((faceLen - 0.5) / pitch);
+      // piliers verticaux en relief (montants de béton ou ailettes de verre)
+      const pilW = isGlass ? 0.16 : 0.36, pilD = isGlass ? 0.3 : 0.2;
+      for (let k = 1; k <= nBay; k++) {
+        const along = -faceLen / 2 + k * pitch;
+        cBox(this.detailBucket, dx !== 0 ? pilD : pilW, bodyH, dx !== 0 ? pilW : pilD,
+          cx + dx * (hw + pilD / 2) + (dx !== 0 ? 0 : along), baseY + bodyH / 2,
+          cz + dz * (hw + pilD / 2) + (dx !== 0 ? along : 0), reliefCol);
+      }
+      // bandeaux d'étage (nez de dalle) tous les 3,25 m
+      const bandD = isGlass ? 0.16 : 0.22;
+      const bandH = isGlass ? 0.14 : 0.18;
+      for (let k = 1; k * pitch < bodyH - 0.6; k++) {
+        const fy = baseY + k * pitch;
+        cBox(this.detailBucket, dx !== 0 ? bandD : faceLen + 0.12, bandH, dx !== 0 ? faceLen + 0.12 : bandD,
+          cx + dx * (hw + bandD / 2 - 0.04), fy, cz + dz * (hw + bandD / 2 - 0.04), reliefCol);
+      }
+      // appuis de fenêtres et linteaux en pierre (immeubles classiques, côté rue)
+      if (isStreet && !isGlass && style !== 'brutalist' && style !== 'redBrickLoft' && nBay > 0) {
+        const winH = { tall: [0.27, 0.09], piers: [0.37, 0.12], loft: [0.2, 0.12] }[style] || [0.25, 0.156];
+        const [sillF, topF] = winH;
+        const winW = Math.min(pitch - 0.7, 1.85);
+        const nFloor = Math.min(9, Math.floor(bodyH / pitch));
+        for (let f = 0; f < nFloor; f++) {
+          const fb = baseY + f * pitch;
+          for (let k = 0; k < nBay; k++) {
+            const along = -faceLen / 2 + (k + 0.5) * pitch;
+            const wx = cx + dx * (hw + 0.12) + (dx !== 0 ? 0 : along);
+            const wz = cz + dz * (hw + 0.12) + (dx !== 0 ? along : 0);
+            cBox(this.detailBucket, dx !== 0 ? 0.28 : winW + 0.24, 0.11, dx !== 0 ? winW + 0.24 : 0.28, wx, fb + sillF * pitch, wz, 0xb4a88f);
+            cBox(this.detailBucket, dx !== 0 ? 0.22 : winW + 0.36, 0.17, dx !== 0 ? winW + 0.36 : 0.22, wx, fb + (1 - topF) * pitch + 0.08, wz, trim);
+          }
+        }
+      }
+    }
+    // arêtes d'angle en pierre ou en métal
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      cBox(this.detailBucket, 0.44, bodyH, 0.44, cx + sx * (w / 2 + 0.06), baseY + bodyH / 2, cz + sz * (d / 2 + 0.06), reliefCol);
+    }
+    // entrée d'immeuble : porte encadrée, auvent et marche (immeubles sans podium)
+    if (!podium && !isGlass && bodyH > 5) {
+      const [dx, dz] = sides[0];
+      const hw = dx !== 0 ? w / 2 : d / 2;
+      const dW = 1.8, dH = 2.8;
+      const ex = cx + dx * (hw + 0.1), ez = cz + dz * (hw + 0.1);
+      cBox(this.detailBucket, dx !== 0 ? 0.3 : dW + 0.7, 0.28, dx !== 0 ? dW + 0.7 : 0.3, ex + dx * 0.05, y0 + dH + 0.14, ez + dz * 0.05, trim);
+      for (const s of [-1, 1]) {
+        cBox(this.detailBucket, dx !== 0 ? 0.3 : 0.3, dH, dx !== 0 ? 0.3 : 0.3, ex + dx * 0.05 + (dx !== 0 ? 0 : s * (dW / 2 + 0.15)), y0 + dH / 2, ez + dz * 0.05 + (dx !== 0 ? s * (dW / 2 + 0.15) : 0), trim);
+      }
+      cBox(this.detailBucket, dx !== 0 ? 0.12 : dW, dH, dx !== 0 ? dW : 0.12, ex + dx * 0.03, y0 + dH / 2, ez + dz * 0.03, 0x2b2119);
+      cBox(this.detailBucket, dx !== 0 ? 0.9 : dW + 0.9, 0.12, dx !== 0 ? dW + 0.9 : 0.9, ex + dx * 0.48, y0 + dH + 0.52, ez + dz * 0.48, awning, 0, dx !== 0 ? 0 : dz * 0.3, dx !== 0 ? -dx * 0.3 : 0);
+      cBox(this.detailBucket, dx !== 0 ? 0.5 : dW + 0.9, 0.16, dx !== 0 ? dW + 0.9 : 0.5, ex + dx * 0.28, y0 + 0.08, ez + dz * 0.28, 0xa9a49a);
+    }
+    // escalier de secours métallique sur les immeubles en brique
+    if (!isGlass && ['brickRed', 'brickBrown', 'brownstone', 'redBrickLoft'].includes(style) && bodyH > 13 && rng() > 0.4) {
+      const [dx, dz] = sides[0];
+      const hw = dx !== 0 ? w / 2 : d / 2;
+      const fw = 1.9, fd = 1.05, steel = 0x262b31;
+      const targets = [];
+      for (let f = 1; f * pitch + 2.4 < bodyH; f++) targets.push(baseY + f * pitch + 0.12);
+      const offA = dx !== 0 ? -w * 0.22 : -d * 0.22;
+      targets.forEach((fy, idx) => {
+        const px = cx + dx * (hw + fd / 2) + (dx !== 0 ? 0 : offA);
+        const pz = cz + dz * (hw + fd / 2) + (dx !== 0 ? offA : 0);
+        cBox(this.detailBucket, dx !== 0 ? fd : fw, 0.07, dx !== 0 ? fw : fd, px, fy, pz, steel);
+        const rx2 = px + dx * fd / 2, rz2 = pz + dz * fd / 2;
+        cBox(this.detailBucket, dx !== 0 ? 0.06 : fw, 0.06, dx !== 0 ? fw : 0.06, rx2, fy + 0.95, rz2, steel);
+        for (const s of [-1, 0, 1]) {
+          cBox(this.detailBucket, 0.05, 0.9, 0.05, rx2 + (dx !== 0 ? 0 : s * fw * 0.46), fy + 0.5, rz2 + (dx !== 0 ? s * fw * 0.46 : 0), steel);
+        }
+        if (idx < targets.length - 1) {
+          const sg = idx % 2 ? 1 : -1;
+          if (dx !== 0) cBox(this.detailBucket, 0.5, 3.7, 0.1, px + dx * 0.1, fy + 1.72, pz + sg * 0.26, steel, 0, sg * 0.5, 0);
+          else cBox(this.detailBucket, 0.1, 3.7, 0.5, px + sg * 0.26, fy + 1.72, pz + dz * 0.1, steel, 0, 0, sg * 0.5);
+        }
+      });
+    }
+  }
+
+  /* Tour circulaire vitrée : podium commerçant en couronne, anneaux, ailettes et couronnement. */
+  _addRoundTower(spec) {
+    const { i, j, cx, cz, r, h, style, rng } = spec;
+    const y0 = GRID.CURB, tile = 13, trim = TRIM_COLORS[style] ?? 0xb0a898;
+    const pH = 5.2, podR = r + 1.3;
+    const pod = new THREE.CylinderGeometry(podR, podR, pH, 28, 1, false);
+    pod.translate(cx, y0 + pH / 2, cz);
+    this.concreteBucket.push(pod);
+    // couronne de boutiques (16 panneaux, une vitrine différente par panneau)
+    const nPan = 16, panR = podR + 0.04, panW = 2 * panR * Math.tan(Math.PI / nPan);
+    let prev = -1;
+    for (let k = 0; k < nPan; k++) {
+      const a = (k / nPan) * Math.PI * 2;
+      const nx = Math.sin(a), nz = Math.cos(a);
+      let v;
+      do { v = Math.floor(rng() * SHOP_BAY_COUNT); } while (v === prev);
+      prev = v;
+      const g = new THREE.PlaneGeometry(panW, pH);
+      g.rotateY(a);
+      g.translate(cx + nx * panR, y0 + pH / 2, cz + nz * panR);
+      this._addBucket('shop' + v, g);
+      const sw = Math.min(2.9, panW * 0.72);
+      this._addAtlasSign(cx + nx * (panR + 0.14), y0 + pH - 0.6, cz + nz * (panR + 0.14), sw, sw * 0.42, a, nx, nz, Math.floor(rng() * 64), 0x1a1e24);
+      const awnCol = SHOP_AWNING[v] ?? AWNING_COLORS[k % AWNING_COLORS.length];
+      cBox(this.detailBucket, panW * 0.86, 0.12, 1.1, cx + nx * (panR + 0.55), y0 + 3.05, cz + nz * (panR + 0.55), awnCol, a, 0.34, 0);
+    }
+    // corniche du podium
+    cCyl(this.detailBucket, podR + 0.3, podR + 0.3, 0.3, cx, y0 + pH + 0.02, cz, trim, 28);
+    const bodyH = Math.max(8, h - pH);
+    const body = new THREE.CylinderGeometry(r, r, bodyH, 28, 1, false);
+    const uv = body.attributes.uv;
+    const uRep = Math.max(2, Math.round((2 * Math.PI * r) / tile));
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * uRep, uv.getY(k) * (bodyH / tile));
+    body.translate(cx, y0 + pH + bodyH / 2, cz);
+    this._addBucket(style, body);
+    // ailettes verticales et anneaux tous les 3 étages
+    const finCol = style === 'glassSunset' ? 0x4a3624 : 0x27313a;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + 0.13;
+      cBox(this.detailBucket, 0.34, bodyH, 0.26, cx + Math.sin(a) * (r + 0.08), y0 + pH + bodyH / 2, cz + Math.cos(a) * (r + 0.08), finCol, a);
+    }
+    for (let k = 1; k * 4 * 3.25 < bodyH - 0.5; k++) {
+      cCyl(this.detailBucket, r + 0.18, r + 0.18, 0.2, cx, y0 + pH + k * 4 * 3.25, cz, trim, 28);
+    }
+    // couronnement : étage en retrait, chapeau, flèche et feu de balisage
+    const topY = y0 + pH + bodyH;
+    cCyl(this.detailBucket, r + 0.4, r + 0.4, 0.5, cx, topY + 0.25, cz, trim, 28);
+    const cH = 5 + rng() * 5;
+    const capR = r * 0.76;
+    const cap = new THREE.CylinderGeometry(capR * 0.9, capR, cH, 24, 1, false);
+    const cuv = cap.attributes.uv;
+    const cRep = Math.max(2, Math.round((2 * Math.PI * capR) / tile));
+    for (let k = 0; k < cuv.count; k++) cuv.setXY(k, cuv.getX(k) * cRep, cuv.getY(k) * (cH / tile));
+    cap.translate(cx, topY + 0.5 + cH / 2, cz);
+    this._addBucket(style, cap);
+    const capTop = topY + 0.5 + cH;
+    cCyl(this.detailBucket, capR * 0.94, capR * 0.94, 0.32, cx, capTop + 0.12, cz, 0x3a4148, 24);
+    const mastH = 8 + rng() * 10;
+    cCyl(this.detailBucket, 0.12, 0.22, mastH, cx, capTop + 0.28 + mastH / 2, cz, 0x454c55, 8);
+    cBox(this.detailBucket, 0.34, 0.34, 0.34, cx, capTop + 0.28 + mastH, cz, 0xff5040);
+    const collW = (r + 1.3) * 2;
+    this._addCollider(cx, cz, collW, collW, capTop + 1);
+    this.buildings.push({ i, j, cx, cz, w: r * 2, d: r * 2, h, style, top: capTop, collW, collD: collW, roofStyle: 'round' });
+  }
+
   _buildRegularBlock(i, j, cx, cz) {
     const rng = makeRng(9001 + i * 131 + j * 977);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
     const dist = Math.hypot(i - 3.5, j - 3.5);
     const industrial = (i >= 6 && j >= 5) || (j >= 6 && i >= 5);
+    // tour circulaire vitrée dans le centre d'affaires (silhouette unique)
+    if (dist <= 1.85 && rng() < 0.32) {
+      const style = pick(['glassBlue', 'glassTeal', 'modernDark', 'glassBlue', 'glassTeal']);
+      this._addRoundTower({ i, j, cx, cz, r: 15.5 + rng() * 3.5, h: 86 + rng() * 68, style, rng });
+      return;
+    }
     if (industrial) {
       // Zone industrielle : entrepôts en tôle et lofts en brique rouge
       const horizontal = rng() > 0.5;
@@ -1483,6 +1724,8 @@ export class City {
     for (const [style, geos] of this.buckets) {
       if (style === '__grass') { addMesh(geos, this.mat.grass, false, true); continue; }
       if (style === '__gravel') { addMesh(geos, this.mat.gravel, false, true); continue; }
+      if (style === '__signatlas') { addMesh(geos, this.signAtlasMat, false, false); continue; }
+      if (style.startsWith('shop')) { addMesh(geos, this.shopMats[+style.slice(4)], false, true); continue; }
       addMesh(geos, this.facadeMats[style], true, true);
     }
     addMesh(this.roofBucket, this.mat.roof, false, true);
