@@ -1076,6 +1076,7 @@ function createPickups() {
   }
 }
 function addMoney(n, bump = true) {
+  if (cheatInvincible) { money = CHEAT_MONEY; if (bump && n > 0) pulseClass(els.money, 'bump', 450); return; }
   money = Math.max(0, money + n);
   save.money = money;
   writeSave();
@@ -1444,7 +1445,7 @@ function renderShop() {
   if (!place) { closeShop(false); return; }
   setText(els.shopKicker, place.mode === 'car' ? 'SERVICE AU VOLANT' : 'COMPTOIR');
   setText(els.shopTitle, place.name);
-  setText(els.shopCash, formatMoney(money));
+  setText(els.shopCash, cheatInvincible ? '∞' : formatMoney(money));
   els.shopResult.textContent = shopResult;
   els.shopResult.className = 'shop-result ' + shopResultKind;
   const car = currentCar;
@@ -1897,7 +1898,7 @@ function stockSell(id) {
 }
 function bankMove(deposit, amount) {
   if (deposit) {
-    const amt = amount === 'all' ? Math.floor(money) : Math.min(amount, Math.floor(money));
+    const amt = amount === 'all' ? (cheatInvincible ? 1000 : Math.floor(money)) : Math.min(amount, Math.floor(money));
     if (amt <= 0) { toast('Pas assez d\'argent liquide.', 'bad', 2200); return; }
     addMoney(-amt, false); bankBalance += amt;
     toast(`Livret Nova : ${formatMoney(amt)} déposés.`, 'good', 2200);
@@ -1912,11 +1913,11 @@ function bankMove(deposit, amount) {
 function renderPhonePage(page) {
   if (page === 'bank') {
     return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Livret Nova</b><span class="phone-cash">${formatMoney(bankBalance)}</span></div>
-      <p class="phone-sub">Épargne rémunérée : +2 % toutes les 45 secondes (dès 100 $). Argent liquide : ${formatMoney(money)}.</p>
+      <p class="phone-sub">Épargne rémunérée : +2 % toutes les 45 secondes (dès 100 $). Argent liquide : ${moneyLabel()}.</p>
       <div class="phone-list">
         <button class="phone-item" data-act="bank" data-id="dep:500"><span>Déposer 500 $</span><small>Sur le livret</small></button>
         <button class="phone-item" data-act="bank" data-id="dep:1000"><span>Déposer 1 000 $</span><small>Sur le livret</small></button>
-        <button class="phone-item" data-act="bank" data-id="dep:all"><span>Tout déposer</span><small>${formatMoney(Math.floor(money))}</small></button>
+        <button class="phone-item" data-act="bank" data-id="dep:all"><span>Tout déposer</span><small>${moneyLabel()}</small></button>
         <button class="phone-item" data-act="bank" data-id="wd:500"><span>Retirer 500 $</span><small>En espèces</small></button>
         <button class="phone-item" data-act="bank" data-id="wd:all"><span>Tout retirer</span><small>${formatMoney(Math.round(bankBalance))}</small></button>
       </div>`;
@@ -1925,7 +1926,7 @@ function renderPhonePage(page) {
     let value = 0;
     for (const d of STOCK_DEFS) value += stocks[d.id].price * stocks[d.id].shares;
     return `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Bourse</b><span class="phone-cash">${formatMoney(value)}</span></div>
-      <p class="phone-sub">Cours mis à jour toutes les 3 s. Achetez bas, vendez haut. Espèces : ${formatMoney(money)}.</p>
+      <p class="phone-sub">Cours mis à jour toutes les 3 s. Achetez bas, vendez haut. Espèces : ${moneyLabel()}.</p>
       <div class="phone-list">${STOCK_DEFS.map((d) => {
         const st = stocks[d.id];
         const chg = st.open > 0 ? ((st.price - st.open) / st.open) * 100 : 0;
@@ -2079,7 +2080,7 @@ function renderPhone() {
       <div class="phone-home-note">Garage Nova livre une voiture près de vous. Jobs : taxi, ambulance, coursier. Banque : épargne rémunérée. Bourse : achetez et vendez des actions.</div>
     </div>`;
   } else if (phonePage === 'cars') {
-    html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Voitures</b><span class="phone-cash">${formatMoney(money)}</span></div>
+    html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Voitures</b><span class="phone-cash">${moneyLabel()}</span></div>
       <p class="phone-sub">Choisissez un modèle. Il arrive sur la route la plus proche.</p>
       <div class="phone-list">${CAR_ORDER.map((id) => `<button class="phone-item" data-act="car" data-id="${id}"><span>${CAR_TYPES[id].label}</span><small>${PHONE_CAR_TAGS[id] || ''}</small></button>`).join('')}</div>`;
   } else if (phonePage === 'contacts') {
@@ -2525,17 +2526,19 @@ function tryFire() {
 /* ------------------------------------------------------------------ */
 /* ---- Triche : invincibilité (activée seulement par le code secret) ---- */
 const CHEAT_INVINCIBLE_CODE = 'bienvenue';
+const CHEAT_MONEY = 999999999;
 let cheatInvincible = false;
+function moneyLabel() { return cheatInvincible ? '∞' : formatMoney(money); }
 function setCheatInvincible(on) {
   cheatInvincible = !!on;
   if (els.cheatBadge) els.cheatBadge.classList.toggle('hidden', !cheatInvincible);
-  if (cheatInvincible) { player.health = player.maxHealth; player.armor = player.maxArmor; }
+  if (cheatInvincible) { player.health = player.maxHealth; player.armor = player.maxArmor; money = CHEAT_MONEY; }
   syncCheatMessage();
 }
 function syncCheatMessage() {
   if (!els.cheatMsg) return;
   els.cheatMsg.className = 'cheat-msg' + (cheatInvincible ? ' good' : '');
-  setText(els.cheatMsg, cheatInvincible ? 'Triche active : vous êtes invincible.' : '');
+  setText(els.cheatMsg, cheatInvincible ? 'Triche active : invincible, argent infini et jamais arrêté.' : '');
 }
 function applyCheatCode(raw) {
   const code = String(raw || '').trim().toLowerCase();
@@ -2544,10 +2547,10 @@ function applyCheatCode(raw) {
     const was = cheatInvincible;
     setCheatInvincible(true);
     els.cheatMsg.className = 'cheat-msg good';
-    if (was) setText(els.cheatMsg, 'Triche déjà active : vous êtes invincible.');
+    if (was) setText(els.cheatMsg, 'Triche déjà active : vous êtes invincible et riche.');
     else {
-      setText(els.cheatMsg, 'Triche activée : vous êtes invincible.');
-      if (mode === 'playing') { toast('Triche activée : invincible.', 'good', 2600); audio.pickup(); }
+      setText(els.cheatMsg, 'Triche activée : invincible, argent infini et jamais arrêté.');
+      if (mode === 'playing') { toast('Triche activée : invincible et argent infini.', 'good', 2600); audio.pickup(); }
     }
     return true;
   }
@@ -2917,7 +2920,7 @@ function updateWanted(dt) {
     for (const c of copCars) if (!c.wrecked && !c.retiring && c.aiMode === 'chase' && c !== currentCar) nearCar = Math.min(nearCar, Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z));
     const accumulating = pSpeed < 2.4 && (nearFoot < 2.2 || (nearCar < 6.8 && (!currentCar || Math.abs(currentCar.speed) < 3)));
     wanted.bustT = accumulating ? wanted.bustT + dt : Math.max(0, wanted.bustT - dt * 2.5);
-    if (wanted.bustT > 1.15) { wanted.bustT = 0; busted(); return; }
+    if (wanted.bustT > 1.15) { wanted.bustT = 0; if (cheatInvincible) return; busted(); return; }
   } else {
     wanted.evade = 0; wanted.bustT = 0;
   }
@@ -3263,7 +3266,7 @@ function updateWeaponHUD() {
   els.crosshair.classList.toggle('aiming', !isTouch && mouse.right && !currentCar);
 }
 function updateHUD(dt) {
-  setText(els.money, formatMoney(money));
+  setText(els.money, cheatInvincible ? '∞' : formatMoney(money));
   const totalMin = Math.floor(world.time * 60);
   setText(els.clock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)}`);
   const hp = clamp(player.health, 0, 100);
@@ -3779,6 +3782,7 @@ function respawnPlayer(spot, armor) {
 }
 function wasted() {
   if (mode !== 'playing') return;
+  if (cheatInvincible) { player.health = player.maxHealth; return; }
   const fee = Math.min(money, 250);
   beginFade('wasted', 'URGENCES', 'WASTED', fee > 0 ? `Frais d’hôpital : ${formatMoney(fee)}` : 'Aucun frais d’hôpital', 1.5, () => {
     if (currentCar) exitCar(true);
@@ -3790,6 +3794,7 @@ function wasted() {
 }
 function busted() {
   if (mode !== 'playing') return;
+  if (cheatInvincible) { wanted.bustT = 0; return; }
   const fee = Math.min(money, Math.max(150, Math.round(money * 0.1)));
   beginFade('busted', 'POLICE DE NOVA CITY', 'BUSTED', fee > 0 ? `Caution : ${formatMoney(fee)}` : 'Aucune caution', 1.3, () => {
     if (currentCar) exitCar(true);
@@ -3817,7 +3822,7 @@ function refreshMenuUI() {
     : '<i></i> Nouvelle partie · $500';
 }
 function updatePauseStats() {
-  setText(els.pauseMoney, formatMoney(money));
+  setText(els.pauseMoney, moneyLabel());
   setText(els.pauseMission, contractLabel(missionIndex));
   setText(els.pauseWanted, wanted.stars > 0 ? '★'.repeat(wanted.stars) + '☆'.repeat(5 - wanted.stars) : 'Aucune');
   syncCheatMessage();
@@ -3836,6 +3841,7 @@ function startGame(fresh = false) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
     if (cheatInvincible) setCheatInvincible(false);
   } else hasProgress = true;
+  if (cheatInvincible) money = CHEAT_MONEY;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; missionCooldownAnnounce = true; holdProgress = 0; promptContext = null; hidePrompt(); hideMissionProgress();
@@ -3889,7 +3895,8 @@ function startGame(fresh = false) {
 
 function gotoMenu() {
   if (mode === 'playing' || mode === 'paused') {
-    save.money = money; save.missionIndex = missionIndex; writeSave(); hasProgress = true;
+    if (!cheatInvincible) save.money = money;
+    save.missionIndex = missionIndex; writeSave(); hasProgress = true;
   }
   if (phoneOpen) closePhone(false);
   if (shopOpen) closeShop(false);
