@@ -7,9 +7,39 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 
 - **Étalonnage « film »** : ombres bleutées, hautes lumières chaudes, contraste, saturation, vignette et grain léger (fichier `src/main.js`, section `GradeShader`).
 - **Flou de vitesse** : léger flou radial autour de l'écran quand on roule vite en voiture.
+- **Textures haute résolution** : routes, trottoirs, béton et herbe en 1024 × 1024, gravier en 512 × 512, façades en 1024 × 1024 et devantures en 2048 × 1024. Toutes sont générées par le code (aucune image externe).
+- **Matériaux réalistes** : asphalte, trottoir, béton, pierre, brique, bois, métal, verre et toitures ont leurs propres textures (avec relief `bumpMap`), leurs reflets et leur rugosité. La pluie les assombrit et les rend brillants.
 - **Voitures** : peinture vernie (clearcoat), jantes à 5 branches, rebord chromé, lignes de portes, poignées, plaques avant et arrière, antenne, phares et feux arrière propres à chaque modèle.
 - **Personnages** : matériaux PBR (ils réagissent au soleil, au ciel et aux néons).
-- **Ville** : palmiers sur tout le front de mer, néons et enseignes qui s'allument la nuit, ciel, nuages, étoiles, lune et soleil animés.
+- **Ciel et lumière** : ciel, nuages, étoiles, lune et soleil animés ; le soleil tourne dans la journée, les fenêtres, enseignes et lampadaires s'allument à la nuit ; ombres dynamiques qui suivent le joueur.
+- **Profondeur** : le brouillard et le ciel s'adaptent à l'heure et à la météo (vue dégagée par beau temps, brume épaisse sous la pluie ou le brouillard).
+
+## La météo
+
+Le temps change tout seul toutes les 1 à 2 minutes de jeu : **dégagé**, **nuageux**, **pluie**, **orage** ou **brouillard**.
+
+- **Pluie** : 2 100 gouttes animées autour du joueur, vents inclinés, sol mouillé (la chaussée devient sombre et réfléchissante), flaques d'eau sur les routes et les trottoirs qui s'assèchent lentement après l'averse.
+- **Nuages** : la couverture nuageuse augmente, le soleil et la lune faiblissent, la lumière devient plus grise.
+- **Brouillard** : la visibilité tombe à quelques dizaines de mètres, la ville se fond dans la brume.
+- **Vent** : les arbres, palmiers, buissons et herbes hautes se balancent ; plus il vente, plus ils bougent.
+- Pour tester : dans la console, `window.__nova.setWeather('rain')` (ou `'clear'`, `'cloudy'`, `'fog'`, `'storm'`).
+
+## La ville, les bâtiments et la végétation
+
+- **213 bâtiments** répartis en plusieurs styles d'architecture : tours de verre bleu, turquoise ou bronze, art déco avec couronne et flèche, béton brut, pierre crème classique, brique rouge ou brune, lofts industriels, enduits méditerranéens, façades contemporaines à terrasses…
+- **Identité par quartier** : centre d'affaires avec tours à étages en retrait et héliports ; centre-ville avec hôtels particuliers et toits mansardés ; nord-ouest résidentiel ancien avec toits en pente et cheminées ; sud traditionnel aux toits de tuiles ; est contemporain avec terrasses et panneaux solaires ; zone industrielle avec entrepôts à toits en dents de scie et verrières.
+- **Détails** : corniches, chaînages d'angle, auvents colorés et enseignes de boutiques, luminaires de façade, balcons avec garde-corps, lucarnes, cheminées, châteaux d'eau en bois, anténes, panneaux solaires, terrasses aménagées (pergolas, bacs à plantes), tours à étages en retrait.
+- **Rues** : 294 lampadaires, bornes d'incendie, poubelles, boîtes aux lettres, panneaux de rue, cônes de chantier, abribus vitrés avec banc et affiche, bancs le long de la mer, jardinières.
+- **Arbres** : 5 espèces (chêne, érable, bouleau, pin, cyprès) + palmiers sur la promenade, avec racines, branches, plusieurs étages de feuillage, couleurs variées, et feuillage animé par le vent. Les arbres sont générés par groupes (instances) pour rester rapides.
+- **Végétation basse** : buissons, herbes hautes et fleurs colorées dans les parcs et les jardinières.
+
+## Les piétons
+
+- **Environ 100 piétons** dans la ville : centre d'affaires (cadres, employés, étudiants, clients), parcs, promenade du front de mer, quartiers résidentiels, zone industrielle, quartier sud et est.
+- **Apparences variées** : 11 styles de tenues (affaires, ouvrier avec gilet fluo, joggeur, touriste, étudiant, ancien, client, infirmier, artiste, punk, décontracté), plusieurs tons de peau, couleurs de cheveux (dont gris/blancs), tailles et largeurs différentes, accessoires : casquettes, bonnets, lunettes de soleil, écharpes, sacs à bandoulière, sacs à main, serviettes, tabliers, jupes, shorts, manches courtes.
+- **Comportements** : marcher, courir (jogging), faire les vitrines (s'arrêter devant les boutiques), discuter par deux face à face avec gestes des mains, travailler (balayer, ranger) au bord du trottoir, attendre en regardant autour de soi, se promener en couple face à la mer.
+- En cas de danger (tir, voiture, agression), tous prennent la fuite, puis retournent à leur activité.
+- Les piétons trop loin du joueur sont déplacés dans d'autres quartiers : la ville reste vivante autour de vous sans tout calculer.
 
 ## Les voitures (26 modèles)
 
@@ -140,13 +170,13 @@ npm run preview
 | `index.html` | Structure des menus, du HUD et des commandes tactiles |
 | `src/style.css` | Apparence des menus et du HUD |
 | `src/main.js` | Règles du jeu : armes (`WEAPONS`, ligne 199), contrats et missions, police, HUD, minimap, sauvegarde, argent de départ, étalonnage couleur (`GradeShader`), API de test `window.__nova` |
-| `src/city.js` | Ville : grille et taille des blocs (`GRID`, ligne 10), parcs, quartiers, heure, qualité, palmiers (`palmSpots`), arbres, lampadaires |
+| `src/city.js` | Ville : grille et taille des blocs (`GRID`, ligne 10), parcs, quartiers, bâtiments et décors, heure et météo (`setWeather`, `_updateWeather`), qualité, arbres et végétation, lampadaires, mobilier urbain |
 | `src/vehicles.js` | Voitures : statistiques (`CAR_TYPES`, ligne 11), modèles 3D par type, physique de conduite, trafic, collisions |
 | `src/weapons.js` | Modèles 3D des 6 armes (pistolet, revolver, SMG, fusil à pompe, carabine, fusil de précision) |
-| `src/characters.js` | Personnages : piétons, policiers, tenues |
+| `src/characters.js` | Personnages : piétons, policiers, tenues (`OUTFITS`, `randomCivilOutfit`), activités des civils (marcher, discuter, travailler, etc.) |
 | `src/effects.js` | Effets : particules, impacts, explosions |
 | `src/audio.js` | Sons générés avec Web Audio |
-| `src/textures.js` | Textures procédurales (routes, façades, enseignes) |
+| `src/textures.js` | Textures procédurales : routes, façades (18 styles), devantures, bois, pierre, brique, métal, toitures, feuilles, enseignes |
 
 La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (argent, progression, qualité).
 

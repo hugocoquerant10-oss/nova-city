@@ -315,7 +315,7 @@ function updateFpGun(dt) {
 /* Quality, labels, helpers                                            */
 /* ------------------------------------------------------------------ */
 const QUALITY_TEXT = {
-  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres douces, lampes dynamiques' },
+  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres douces, météo complète, lampes dynamiques' },
   perf: { label: 'Qualité : Fluide', sub: 'Sans bloom, ombres rapides, résolution adaptative' },
 };
 let useBloom = true;
@@ -715,18 +715,114 @@ function removePed(ped) {
   if (ped === boss) boss = null;
   ped.dispose();
 }
-function addCivilianToBlock(bi, bj, rng = Math.random) {
+const pickArr = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+
+// Piéton qui marche (ou jogge / lèche-vitrines) le long d'une boucle de trottoir.
+function addCivilianToBlock(bi, bj, rng = Math.random, style = null, activity = 'walk') {
   const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
   const rr = makeCivilianRoute(cx, cz, rng);
-  const t = 0.18 + rng() * 0.55;
-  const a = rr.route[0], b = rr.route[1];
+  const t = 0.15 + rng() * 0.6;
+  const a = rr.route[0], b = rr.route[1] || rr.route[0];
   const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
   const ped = new Ped(scene, world, {
-    role: 'civil', x, z, heading: Math.atan2(b.x - a.x, b.z - a.z), outfit: randomCivilOutfit(rng),
-    route: rr.route, routeIdx: 1, routeDir: 1, state: 'walk', walkSpeed: 1.15 + rng() * 0.55,
+    role: 'civil', x, z, heading: Math.atan2(b.x - a.x, b.z - a.z), outfit: randomCivilOutfit(rng, style),
+    activity, route: rr.route, routeIdx: 1, routeDir: 1,
+    walkSpeed: activity === 'jog' ? 2.9 + rng() * 0.6 : activity === 'windowShop' ? 0.85 + rng() * 0.25 : 1.05 + rng() * 0.6,
+  });
+  ped.homeBlock = [bi, bj];
+  peds.push(ped);
+  return ped;
+}
+// Deux pêcheurs / badauds / collègues qui discutent face à face sur le trottoir.
+function addCivilianPair(bi, bj, rng, styleA, styleB) {
+  const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
+  const rr = makeCivilianRoute(cx, cz, rng);
+  const t = 0.2 + rng() * 0.5;
+  const a = rr.route[0], b = rr.route[1] || rr.route[0];
+  const mx = a.x + (b.x - a.x) * t, mz = a.z + (b.z - a.z) * t;
+  let tx = b.x - a.x, tz = b.z - a.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+  const off = 0.62;
+  const x1 = mx + tx * off, z1 = mz + tz * off;
+  const x2 = mx - tx * off, z2 = mz - tz * off;
+  const p1 = new Ped(scene, world, {
+    role: 'civil', x: x1, z: z1, outfit: randomCivilOutfit(rng, styleA), activity: 'chat',
+    partnerX: x2, partnerZ: z2, heading: Math.atan2(x2 - x1, z2 - z1),
+  });
+  const p2 = new Ped(scene, world, {
+    role: 'civil', x: x2, z: z2, outfit: randomCivilOutfit(rng, styleB), activity: 'chat',
+    partnerX: x1, partnerZ: z1, heading: Math.atan2(x1 - x2, z1 - z2),
+  });
+  p1.partnerPed = p2; p2.partnerPed = p1;
+  p1.homeBlock = [bi, bj]; p2.homeBlock = [bi, bj];
+  peds.push(p1, p2);
+  return [p1, p2];
+}
+// Ouvrier / vendeur / agent qui travaille au bord du trottoir, tourné vers la rue.
+function addCivilianWorker(bi, bj, rng, style, sideIdx = -1) {
+  const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
+  const side = sideIdx >= 0 ? sideIdx : Math.floor(rng() * 4);
+  const along = (rng() - 0.5) * 24;
+  const out = 25.3;
+  let x, z, facing;
+  if (side === 0) { x = cx + out; z = cz + along; facing = Math.PI / 2; }
+  else if (side === 1) { x = cx - out; z = cz + along; facing = -Math.PI / 2; }
+  else if (side === 2) { x = cx + along; z = cz + out; facing = 0; }
+  else { x = cx + along; z = cz - out; facing = Math.PI; }
+  const ped = new Ped(scene, world, {
+    role: 'civil', x, z, heading: facing, outfit: randomCivilOutfit(rng, style), activity: 'work', facing,
+  });
+  ped.homeBlock = [bi, bj];
+  peds.push(ped);
+  return ped;
+}
+// Quelqu'un qui attend / regarde autour de lui sur le trottoir.
+function addCivilianIdle(bi, bj, rng, style) {
+  const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
+  const side = Math.floor(rng() * 4);
+  const along = (rng() - 0.5) * 26;
+  const out = 25.5;
+  let x, z, facing;
+  if (side === 0) { x = cx + out; z = cz + along; facing = Math.PI / 2; }
+  else if (side === 1) { x = cx - out; z = cz + along; facing = -Math.PI / 2; }
+  else if (side === 2) { x = cx + along; z = cz + out; facing = 0; }
+  else { x = cx + along; z = cz - out; facing = Math.PI; }
+  const ped = new Ped(scene, world, {
+    role: 'civil', x, z, heading: facing, outfit: randomCivilOutfit(rng, style), activity: 'idle', facing,
+  });
+  ped.homeBlock = [bi, bj];
+  peds.push(ped);
+  return ped;
+}
+// Promeneur de la promenade du front de mer : va et vient entre deux points.
+function addSeafrontWalker(z, rng, style, activity = 'walk') {
+  const x = -250 + rng() * 500;
+  const dir = rng() > 0.5 ? 1 : -1;
+  const len = 22 + rng() * 26;
+  const a = { x: x - dir * len * 0.5, z: z + (rng() - 0.5) * 0.8 };
+  const b = { x: x + dir * len * 0.5, z: z + (rng() - 0.5) * 0.8 };
+  const ped = new Ped(scene, world, {
+    role: 'civil', x: a.x, z: a.z, heading: Math.atan2(b.x - a.x, b.z - a.z), outfit: randomCivilOutfit(rng, style),
+    activity, route: [a, b], routeIdx: 1, routeDir: 1,
+    walkSpeed: activity === 'jog' ? 3.0 + rng() * 0.6 : 1.05 + rng() * 0.5,
   });
   peds.push(ped);
   return ped;
+}
+// Couple face à la mer qui discute près du parapet.
+function addSeafrontPair(z, rng, styleA, styleB) {
+  const x = -250 + rng() * 500;
+  const off = 0.62;
+  const p1 = new Ped(scene, world, {
+    role: 'civil', x, z, outfit: randomCivilOutfit(rng, styleA), activity: 'chat',
+    partnerX: x, partnerZ: z + off * 2, heading: z > 0 ? 0 : Math.PI,
+  });
+  const p2 = new Ped(scene, world, {
+    role: 'civil', x, z: z + off * 2, outfit: randomCivilOutfit(rng, styleB), activity: 'chat',
+    partnerX: x, partnerZ: z, heading: z > 0 ? Math.PI : 0,
+  });
+  p1.partnerPed = p2; p2.partnerPed = p1;
+  peds.push(p1, p2);
+  return [p1, p2];
 }
 function randomCivilBlockFar(minDist = 55, rng = Math.random) {
   for (let k = 0; k < 12; k++) {
@@ -739,16 +835,122 @@ function randomCivilBlockFar(minDist = 55, rng = Math.random) {
 function relocateCivilian(ped, rng = Math.random) {
   const [bi, bj] = randomCivilBlockFar(55, rng);
   const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
+  ped.homeBlock = [bi, bj];
+  if (ped.activity === 'chat' && ped.partnerPed) {
+    // on déplace la paire entière pour qu'elle reste ensemble
+    const q = ped.partnerPed;
+    const off = 25.9, side = Math.floor(rng() * 4), along = (rng() - 0.5) * 24;
+    let x, z;
+    if (side === 0) { x = cx + off; z = cz + along; }
+    else if (side === 1) { x = cx - off; z = cz + along; }
+    else if (side === 2) { x = cx + along; z = cz + off; }
+    else { x = cx + along; z = cz - off; }
+    const dx = 1.1, dz = 0;
+    ped.pos.set(x, world.surfaceHeight(x, z), z); ped.heading = Math.PI / 2;
+    q.pos.set(x + dx, world.surfaceHeight(x + dx, z + dz), z + dz); q.heading = -Math.PI / 2;
+    ped.partner = { x: q.pos.x, z: q.pos.z }; q.partner = { x: ped.pos.x, z: ped.pos.z };
+    q.homeBlock = [bi, bj];
+    for (const p of [ped, q]) { p.speed = 0; p.fleeTimer = 0; p.threat = null; p.state = 'chat'; p.idleHeading = p.heading; }
+    return;
+  }
+  if (ped.activity === 'work' || ped.activity === 'idle') {
+    const out = 25.3, side = Math.floor(rng() * 4), along = (rng() - 0.5) * 24;
+    let x, z, facing;
+    if (side === 0) { x = cx + out; z = cz + along; facing = Math.PI / 2; }
+    else if (side === 1) { x = cx - out; z = cz + along; facing = -Math.PI / 2; }
+    else if (side === 2) { x = cx + along; z = cz + out; facing = 0; }
+    else { x = cx + along; z = cz - out; facing = Math.PI; }
+    ped.pos.set(x, world.surfaceHeight(x, z), z);
+    ped.facing = facing; ped.heading = facing; ped.idleHeading = facing;
+    ped.speed = 0; ped.fleeTimer = 0; ped.threat = null; ped.state = ped.activity;
+    return;
+  }
   const rr = makeCivilianRoute(cx, cz, rng);
   const t = 0.15 + rng() * 0.6;
   const a = rr.route[0], b = rr.route[1];
   ped.pos.set(a.x + (b.x - a.x) * t, world.surfaceHeight(a.x, a.z), a.z + (b.z - a.z) * t);
   ped.heading = Math.atan2(b.x - a.x, b.z - a.z);
-  ped.route = rr.route; ped.routeIdx = 1; ped.routeDir = 1; ped.state = 'walk'; ped.fleeTimer = 0; ped.threat = null; ped.speed = 0;
+  ped.route = rr.route; ped.routeIdx = 1; ped.routeDir = 1;
+  ped.state = ped.activity === 'jog' ? 'jog' : 'walk';
+  ped.fleeTimer = 0; ped.threat = null; ped.speed = 0;
 }
 function createInitialPeds() {
   const rng = makeRng(40411);
-  for (const [bi, bj] of CIV_BLOCKS) addCivilianToBlock(bi, bj, rng);
+
+  // --- Centre d'affaires : cadres, employés, étudiants, clients pressés ---
+  const down = [[3, 3], [4, 3], [3, 4], [4, 4], [4, 2], [2, 3], [5, 3], [3, 5]];
+  for (const [bi, bj] of down) {
+    addCivilianToBlock(bi, bj, rng, pickArr(rng, ['business', 'business', 'business', 'casual', 'shopper', 'student']));
+    addCivilianToBlock(bi, bj, rng, pickArr(rng, ['business', 'casual', 'shopper', 'student', 'tourist']), rng() < 0.28 ? 'windowShop' : 'walk');
+  }
+  addCivilianPair(3, 3, rng, 'business', 'business');
+  addCivilianPair(4, 4, rng, 'business', 'shopper');
+  addCivilianPair(4, 3, rng, 'student', 'student');
+  addCivilianPair(2, 3, rng, 'business', 'tourist');
+  addCivilianWorker(4, 2, rng, 'worker', 2);
+  addCivilianWorker(3, 4, rng, 'shopper', 0);
+  addCivilianIdle(4, 4, rng, 'business');
+
+  // --- Parcs : familles, joggeurs, touristes, anciens ---
+  for (const [bi, bj] of [[2, 2], [5, 5]]) {
+    addCivilianToBlock(bi, bj, rng, 'casual', 'walk');
+    addCivilianToBlock(bi, bj, rng, 'jogger', 'jog');
+    addCivilianToBlock(bi, bj, rng, 'tourist', 'windowShop');
+    addCivilianToBlock(bi, bj, rng, 'elder', 'walk');
+    addCivilianToBlock(bi, bj, rng, 'student', 'walk');
+    addCivilianPair(bi, bj, rng, 'elder', 'elder');
+    addCivilianPair(bi, bj, rng, 'shopper', 'tourist');
+    addCivilianIdle(bi, bj, rng, 'artist');
+    addCivilianWorker(bi, bj, rng, 'worker', 1);
+  }
+
+  // --- Promenade du front de mer : balade, footing, couples face à la mer ---
+  for (let k = 0; k < 4; k++) addSeafrontWalker(k % 2 === 0 ? 317.2 : -317.2, rng, pickArr(rng, ['casual', 'tourist', 'shopper', 'student']), 'walk');
+  addSeafrontWalker(318.6, rng, 'jogger', 'jog');
+  addSeafrontWalker(-318.4, rng, 'jogger', 'jog');
+  addSeafrontWalker(316.4, rng, 'elder', 'walk');
+  addSeafrontWalker(-316.4, rng, 'tourist', 'windowShop');
+  addSeafrontPair(319.2, rng, 'casual', 'casual');
+  addSeafrontPair(-319.2, rng, 'elder', 'elder');
+  addSeafrontPair(319.2, rng, 'tourist', 'tourist');
+
+  // --- Zone industrielle : ouvriers au travail et livreurs ---
+  addCivilianWorker(6, 5, rng, 'worker', 0);
+  addCivilianWorker(6, 5, rng, 'worker', 1);
+  addCivilianWorker(5, 6, rng, 'worker', 2);
+  addCivilianWorker(6, 6, rng, 'worker', 3);
+  addCivilianToBlock(6, 5, rng, 'worker', 'walk');
+  addCivilianToBlock(5, 6, rng, 'worker', 'walk');
+
+  // --- Quartier résidentiel nord-ouest : habitants, anciens, étudiants ---
+  addCivilianToBlock(1, 1, rng, 'elder', 'walk');
+  addCivilianToBlock(1, 1, rng, 'casual', 'walk');
+  addCivilianPair(1, 2, rng, 'elder', 'casual');
+  addCivilianToBlock(2, 1, rng, 'student', 'walk');
+  addCivilianToBlock(1, 2, rng, 'shopper', 'windowShop');
+  addCivilianIdle(2, 1, rng, 'punk');
+  addCivilianWorker(1, 1, rng, 'worker', 0);
+
+  // --- Quartier sud traditionnel : flâneurs, artisans, touristes ---
+  addCivilianToBlock(1, 5, rng, 'artist', 'walk');
+  addCivilianToBlock(2, 5, rng, 'tourist', 'windowShop');
+  addCivilianPair(1, 6, rng, 'elder', 'shopper');
+  addCivilianWorker(2, 5, rng, 'artist', 0);
+  addCivilianToBlock(1, 6, rng, 'casual', 'walk');
+
+  // --- Quartier est contemporain : actifs, sportifs, étudiants ---
+  addCivilianToBlock(6, 1, rng, 'business', 'walk');
+  addCivilianToBlock(6, 1, rng, 'jogger', 'jog');
+  addCivilianToBlock(6, 2, rng, 'student', 'walk');
+  addCivilianToBlock(5, 1, rng, 'business', 'walk');
+  addCivilianToBlock(6, 2, rng, 'tourist', 'windowShop');
+  addCivilianPair(5, 1, rng, 'student', 'business');
+  addCivilianWorker(6, 2, rng, 'medic', 3);
+
+  // --- Quelques piétons dans les autres rues pour que la ville ne sonne jamais vide ---
+  for (const [bi, bj] of [[2, 4], [4, 5], [5, 4], [2, 6], [6, 4], [0, 2], [2, 0], [0, 6], [6, 0]]) {
+    addCivilianToBlock(bi, bj, rng, pickArr(rng, ['casual', 'casual', 'shopper', 'student', 'elder', 'tourist']));
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2705,6 +2907,32 @@ function updateGameplay(dt) {
   markers.update(dt);
   updatePhone(dt);
   updateHUD(dt);
+  updateWeatherCycle(dt);
+}
+
+/* ------------------------------------------------------------------ */
+/* Météo : changement automatique au fil du temps (pluie, brouillard…) */
+/* ------------------------------------------------------------------ */
+let weatherMode = 'clear', weatherTimer = 50;
+const WEATHER_LABELS = { clear: 'Dégagé', cloudy: 'Nuageux', rain: 'Pluie', fog: 'Brouillard', storm: 'Orage' };
+const WEATHER_NEXT = {
+  clear: [['clear', 0.5], ['cloudy', 0.5]],
+  cloudy: [['clear', 0.34], ['rain', 0.44], ['fog', 0.22]],
+  rain: [['cloudy', 0.5], ['storm', 0.2], ['clear', 0.3]],
+  storm: [['rain', 0.6], ['cloudy', 0.4]],
+  fog: [['cloudy', 0.55], ['clear', 0.45]],
+};
+function updateWeatherCycle(dt) {
+  weatherTimer -= dt;
+  if (weatherTimer > 0) return;
+  weatherTimer = 65 + Math.random() * 60;
+  const opts = WEATHER_NEXT[weatherMode] || WEATHER_NEXT.clear;
+  let roll = Math.random(), next = 'clear';
+  for (const [m, p] of opts) { if (roll < p) { next = m; break; } roll -= p; }
+  if (next === weatherMode) { weatherTimer = 18; return; }
+  weatherMode = next;
+  world.setWeather(next);
+  toast(`Météo : ${WEATHER_LABELS[next] || next}`, 'info', 2800);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3059,6 +3287,13 @@ window.__nova = {
   resolveCarContacts(dt) { if (!currentCar) resolvePlayerCarContacts(dt || 1 / 60); },
   setFootCam(m) { if (mode !== 'playing') return; footCamMode = Number(m) ? 1 : 0; footBob = 0; syncPlayerVisibility(); snapActiveCamera(); },
   setCarCam(m) { if (mode !== 'playing') return; carCamMode = clamp(Math.round(Number(m) || 0), 0, 2); carCamYawOffset = 0; carCamPitch = carCamMode === 2 ? 0.02 : 0.14; lookIdle = 0; snapActiveCamera(); },
+  get weather() { return world.weather.mode; },
+  setWeather(m, immediate = true) {
+    if (!world.setWeather(m, immediate)) return false;
+    weatherMode = m; weatherTimer = 75 + Math.random() * 50;
+    return true;
+  },
+  get weatherState() { return { ...world.weather }; },
   get weapon() { return WEAPONS[player.weapon]; }, get weapons() { return WEAPONS; },
   get playerHuman() { return playerHuman; },
   get ammo() { return ammo; }, get reserve() { return reserve; },
