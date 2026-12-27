@@ -9,6 +9,7 @@ import { Car, CAR_TYPES, CAR_COLORS, resolveCarCollisions, setVehicleNight, traf
 import { Humanoid, Ped, OUTFITS, randomCivilOutfit, makeCivilianRoute } from './characters.js';
 import { FXManager, MarkerSystem } from './effects.js';
 import { AudioManager } from './audio.js';
+import { getWeaponGeo, weaponMaterial } from './weapons.js';
 import { makeRng, createGlowTexture } from './textures.js';
 
 /* ------------------------------------------------------------------ */
@@ -78,6 +79,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(40, 70, 40);
+scene.add(camera);
 
 const world = new City(scene, renderer);
 const fx = new FXManager(scene);
@@ -243,6 +245,72 @@ const playerLight = new THREE.SpotLight(0xfff0d2, 0, 70, 0.5, 0.6, 1.4);
 scene.add(playerLight);
 scene.add(playerLight.target);
 
+/* Arme vue à la première personne : modèle 3D affiché devant la caméra. */
+const FP_GUN_POSES = {
+  pistol: { x: 0.165, y: -0.175, z: -0.36 },
+  magnum: { x: 0.165, y: -0.185, z: -0.34 },
+  smg: { x: 0.15, y: -0.19, z: -0.30 },
+  shotgun: { x: 0.14, y: -0.20, z: -0.26 },
+  rifle: { x: 0.14, y: -0.20, z: -0.26 },
+  sniper: { x: 0.13, y: -0.21, z: -0.24 },
+};
+const fpGunGeos = {};
+function getFpGunGeo(id) {
+  if (!fpGunGeos[id]) {
+    // Géométrie d'origine : canon vers -Y, haut vers +Z. On la tourne : canon vers -Z (devant la caméra), haut vers +Y.
+    const g = getWeaponGeo(id).clone();
+    g.rotateX(-Math.PI / 2); g.rotateY(Math.PI);
+    fpGunGeos[id] = g;
+  }
+  return fpGunGeos[id];
+}
+const fpGunMat = weaponMaterial.clone();
+fpGunMat.roughness = 0.42; fpGunMat.metalness = 0.58;
+const fpGun = new THREE.Group();
+const fpGunMesh = new THREE.Mesh(getFpGunGeo(WEAPONS[player.weapon].id), fpGunMat);
+fpGunMesh.frustumCulled = false;
+fpGun.add(fpGunMesh);
+fpGun.visible = false;
+camera.add(fpGun);
+const fpGunState = { id: WEAPONS[player.weapon].id, kick: 0 };
+// Petite lumière solidaire de la caméra : l'arme reste lisible même à l'ombre.
+const fpGunLight = new THREE.PointLight(0xfff1dc, 2.2, 1.8, 2);
+fpGunLight.position.set(0.12, 0.22, -0.08);
+fpGunLight.visible = false;
+camera.add(fpGunLight);
+function syncFpGun() {
+  const id = WEAPONS[player.weapon].id;
+  if (fpGunState.id !== id) { fpGunState.id = id; fpGunMesh.geometry = getFpGunGeo(id); }
+}
+function updateFpGun(dt) {
+  const w = WEAPONS[player.weapon];
+  syncFpGun();
+  const scoped = document.body.classList.contains('scoped');
+  const show = mode === 'playing' && !currentCar && footCamMode === 1 && !phoneOpen && !scoped && player.health > 0;
+  fpGun.visible = show;
+  fpGunLight.visible = show;
+  if (!show) return;
+  const p = FP_GUN_POSES[w.id] || FP_GUN_POSES.pistol;
+  const spd = clamp(player.speed / 5.2, 0, 1.4);
+  const bobX = Math.sin(footBob) * 0.012 * spd;
+  const bobY = Math.abs(Math.cos(footBob)) * 0.013 * spd;
+  const aim = zoomCur;
+  fpGunState.kick = Math.max(0, fpGunState.kick - dt * 8);
+  const kick = Math.sin(fpGunState.kick * Math.PI * 0.5);
+  const dipK = reload ? Math.sin(clamp(1 - reload.t / reload.total, 0, 1) * Math.PI) : 0;
+  const slide = clamp(switchCooldown / 0.25, 0, 1);
+  fpGun.position.set(
+    p.x * (1 - aim * 0.78) + bobX,
+    p.y + aim * 0.085 - bobY - dipK * 0.15 - slide * 0.22 + kick * 0.012,
+    p.z + kick * (0.025 + w.kick * 0.5)
+  );
+  fpGun.rotation.set(
+    kick * (0.08 + w.kick * 4.0) - dipK * 0.5,
+    (1 - aim * 0.6) * 0.055,
+    -dipK * 0.5
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Quality, labels, helpers                                            */
 /* ------------------------------------------------------------------ */
@@ -403,6 +471,7 @@ function updateOnFootCamera(dt) {
   smoothFov += (fovTarget - smoothFov) * (1 - Math.exp(-dt * 9));
   if (Math.abs(camera.fov - smoothFov) > 0.02) { camera.fov = smoothFov; camera.updateProjectionMatrix(); }
   applyShakeToCamera(dt, look, lookYaw);
+  updateFpGun(dt);
 }
 function cockpitEye(car, out) {
   const T = car.type;
@@ -464,6 +533,7 @@ function syncPlayerVisibility() {
   const hidden = !!currentCar || footCamMode === 1;
   playerHuman.root.visible = !hidden;
   playerHuman.setGunVisible(!hidden);
+  if (fpGun) { fpGun.visible = !hidden && mode === 'playing' && !phoneOpen; fpGunLight.visible = fpGun.visible && footCamMode === 1; }
 }
 function cycleCamera() {
   if (currentCar) {
@@ -1305,6 +1375,8 @@ function switchWeapon(i) {
   player.weapon = i; reload = null; fireCooldown = Math.max(fireCooldown, 0.18); switchCooldown = 0.25; aimTimer = 0;
   recoilReturn.pitch = 0; recoilReturn.yaw = 0;
   playerHuman.setWeapon(WEAPONS[i].id);
+  fpGunState.kick = 0;
+  syncFpGun();
   audio.uiClick();
   updateWeaponHUD();
 }
@@ -1493,6 +1565,7 @@ function tryFire() {
   }
   fx.muzzle(from.x, from.y, from.z, hx, hz);
   playerHuman.recoil();
+  fpGunState.kick = 1;
   // Recul : monte le canon, décale un peu sur le côté, puis l'arme revient en ligne.
   const kickMul = aimingNow ? 0.72 : 1.15;
   lookPitch = clamp(lookPitch - w.kick * kickMul, -0.6, 0.95);

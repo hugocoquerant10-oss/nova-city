@@ -47,7 +47,7 @@ Chaque modèle a sa propre carrosserie 3D, ses phares, ses feux, ses jantes et s
 ## Les caméras
 
 - **Touche `C`** (ou bouton `CAM.` sur téléphone) : change de caméra. À pied : 3e personne ↔ 1re personne. En voiture : 3e personne rapprochée → 3e personne éloignée → 1re personne (cockpit, à la place du conducteur, avec le volant).
-- **À pied, 1re personne** : la caméra est aux yeux du personnage, qui devient invisible. La souris (ou le glissement) tourne la tête, et la visée (clic droit) zoome comme d'habitude.
+- **À pied, 1re personne** : la caméra est aux yeux du personnage, qui devient invisible. L'arme tenue est affichée devant la caméra (elle suit le déplacement, le recul, le rechargement et le changement d'arme ; elle disparaît quand on regarde dans la lunette du fusil de précision). La souris (ou le glissement) tourne la tête, et la visée (clic droit) zoome comme d'habitude.
 - **En voiture, cockpit** : la souris tourne la tête librement ; après 2 secondes sans mouvement, la vue revient droit devant.
 - Touches par défaut : `C` à pied et en voiture. En tactile : bouton `CAM.`.
 
