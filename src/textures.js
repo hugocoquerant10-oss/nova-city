@@ -903,30 +903,42 @@ export function createFacadeSet(styleName) {
 
 /* ------------------------------------------------------------------ */
 /* Bibliothèque de vitrines et d'enseignes de commerces                */
-/* Chaque façade de boutique est un dessin unique (nom, couleurs,      */
-/* matériau de mur, auvent, vitrine) pour éviter tout copier-coller.   */
+/* 24 boutiques différentes : 12 plans de devanture (vitrine + porte   */
+/* placées autrement, rideau métallique, portique à colonnes, verrière  */
+/* moderne…), largeurs variables, matériaux et couleurs propres.       */
 /* ------------------------------------------------------------------ */
 
+// layout : plan de devanture ; width : largeur réelle en mètres ; awn : type d'auvent 3D
 export const SHOP_BAYS = [
-  { name: 'LE PETIT BRIQUET', sub: 'BISTROT · CAFÉ', accent: '#ffcf7a', bg: '#2a1810', wall: 'brick', wallCol: '#8a4a3a', trim: '#d8c3a5', awning: 0xb33a2e, lit: ['#ffe0a8', '#ffb65e'] },
-  { name: 'BOULANGERIE DORÉE', sub: 'PAIN · VIENNOISERIE', accent: '#ffe2a0', bg: '#3a2410', wall: 'plaster', wallCol: '#d9c7a8', trim: '#8a6a44', awning: 0xc9932e, lit: ['#fff0c8', '#ffc978'] },
-  { name: 'FLEURS & COMPAGNIE', sub: 'FLEURISTE', accent: '#ff9dbb', bg: '#22131c', wall: 'stone', wallCol: '#b8b1a3', trim: '#6e6558', awning: 0x2f6b4f, lit: ['#ffe8d8', '#ffc0cf'] },
-  { name: 'LIBRAIRIE DU COIN', sub: 'LIVRES · PRESSE', accent: '#9ad0ff', bg: '#101c2a', wall: 'brick', wallCol: '#6b4a3a', trim: '#d0c0a4', awning: 0x2c4d78, lit: ['#ffe6bc', '#ffd08a'] },
-  { name: 'PHARMACIE VERTE', sub: 'PARAPHARMACIE', accent: '#8ef0b0', bg: '#0c2418', wall: 'plaster', wallCol: '#e8e4d8', trim: '#7a8a7c', awning: 0x2e7d54, lit: ['#f2fff4', '#c8f5d8'] },
-  { name: 'MODE URBANE', sub: 'PRÊT-À-PORTER', accent: '#f5f5f5', bg: '#141414', wall: 'metal', wallCol: '#3a3f46', trim: '#c8ccd2', awning: 0x1f1f22, lit: ['#fff2e0', '#ffd8b0'] },
-  { name: 'PIZZERIA VOLCANO', sub: 'PIZZA · PASTA', accent: '#ff9a68', bg: '#2b1208', wall: 'brick', wallCol: '#94452f', trim: '#e0ccb0', awning: 0xc0392b, lit: ['#ffd9a0', '#ff9a52'] },
-  { name: 'TABAC PRESSE', sub: 'JOURNAUX · JEUX', accent: '#ffd166', bg: '#241408', wall: 'wood', wallCol: '#7a4a2c', trim: '#d8b98a', awning: 0xb33a2e, lit: ['#ffe8b8', '#ffc872'] },
-  { name: 'OPTIQUE LUMIÈRE', sub: 'LUNETTES · SOLAIRES', accent: '#a8f0ff', bg: '#0e1e26', wall: 'plaster', wallCol: '#cfd6d8', trim: '#5a6a70', awning: 0x2c6b78, lit: ['#f0fbff', '#bfeaf5'] },
-  { name: 'CHARCUTERIE MARCEL', sub: 'BOUCHERIE · TRAITEUR', accent: '#ffd9a0', bg: '#2a160c', wall: 'tile', wallCol: '#d8d2c2', trim: '#8a2f2a', awning: 0x8a2f2a, lit: ['#fff0d4', '#ffcf90'] },
-  { name: 'STUDIO TATOUAGE', sub: 'ENCRE · PIERCING', accent: '#ff7bdc', bg: '#160a1c', wall: 'brick', wallCol: '#4a3540', trim: '#a898b0', awning: 0x5a2a6a, lit: ['#ffd8f4', '#ff9ae0'] },
-  { name: 'ÉPICERIE SOLAIRE', sub: 'PRIMEUR · BIO', accent: '#ffb347', bg: '#1c2410', wall: 'plaster', wallCol: '#c9c39a', trim: '#6a6b3a', awning: 0x3b6b3a, lit: ['#fff2cc', '#ffe08a'] },
-  { name: 'BAR LE TORNADE', sub: 'COCKTAILS · LIVE', accent: '#ff6b6b', bg: '#1c0a0e', wall: 'brick', wallCol: '#5a2c30', trim: '#c8a890', awning: 0x7a1f28, lit: ['#ffd0b0', '#ff7a5c'] },
-  { name: 'TRAITEUR ASIATIQUE', sub: 'WOK · SUSHI', accent: '#7be8d8', bg: '#08201e', wall: 'tile', wallCol: '#c4c9c2', trim: '#2c5a56', awning: 0x1f6b6b, lit: ['#e8fff8', '#9af0e0'] },
-  { name: 'GALERIE 9', sub: 'ART · DÉCORATION', accent: '#e8e2d2', bg: '#161616', wall: 'stone', wallCol: '#d4cfc2', trim: '#3a3a3a', awning: 0x3b3f46, lit: ['#fff8e8', '#ffe6b8'] },
-  { name: 'TÉLÉPHONIE EXPRESS', sub: 'MOBILES · RÉPARATION', accent: '#8ab8ff', bg: '#0c1424', wall: 'metal', wallCol: '#2f4054', trim: '#a8b8cc', awning: 0x2c4d78, lit: ['#eaf4ff', '#b0d0ff'] },
+  { name: 'LE PETIT BRIQUET', sub: 'BISTROT · CAFÉ', layout: 0, width: 6.4, awn: 'slope', accent: '#ffcf7a', bg: '#2a1810', wall: 'brick', wallCol: '#8a4a3a', trim: '#d8c3a5', awning: 0xb33a2e, lit: ['#ffe0a8', '#ffb65e'] },
+  { name: 'BOULANGERIE DORÉE', sub: 'PAIN · VIENNOISERIE', layout: 2, width: 7.6, awn: 'slope', accent: '#ffe2a0', bg: '#3a2410', wall: 'plaster', wallCol: '#d9c7a8', trim: '#8a6a44', awning: 0xc9932e, lit: ['#fff0c8', '#ffc978'] },
+  { name: 'FLEURS & COMPAGNIE', sub: 'FLEURISTE', layout: 4, width: 5.6, awn: 'box', accent: '#ff9dbb', bg: '#22131c', wall: 'stone', wallCol: '#b8b1a3', trim: '#6e6558', awning: 0x2f6b4f, lit: ['#ffe8d8', '#ffc0cf'] },
+  { name: 'LIBRAIRIE DU COIN', sub: 'LIVRES · PRESSE', layout: 1, width: 6.8, awn: 'blade', accent: '#9ad0ff', bg: '#101c2a', wall: 'brick', wallCol: '#6b4a3a', trim: '#d0c0a4', awning: 0x2c4d78, lit: ['#ffe6bc', '#ffd08a'] },
+  { name: 'PHARMACIE VERTE', sub: 'PARAPHARMACIE', layout: 3, width: 6.6, awn: 'box', accent: '#8ef0b0', bg: '#0c2418', wall: 'plaster', wallCol: '#e8e4d8', trim: '#7a8a7c', awning: 0x2e7d54, lit: ['#f2fff4', '#c8f5d8'] },
+  { name: 'MODE URBANE', sub: 'PRÊT-À-PORTER', layout: 10, width: 7.0, awn: 'none', accent: '#f5f5f5', bg: '#141414', wall: 'metal', wallCol: '#3a3f46', trim: '#c8ccd2', awning: 0x1f1f22, lit: ['#fff2e0', '#ffd8b0'] },
+  { name: 'PIZZERIA VOLCANO', sub: 'PIZZA · PASTA', layout: 8, width: 7.2, awn: 'slope', accent: '#ff9a68', bg: '#2b1208', wall: 'brick', wallCol: '#94452f', trim: '#e0ccb0', awning: 0xc0392b, lit: ['#ffd9a0', '#ff9a52'] },
+  { name: 'TABAC PRESSE', sub: 'JOURNAUX · JEUX', layout: 0, width: 6.0, awn: 'slope', accent: '#ffd166', bg: '#241408', wall: 'wood', wallCol: '#7a4a2c', trim: '#d8b98a', awning: 0xb33a2e, lit: ['#ffe8b8', '#ffc872'] },
+  { name: 'OPTIQUE LUMIÈRE', sub: 'LUNETTES · SOLAIRES', layout: 3, width: 6.2, awn: 'box', accent: '#a8f0ff', bg: '#0e1e26', wall: 'plaster', wallCol: '#cfd6d8', trim: '#5a6a70', awning: 0x2c6b78, lit: ['#f0fbff', '#bfeaf5'] },
+  { name: 'CHARCUTERIE MARCEL', sub: 'BOUCHERIE · TRAITEUR', layout: 4, width: 6.0, awn: 'blade', accent: '#ffd9a0', bg: '#2a160c', wall: 'tile', wallCol: '#d8d2c2', trim: '#8a2f2a', awning: 0x8a2f2a, lit: ['#fff0d4', '#ffcf90'] },
+  { name: 'STUDIO TATOUAGE', sub: 'ENCRE · PIERCING', layout: 8, width: 7.0, awn: 'blade', accent: '#ff7bdc', bg: '#160a1c', wall: 'brick', wallCol: '#4a3540', trim: '#a898b0', awning: 0x5a2a6a, lit: ['#ffd8f4', '#ff9ae0'] },
+  { name: 'ÉPICERIE SOLAIRE', sub: 'PRIMEUR · BIO', layout: 5, width: 8.2, awn: 'slope', crates: true, accent: '#ffb347', bg: '#1c2410', wall: 'plaster', wallCol: '#c9c39a', trim: '#6a6b3a', awning: 0x3b6b3a, lit: ['#fff2cc', '#ffe08a'] },
+  { name: 'BAR LE TORNADE', sub: 'COCKTAILS · LIVE', layout: 8, width: 8.0, awn: 'slope', accent: '#ff6b6b', bg: '#1c0a0e', wall: 'brick', wallCol: '#5a2c30', trim: '#c8a890', awning: 0x7a1f28, lit: ['#ffd0b0', '#ff7a5c'] },
+  { name: 'TRAITEUR ASIATIQUE', sub: 'WOK · SUSHI', layout: 1, width: 7.0, awn: 'box', accent: '#7be8d8', bg: '#08201e', wall: 'tile', wallCol: '#c4c9c2', trim: '#2c5a56', awning: 0x1f6b6b, lit: ['#e8fff8', '#9af0e0'] },
+  { name: 'GALERIE 9', sub: 'ART · DÉCORATION', layout: 7, width: 8.4, awn: 'none', accent: '#e8e2d2', bg: '#161616', wall: 'stone', wallCol: '#d4cfc2', trim: '#3a3a3a', awning: 0x3b3f46, lit: ['#fff8e8', '#ffe6b8'] },
+  { name: 'TÉLÉPHONIE EXPRESS', sub: 'MOBILES · RÉPARATION', layout: 10, width: 6.8, awn: 'box', accent: '#8ab8ff', bg: '#0c1424', wall: 'metal', wallCol: '#2f4054', trim: '#a8b8cc', awning: 0x2c4d78, lit: ['#eaf4ff', '#b0d0ff'] },
+  { name: 'COMPTOIR DES HALLES', sub: 'PRODUITS FINS', layout: 5, width: 8.6, awn: 'slope', crates: true, accent: '#ffd08a', bg: '#241a10', wall: 'stone', wallCol: '#b0a48e', trim: '#5a4a38', awning: 0x6b3a2e, lit: ['#fff0d0', '#ffd088'] },
+  { name: 'ATELIER VÉLO', sub: 'RÉPARATION · VENTE', layout: 6, width: 6.6, awn: 'slope', accent: '#ffd166', bg: '#14181c', wall: 'brick', wallCol: '#5a5f66', trim: '#c8ccd2', awning: 0x2c4d78, lit: ['#ffe6b8', '#ffc878'] },
+  { name: 'GALERIE BLANCHE', sub: 'PHOTO · CADRES', layout: 7, width: 8.6, awn: 'blade', accent: '#ffffff', bg: '#1c1c1c', wall: 'plaster', wallCol: '#ece8e0', trim: '#3a3a3a', awning: 0x3b3f46, lit: ['#fffaf0', '#ffe8c0'] },
+  { name: 'CAFÉ DES ARTS', sub: 'TERRASSE · BRUNCH', layout: 9, width: 8.8, awn: 'slope', accent: '#ffcf7a', bg: '#1e140c', wall: 'wood', wallCol: '#8a5a3a', trim: '#d8c3a5', awning: 0x2f6b4f, lit: ['#ffe4b0', '#ffbe70'] },
+  { name: 'MAISON LUXE', sub: 'HAUTE COUTURE', layout: 9, width: 9.0, awn: 'none', accent: '#ffe6a8', bg: '#101012', wall: 'stone', wallCol: '#8e8a82', trim: '#2e2e30', awning: 0x1f1f22, lit: ['#fff6e0', '#ffe0a8'] },
+  { name: 'AGENCE CENTRALE', sub: 'IMMOBILIER · CONSEIL', layout: 10, width: 7.4, awn: 'none', accent: '#8ad0ff', bg: '#0c1624', wall: 'metal', wallCol: '#4a5868', trim: '#c8d0d8', awning: 0x2c4d78, lit: ['#f0f8ff', '#c8e4ff'] },
+  { name: 'ATELIER BOIS', sub: 'MENUISERIE · SUR MESURE', layout: 11, width: 6.8, awn: 'slope', accent: '#ffc888', bg: '#1e1408', wall: 'brick', wallCol: '#7a5a44', trim: '#d8c3a5', awning: 0x7a4a2c, lit: ['#ffe8c0', '#ffcc88'] },
+  { name: 'BOUTIQUE PRESSE', sub: 'PRESSE · SOUVENIRS', layout: 4, width: 5.4, awn: 'box', accent: '#ffb347', bg: '#101822', wall: 'plaster', wallCol: '#c8ccd0', trim: '#3a4a5a', awning: 0x2c4d78, lit: ['#fff2d8', '#ffd498'] },
 ];
 export const SHOP_BAY_COUNT = SHOP_BAYS.length;
 export const SHOP_AWNING = SHOP_BAYS.map((s) => s.awning);
+export const SHOP_WIDTH = SHOP_BAYS.map((s) => s.width);
+export const SHOP_AWN_TYPE = SHOP_BAYS.map((s) => s.awn);
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
@@ -936,17 +948,80 @@ function shade(hex, f) {
   return `rgb(${r},${g},${b})`;
 }
 
-// Une façade de boutique : 6 m de large sur 5,2 m de haut (un seul commerce par panneau).
+// Une façade de boutique : un seul commerce par panneau, largeur réelle = B.width.
 export function createStorefrontSet(variant = 0) {
   const vi = ((variant % SHOP_BAYS.length) + SHOP_BAYS.length) % SHOP_BAYS.length;
   const B = SHOP_BAYS[vi];
-  const W = 576, H = 500;
-  const mx = (m) => (m / 6) * W;
+  const Wm = B.width;
+  const W = Math.round(576 * Wm / 6), H = 500;
+  const mx = (m) => (m / Wm) * W;
   const my = (m) => (m / 5.2) * H;
+
+  // plan de la devanture : fenêtres [x,y,w,h,montants,cintre], portes, rideau, colonnes
+  const wins = [], doors = [], columns = [];
+  let shutter = null, crates = false;
+  switch (B.layout) {
+    case 0: // classique : grande vitrine à gauche, porte à droite
+      wins.push([0.5, 1.45, Wm - 2.95, 2.55, 2, false]);
+      doors.push([Wm - 2.3, 2.5, 1.2, 2.36, false]);
+      break;
+    case 1: { // porte au centre, vitrines de chaque côté
+      const ww = Wm / 2 - 1.45;
+      wins.push([0.45, 1.5, ww, 2.5, 2, false], [Wm / 2 + 0.8, 1.5, ww, 2.5, 2, false]);
+      doors.push([Wm / 2 - 0.6, 2.5, 1.2, 2.36, false]);
+      break;
+    }
+    case 2: { // deux vitrines cintrées + porte étroite
+      wins.push([0.45, 1.45, 2.6, 2.55, 2, true], [3.3, 1.45, Wm - 5.55, 2.55, 2, true]);
+      doors.push([Wm - 1.95, 2.5, 1.2, 2.36, false]);
+      break;
+    }
+    case 3: // verrière moderne toute hauteur + porte coulissante vitrée
+      wins.push([0.35, 1.3, Wm - 2.6, 3.1, 4, false]);
+      doors.push([Wm - 2.15, 1.3, 1.8, 3.1, true]);
+      break;
+    case 4: // boutique : porte en retrait à gauche, vitrine décalée
+      wins.push([1.9, 1.6, Wm - 2.45, 2.3, 2, false]);
+      doors.push([0.55, 2.5, 1.15, 2.36, false]);
+      break;
+    case 5: // épicerie : large vitrine et cageots de produits dehors
+      wins.push([0.5, 1.5, Wm - 3.25, 2.4, 3, false]);
+      doors.push([Wm - 2.45, 2.5, 1.2, 2.36, false]);
+      crates = !!B.crates;
+      break;
+    case 6: // atelier : rideau métallique + porte latérale
+      shutter = [0.5, 1.4, Wm - 3.55, 3.0];
+      doors.push([Wm - 2.55, 2.5, 1.2, 2.36, false]);
+      break;
+    case 7: // galerie : trois fenêtres hautes cintrées + portique à colonnes + double porte
+      wins.push([0.85, 1.4, 1.5, 3.0, 1, true], [2.55, 1.4, 1.5, 3.0, 1, true], [4.25, 1.4, 1.5, 3.0, 1, true]);
+      doors.push([Wm - 2.4, 2.3, 1.7, 2.56, true]);
+      columns.push([0.3, 0.34], [Wm - 0.64, 0.34]);
+      break;
+    case 8: // café : grandes baies pliantes + porte vitrée
+      wins.push([0.45, 1.5, Wm - 2.95, 2.9, 5, false]);
+      doors.push([Wm - 2.3, 2.45, 1.2, 2.41, true]);
+      break;
+    case 9: // façade prestige : colonnes, deux grandes fenêtres cintrées, double porte
+      wins.push([1.0, 1.4, 2.35, 3.05, 1, true], [3.65, 1.4, 2.35, 3.05, 1, true]);
+      doors.push([Wm - 2.35, 2.2, 1.75, 2.66, true]);
+      columns.push([0.55, 0.34], [Wm - 0.9, 0.34]);
+      break;
+    case 10: // agence : mur de verre à grille + porte intégrée
+      wins.push([0.4, 1.35, Wm - 3.0, 3.0, 4, false]);
+      doors.push([Wm - 2.4, 1.35, 1.95, 3.0, true]);
+      break;
+    default: // atelier : verrière industrielle à petits carreaux + porte
+      wins.push([0.45, 1.5, Wm - 3.1, 2.7, 5, false]);
+      doors.push([Wm - 2.5, 2.5, 1.2, 2.36, false]);
+      break;
+  }
+
   const drawBase = (g, emissive) => {
     const r = makeRng(vi * 977 + (emissive ? 919 : 424));
     g.fillStyle = emissive ? '#000000' : B.wallCol;
     g.fillRect(0, 0, W, H);
+
     if (!emissive) {
       // --- matériau du mur ---
       if (B.wall === 'brick') {
@@ -998,7 +1073,6 @@ export function createStorefrontSet(variant = 0) {
           g.fillRect(c * mx(0.3), 0, 2, H);
         }
       } else {
-        // enduit : légers nuages + traces
         for (let i = 0; i < 60; i++) {
           const gx = r() * W, gy = r() * H, gr = 30 + r() * 90;
           const rg = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
@@ -1026,194 +1100,289 @@ export function createStorefrontSet(variant = 0) {
     }
 
     // --- bandeau d'enseigne (fascia) : l'enseigne 3D est posée devant en ville ---
+    const fasciaH = B.layout === 3 || B.layout === 10 ? 0.98 : 1.06;
     g.fillStyle = emissive ? 'rgba(0,0,0,0)' : B.bg;
-    g.fillRect(0, 0, W, my(1.06));
+    g.fillRect(0, 0, W, my(fasciaH));
     g.fillStyle = B.accent;
     g.fillRect(0, 0, W, my(0.09));
-    g.fillRect(0, my(1.0), W, my(0.06));
+    g.fillRect(0, my(fasciaH - 0.06), W, my(0.06));
     if (emissive) {
       g.globalAlpha = 0.3;
       g.fillStyle = B.accent;
-      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(fasciaH - 0.3));
       g.globalAlpha = 1;
       g.fillStyle = '#ffe9c4';
-      g.font = `900 ${Math.round(my(0.46))}px "Arial Black", Impact, sans-serif`;
+      g.font = `900 ${Math.round(my(0.44))}px "Arial Black", Impact, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(B.name, W / 2, my(0.56), W - mx(0.7));
+      g.fillText(B.name, W / 2, my(fasciaH * 0.52), W - mx(0.7));
     } else {
       g.fillStyle = B.bg;
-      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.fillRect(mx(0.3), my(0.16), W - mx(0.6), my(fasciaH - 0.3));
       g.strokeStyle = B.accent;
       g.lineWidth = 4;
-      g.strokeRect(mx(0.3), my(0.16), W - mx(0.6), my(0.76));
+      g.strokeRect(mx(0.3), my(0.16), W - mx(0.6), my(fasciaH - 0.3));
       g.fillStyle = B.accent;
-      g.font = `900 ${Math.round(my(0.42))}px "Arial Black", Impact, sans-serif`;
+      g.font = `900 ${Math.round(my(0.4))}px "Arial Black", Impact, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(B.name, W / 2, my(0.5), W - mx(0.75));
-      g.font = `700 ${Math.round(my(0.17))}px Arial, sans-serif`;
-      g.fillText(B.sub, W / 2, my(0.82), W - mx(0.8));
+      g.fillText(B.name, W / 2, my(fasciaH * 0.46), W - mx(0.75));
+      g.font = `700 ${Math.round(my(0.16))}px Arial, sans-serif`;
+      g.fillText(B.sub, W / 2, my(fasciaH * 0.76), W - mx(0.8));
     }
 
-    // --- soubassement en pierre ---
+    // --- soubassement et piliers latéraux ---
     if (!emissive) {
       g.fillStyle = '#4e4a44';
       g.fillRect(0, my(4.86), W, my(0.34));
       g.fillStyle = '#6a655d';
       g.fillRect(0, my(4.86), W, my(0.05));
-      // piliers latéraux
       g.fillStyle = shade(B.wall === 'metal' ? B.wallCol : B.trim, 0.72);
-      g.fillRect(0, my(1.06), mx(0.34), my(3.8));
-      g.fillRect(W - mx(0.3), my(1.06), mx(0.3), my(3.8));
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(mx(0.34), my(1.06), 3, my(3.8));
+      g.fillRect(0, my(fasciaH), mx(0.32), my(4.86 - fasciaH));
+      g.fillRect(W - mx(0.28), my(fasciaH), mx(0.28), my(4.86 - fasciaH));
     }
 
-    // --- vitrine : cadre sombre + intérieur éclairé ---
-    const wx = mx(0.5), wy = my(1.42), ww = mx(3.55), wh = my(2.62);
-    if (emissive) {
-      const grd = g.createLinearGradient(wx, wy, wx, wy + wh);
-      grd.addColorStop(0, B.lit[0]);
-      grd.addColorStop(0.6, B.lit[1]);
-      grd.addColorStop(1, '#7a4a22');
-      g.fillStyle = grd;
-      g.globalAlpha = 0.95;
-      g.fillRect(wx, wy, ww, wh);
-      g.globalAlpha = 1;
-      // étagères et silhouettes de produits
-      g.fillStyle = 'rgba(24,14,6,0.78)';
-      const shelves = 3;
-      for (let s = 0; s < shelves; s++) {
-        const sy = wy + wh * (0.26 + s * 0.24);
-        g.fillRect(wx, sy, ww, my(0.06));
-        for (let c = 0; c < 8; c++) {
-          const pw = ww / 10 * (0.7 + r() * 0.7);
-          g.fillRect(wx + (c + 0.3) * (ww / 8), sy - wh * (0.08 + r() * 0.09), pw, wh * (0.08 + r() * 0.09));
+    // --- vitrines ---
+    const drawPane = (x, y, w, h, mullions, arch) => {
+      const px = mx(x), py = my(y), pw = mx(w), ph = my(h);
+      if (emissive) {
+        g.save();
+        if (arch) {
+          g.beginPath();
+          g.moveTo(px, py + ph); g.lineTo(px, py + pw * 0.42);
+          g.quadraticCurveTo(px, py, px + pw / 2, py);
+          g.quadraticCurveTo(px + pw, py, px + pw, py + pw * 0.42);
+          g.lineTo(px + pw, py + ph); g.closePath(); g.clip();
+        }
+        const grd = g.createLinearGradient(0, py, 0, py + ph);
+        grd.addColorStop(0, B.lit[0]);
+        grd.addColorStop(0.6, B.lit[1]);
+        grd.addColorStop(1, '#7a4a22');
+        g.fillStyle = grd;
+        g.globalAlpha = 0.95;
+        g.fillRect(px, py, pw, ph);
+        g.globalAlpha = 1;
+        // étagères et silhouettes de produits
+        g.fillStyle = 'rgba(24,14,6,0.78)';
+        for (let s = 0; s < 3; s++) {
+          const sy = py + ph * (0.26 + s * 0.24);
+          g.fillRect(px, sy, pw, my(0.06));
+          for (let c = 0; c < 8; c++) {
+            const bw2 = pw / 10 * (0.7 + r() * 0.7);
+            g.fillRect(px + (c + 0.3) * (pw / 8), sy - ph * (0.08 + r() * 0.09), bw2, ph * (0.08 + r() * 0.09));
+          }
+        }
+        // montants
+        g.fillStyle = 'rgba(0,0,0,0.9)';
+        for (let m = 1; m < mullions; m++) g.fillRect(px + (m / mullions) * pw - 4, py, 8, ph);
+        g.fillRect(px, py + ph * 0.42 - 3, pw, 6);
+        g.restore();
+      } else {
+        // cadre
+        g.fillStyle = '#14161a';
+        g.fillRect(px - mx(0.12), py - my(0.12), pw + mx(0.24), ph + my(0.24));
+        g.fillStyle = shade(B.trim, 0.9);
+        g.fillRect(px - mx(0.06), py - my(0.06), pw + mx(0.12), my(0.05));
+        g.save();
+        if (arch) {
+          g.beginPath();
+          g.moveTo(px, py + ph); g.lineTo(px, py + pw * 0.42);
+          g.quadraticCurveTo(px, py, px + pw / 2, py);
+          g.quadraticCurveTo(px + pw, py, px + pw, py + pw * 0.42);
+          g.lineTo(px + pw, py + ph); g.closePath(); g.clip();
+        } else {
+          g.beginPath(); g.rect(px, py, pw, ph); g.clip();
+        }
+        const grd = g.createLinearGradient(px, py, px + pw * 0.4, py + ph);
+        grd.addColorStop(0, '#3a5568');
+        grd.addColorStop(0.45, '#15222c');
+        grd.addColorStop(1, B.wall === 'metal' ? '#2b3a46' : '#2e4a5c');
+        g.fillStyle = grd;
+        g.fillRect(px, py, pw, ph);
+        // reflets
+        g.fillStyle = 'rgba(190,225,255,0.15)';
+        g.beginPath();
+        g.moveTo(px + pw * 0.12, py); g.lineTo(px + pw * 0.3, py);
+        g.lineTo(px + pw * 0.05, py + ph); g.lineTo(px - pw * 0.1, py + ph);
+        g.closePath(); g.fill();
+        g.fillStyle = 'rgba(190,225,255,0.08)';
+        g.beginPath();
+        g.moveTo(px + pw * 0.45, py); g.lineTo(px + pw * 0.52, py);
+        g.lineTo(px + pw * 0.3, py + ph); g.lineTo(px + pw * 0.2, py + ph);
+        g.closePath(); g.fill();
+        // affiches collées côté vitrine
+        for (let p = 0; p < 3; p++) {
+          if (r() > 0.55) {
+            const ax2 = px + pw * (0.12 + p * 0.3), ay2 = py + ph * (0.58 + r() * 0.14);
+            g.fillStyle = ['#e8d8a8', B.accent, '#d8d8d8'][p % 3];
+            g.globalAlpha = 0.75;
+            g.fillRect(ax2, ay2, pw * 0.15, ph * 0.22);
+            g.globalAlpha = 1;
+          }
+        }
+        // montants et traverse
+        g.fillStyle = '#14161a';
+        for (let m = 1; m < mullions; m++) g.fillRect(px + (m / mullions) * pw - 5, py, 10, ph);
+        g.fillRect(px, py + ph * 0.42 - 3, pw, 6);
+        // rebord et plantes
+        g.fillStyle = '#2a2c30';
+        g.fillRect(px - mx(0.16), py + ph + my(0.08), pw + mx(0.32), my(0.1));
+        for (let p = 0; p < 2; p++) {
+          const lx = px + pw * (0.16 + p * 0.16), ly = py + ph - my(0.18);
+          g.fillStyle = '#2f5a30';
+          g.beginPath(); g.ellipse(lx, ly - my(0.16), mx(0.13), my(0.2), 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#8a5a3a';
+          g.fillRect(lx - mx(0.07), ly - my(0.05), mx(0.14), my(0.12));
+        }
+        g.restore();
+        // encadrement cintré en pierre
+        if (arch) {
+          g.strokeStyle = shade(B.trim, 0.95);
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(px - 6, py + ph); g.lineTo(px - 6, py + pw * 0.42);
+          g.quadraticCurveTo(px - 6, py - 6, px + pw / 2, py - 6);
+          g.quadraticCurveTo(px + pw + 6, py - 6, px + pw + 6, py + pw * 0.42);
+          g.lineTo(px + pw + 6, py + ph); g.stroke();
         }
       }
-      // montants de vitrine
-      g.fillStyle = 'rgba(0,0,0,0.9)';
-      g.fillRect(wx + ww * 0.5 - 5, wy, 10, wh);
-      g.fillRect(wx, wy + wh * 0.42 - 3, ww, 6);
-      if (r() > 0.4) {
-        g.fillRect(wx + ww * 0.2 - 4, wy, 8, wh);
-        g.fillRect(wx + ww * 0.8 - 4, wy, 8, wh);
-      }
-    } else {
-      // cadre en bois / métal
-      g.fillStyle = '#14161a';
-      g.fillRect(wx - mx(0.12), wy - my(0.12), ww + mx(0.24), wh + my(0.24));
-      g.fillStyle = shade(B.trim, 0.9);
-      g.fillRect(wx - mx(0.06), wy - my(0.06), ww + mx(0.12), my(0.05));
-      const grd = g.createLinearGradient(wx, wy, wx + ww * 0.4, wy + wh);
-      grd.addColorStop(0, '#3a5568');
-      grd.addColorStop(0.45, '#15222c');
-      grd.addColorStop(1, B.wall === 'metal' ? '#2b3a46' : '#2e4a5c');
-      g.fillStyle = grd;
-      g.fillRect(wx, wy, ww, wh);
-      // reflet de la vitrine
-      g.save();
-      g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
-      g.fillStyle = 'rgba(190,225,255,0.15)';
-      g.beginPath();
-      g.moveTo(wx + ww * 0.12, wy); g.lineTo(wx + ww * 0.3, wy);
-      g.lineTo(wx + ww * 0.05, wy + wh); g.lineTo(wx - ww * 0.1, wy + wh);
-      g.closePath(); g.fill();
-      g.fillStyle = 'rgba(190,225,255,0.08)';
-      g.beginPath();
-      g.moveTo(wx + ww * 0.45, wy); g.lineTo(wx + ww * 0.52, wy);
-      g.lineTo(wx + ww * 0.3, wy + wh); g.lineTo(wx + ww * 0.2, wy + wh);
-      g.closePath(); g.fill();
-      // affiches collées côté vitrine
-      for (let p = 0; p < 3; p++) {
-        if (r() > 0.55) {
-          const ax2 = wx + ww * (0.12 + p * 0.3), ay2 = wy + wh * (0.58 + r() * 0.14);
-          g.fillStyle = ['#e8d8a8', B.accent, '#d8d8d8'][p % 3];
-          g.globalAlpha = 0.75;
-          g.fillRect(ax2, ay2, ww * 0.15, wh * 0.22);
-          g.globalAlpha = 1;
+    };
+    for (const [x, y, w, h, mul, arch] of wins) drawPane(x, y, w, h, mul, arch);
+
+    // --- rideau métallique ---
+    if (shutter) {
+      const [sx, sy, sw, sh] = shutter;
+      const px = mx(sx), py = my(sy), pw = mx(sw), ph = my(sh);
+      if (emissive) {
+        g.fillStyle = 'rgba(180,200,220,0.12)';
+        g.fillRect(px, py, pw, ph);
+      } else {
+        g.fillStyle = '#16191d';
+        g.fillRect(px - mx(0.1), py - my(0.28), pw + mx(0.2), my(0.3));
+        g.fillStyle = '#59616a';
+        g.fillRect(px - mx(0.1), py, pw + mx(0.2), ph);
+        const slatH = my(0.14);
+        for (let yy = 0; yy < ph; yy += slatH) {
+          const grd = g.createLinearGradient(0, py + yy, 0, py + yy + slatH);
+          grd.addColorStop(0, '#7b848d');
+          grd.addColorStop(0.5, '#5a626b');
+          grd.addColorStop(1, '#3a4148');
+          g.fillStyle = grd;
+          g.fillRect(px, py + yy, pw, slatH - 1.5);
         }
+        // affiches et tag sur le rideau
+        g.fillStyle = B.accent;
+        g.globalAlpha = 0.85;
+        g.fillRect(px + pw * 0.12, py + ph * 0.3, pw * 0.28, ph * 0.32);
+        g.fillStyle = '#e8e2d2';
+        g.fillRect(px + pw * 0.56, py + ph * 0.42, pw * 0.22, ph * 0.26);
+        g.globalAlpha = 1;
       }
-      // montants et traverse
-      g.fillStyle = '#14161a';
-      g.fillRect(wx + ww * 0.5 - 5, wy, 10, wh);
-      g.fillRect(wx, wy + wh * 0.42 - 3, ww, 6);
-      g.fillRect(wx + ww * 0.2 - 4, wy, 8, wh);
-      g.fillRect(wx + ww * 0.8 - 4, wy, 8, wh);
-      // rebord de vitrine
-      g.fillStyle = '#2a2c30';
-      g.fillRect(wx - mx(0.16), wy + wh + my(0.08), ww + mx(0.32), my(0.1));
-      // décor intérieur visible (plantes)
-      for (let p = 0; p < 2; p++) {
-        const px = wx + ww * (0.16 + p * 0.16), py = wy + wh - my(0.18);
-        g.fillStyle = '#2f5a30';
-        g.beginPath(); g.ellipse(px, py - my(0.16), mx(0.13), my(0.2), 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#8a5a3a';
-        g.fillRect(px - mx(0.07), py - my(0.05), mx(0.14), my(0.12));
-      }
-      g.restore();
     }
 
-    // --- porte vitrée ---
-    const dx0 = mx(4.32), dw = mx(1.12), dy0 = my(2.42), dh = my(2.44);
-    if (emissive) {
-      g.fillStyle = 'rgba(255,214,150,0.85)';
-      g.fillRect(dx0, dy0, dw, dh);
-      g.fillStyle = 'rgba(0,0,0,0.85)';
-      g.fillRect(dx0 + dw * 0.47, dy0, 7, dh);
-      g.fillRect(dx0, dy0 + dh * 0.5, dw, 5);
-      g.fillRect(dx0 - 6, dy0 - 8, dw + 12, 10);
-    } else {
-      g.fillStyle = '#101418';
-      g.fillRect(dx0 - mx(0.1), dy0 - my(0.1), dw + mx(0.2), dh + my(0.1));
-      g.fillStyle = shade(B.trim, 0.95);
-      g.fillRect(dx0 - mx(0.08), dy0 - my(0.08), dw + mx(0.16), my(0.07));
-      const dgr = g.createLinearGradient(dx0, dy0, dx0 + dw, dy0 + dh);
-      dgr.addColorStop(0, '#3c5e72');
-      dgr.addColorStop(0.5, '#15242e');
-      dgr.addColorStop(1, '#27414f');
-      g.fillStyle = dgr;
-      g.fillRect(dx0, dy0, dw, dh);
-      g.fillStyle = '#12161a';
-      g.fillRect(dx0 + dw * 0.47, dy0, 7, dh);
-      g.fillRect(dx0, dy0 + dh * 0.52, dw, 5);
-      g.fillStyle = 'rgba(190,225,255,0.16)';
-      g.beginPath();
-      g.moveTo(dx0 + dw * 0.15, dy0); g.lineTo(dx0 + dw * 0.35, dy0);
-      g.lineTo(dx0 + dw * 0.08, dy0 + dh); g.lineTo(dx0 - dw * 0.08, dy0 + dh);
-      g.closePath(); g.fill();
-      // poignée en laiton
-      g.fillStyle = '#d8b25a';
-      g.fillRect(dx0 + dw * 0.4, dy0 + dh * 0.42, 6, my(0.36));
-      // petite affiche « OUVERT » sur la porte
-      g.fillStyle = B.accent;
-      g.fillRect(dx0 + dw * 0.12, dy0 + dh * 0.12, dw * 0.7, my(0.2));
-      g.fillStyle = B.bg;
-      g.font = `800 ${Math.round(my(0.14))}px Arial, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('OUVERT', dx0 + dw * 0.47, dy0 + dh * 0.12 + my(0.1));
+    // --- portes ---
+    for (const [x, y, w, h, isGlass] of doors) {
+      const px = mx(x), py = my(y), pw = mx(w), ph = my(h);
+      if (emissive) {
+        g.fillStyle = isGlass ? 'rgba(255,214,150,0.85)' : 'rgba(255,200,130,0.75)';
+        g.fillRect(px, py, pw, ph);
+        g.fillStyle = 'rgba(0,0,0,0.85)';
+        g.fillRect(px + pw / 2 - 3, py, 6, ph);
+        g.fillRect(px + pw * 0.5 - 3, py, 6, ph);
+        g.fillRect(px - 5, py - 7, pw + 10, 9);
+      } else {
+        g.fillStyle = '#101418';
+        g.fillRect(px - mx(0.1), py - my(0.1), pw + mx(0.2), ph + my(0.1));
+        g.fillStyle = shade(B.trim, 0.95);
+        g.fillRect(px - mx(0.08), py - my(0.08), pw + mx(0.16), my(0.07));
+        const dgr = g.createLinearGradient(px, py, px + pw, py + ph);
+        dgr.addColorStop(0, '#3c5e72');
+        dgr.addColorStop(0.5, '#15242e');
+        dgr.addColorStop(1, '#27414f');
+        g.fillStyle = dgr;
+        g.fillRect(px, py, pw, ph);
+        g.fillStyle = isGlass ? '#1c2a33' : '#222018';
+        if (!isGlass) { g.globalAlpha = 0.35; g.fillRect(px, py, pw, ph); g.globalAlpha = 1; }
+        g.fillStyle = '#12161a';
+        g.fillRect(px + pw / 2 - 3, py, 6, ph);
+        if (w > 1.4) { g.fillRect(px + pw / 2 - 5, py, 10, ph); }
+        g.fillRect(px, py + ph * 0.52, pw, 5);
+        g.fillStyle = 'rgba(190,225,255,0.16)';
+        g.beginPath();
+        g.moveTo(px + pw * 0.15, py); g.lineTo(px + pw * 0.35, py);
+        g.lineTo(px + pw * 0.08, py + ph); g.lineTo(px - pw * 0.08, py + ph);
+        g.closePath(); g.fill();
+        // poignée en laiton
+        g.fillStyle = '#d8b25a';
+        g.fillRect(px + pw * 0.5 - (w > 1.4 ? 12 : 7), py + ph * 0.42, 6, my(0.36));
+        if (w > 1.4) g.fillRect(px + pw * 0.5 + 6, py + ph * 0.42, 6, my(0.36));
+        // affiche « OUVERT »
+        g.fillStyle = B.accent;
+        g.fillRect(px + pw * 0.14, py + ph * 0.14, pw * 0.72, my(0.2));
+        g.fillStyle = B.bg;
+        g.font = `800 ${Math.round(my(0.14))}px Arial, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('OUVERT', px + pw * 0.5, py + ph * 0.14 + my(0.1));
+      }
+    }
+
+    // --- colonnes du portique ---
+    for (const [cx0, cw] of columns) {
+      const px = mx(cx0), pw = mx(cw);
+      if (emissive) continue;
+      const grd = g.createLinearGradient(px, 0, px + pw, 0);
+      grd.addColorStop(0, shade(B.trim, 0.7));
+      grd.addColorStop(0.45, shade(B.trim, 1.08));
+      grd.addColorStop(1, shade(B.trim, 0.6));
+      g.fillStyle = grd;
+      g.fillRect(px, my(1.06), pw, my(3.8));
+      g.fillStyle = shade(B.trim, 1.1);
+      g.fillRect(px - mx(0.05), my(1.06), pw + mx(0.1), my(0.16));
+      g.fillRect(px - mx(0.05), my(4.7), pw + mx(0.1), my(0.16));
+    }
+
+    // --- cageots de produits devant l'épicerie ---
+    if (crates) {
+      const cx0 = 0.55, cw = Wm - 3.6;
+      const px = mx(cx0), pw = mx(cw), py = my(4.2);
+      if (!emissive) {
+        const n = 3;
+        for (let k = 0; k < n; k++) {
+          const bx = px + (k / n) * pw + 4, bw2 = pw / n - 8;
+          g.fillStyle = '#6b4a2c';
+          g.fillRect(bx, py, bw2, my(0.62));
+          g.fillStyle = '#8a6238';
+          g.fillRect(bx, py, bw2, my(0.08));
+          const cols = ['#d84a2a', '#e8a62a', '#5a9a3a', '#7a3a8a', '#c84a5a', '#e8d24a'];
+          for (let c = 0; c < 14; c++) {
+            g.fillStyle = cols[(c + k) % cols.length];
+            g.beginPath();
+            g.arc(bx + 6 + (c % 7) * (bw2 - 12) / 6.4, py + my(0.12) + Math.floor(c / 7) * my(0.22), my(0.09), 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
     }
 
     // --- applique murale au-dessus de la vitrine ---
+    const lx = Wm * 0.5;
     if (emissive) {
-      const lx = mx(2.25), ly = my(1.24);
-      const lg = g.createRadialGradient(lx, ly, 0, lx, ly, mx(1.1));
-      lg.addColorStop(0, 'rgba(255,220,150,0.85)');
+      const lg = g.createRadialGradient(mx(lx), my(1.2), 0, mx(lx), my(1.2), mx(1.0));
+      lg.addColorStop(0, 'rgba(255,220,150,0.8)');
       lg.addColorStop(1, 'rgba(255,220,150,0)');
       g.fillStyle = lg;
-      g.fillRect(lx - mx(1.1), ly - mx(1.1), mx(2.2), mx(2.2));
+      g.fillRect(mx(lx - 1), my(1.2) - mx(1), mx(2), mx(2));
     } else {
       g.fillStyle = '#1c1f24';
-      g.fillRect(mx(1.95), my(1.18), mx(0.6), my(0.1));
+      g.fillRect(mx(lx - 0.3), my(1.14), mx(0.6), my(0.1));
       g.fillStyle = '#ffe2a8';
-      g.fillRect(mx(2.05), my(1.26), mx(0.4), my(0.08));
+      g.fillRect(mx(lx - 0.2), my(1.22), mx(0.4), my(0.08));
     }
   };
   const map = canvasTexture(W, H, (g) => drawBase(g, false), { repeat: true });
   const emissiveMap = canvasTexture(W, H, (g) => drawBase(g, true), { repeat: true });
-  return { map, emissiveMap, tileW: 6, tileH: 5.2, variant: vi };
+  return { map, emissiveMap, tileW: Wm, tileH: 5.2, variant: vi };
 }
 
 /* Atlas d'enseignes : 8 x 8 = 64 enseignes de commerces différentes,     */

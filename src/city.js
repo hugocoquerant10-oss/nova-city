@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   makeRng, createAsphaltTexture, createSidewalkTexture, createConcreteTexture, createGrassTexture,
   createGravelTexture, createFacadeSet, createStorefrontSet, createBillboardTexture,
-  createSignAtlas, SHOP_BAY_COUNT, SHOP_AWNING,
+  createSignAtlas, SHOP_BAY_COUNT, SHOP_AWNING, SHOP_WIDTH, SHOP_AWN_TYPE,
   createSignTexture, createGlowTexture, createWoodTexture, createStoneTexture, createBrickWallTexture,
   createRoofTexture, createMetalTexture, createLeafTexture,
 } from './textures.js';
@@ -1065,43 +1065,92 @@ export class City {
     cBox(this.detailBucket, nx !== 0 ? dep : t, h, nx !== 0 ? t : dep, bx + (nx !== 0 ? 0 : -(w / 2 + t / 2)), y, bz + (nx !== 0 ? -(w / 2 + t / 2) : 0), frameCol);
   }
 
-  /* Vitrines de commerces au rez-de-chaussée : chaque panneau prend une boutique différente. */
+  /* Vitrines de commerces au rez-de-chaussée : chaque panneau prend une boutique différente
+     (largeur, plan de devanture, enseigne et type d'auvent variables). */
   _addShopFronts(cx, cz, halfW, halfD, y0, pH, rng, sides) {
+    const D = this.detailBucket;
     for (const [dx, dz] of sides) {
       const faceLen = dx !== 0 ? halfD * 2 : halfW * 2;
-      const n = Math.max(1, Math.round(faceLen / 6.2));
-      const pw = faceLen / n;
-      let prev = -1, prev2 = -1;
-      for (let k = 0; k < n; k++) {
-        let v;
-        do { v = Math.floor(rng() * SHOP_BAY_COUNT); } while (v === prev || v === prev2);
+      let cursor = 0, prev = -1, prev2 = -1, guard = 0;
+      while (faceLen - cursor > 5.0 && guard++ < 24) {
+        const rem = faceLen - cursor;
+        let v = -1;
+        if (rem <= 9.1) {
+          // dernier commerce : boutique au moins aussi large que le reste, recadrée sur la vitrine
+          const cands = [];
+          for (let i = 0; i < SHOP_BAY_COUNT; i++) if (SHOP_WIDTH[i] >= rem - 0.02 && i !== prev && i !== prev2) cands.push(i);
+          if (cands.length) v = cands[Math.floor(rng() * cands.length)];
+        }
+        if (v < 0) {
+          for (let t = 0; t < 90; t++) {
+            const c = Math.floor(rng() * SHOP_BAY_COUNT);
+            if (c === prev || c === prev2) continue;
+            if (rem > 9.1 && SHOP_WIDTH[c] > rem - 3.4) continue;
+            v = c; break;
+          }
+          if (v < 0) v = Math.floor(rng() * SHOP_BAY_COUNT);
+        }
         prev2 = prev; prev = v;
-        const along = -faceLen / 2 + pw * (k + 0.5);
+        const natW = SHOP_WIDTH[v];
+        const w = rem <= 9.4 ? rem : natW;
+        const along = -faceLen / 2 + cursor + w / 2;
         const px = cx + dx * (halfW + 0.03) + (dx !== 0 ? 0 : along);
         const pz = cz + dz * (halfD + 0.03) + (dx !== 0 ? along : 0);
         const ry = Math.atan2(dx, dz);
-        const g = new THREE.PlaneGeometry(pw, pH);
+        const g = new THREE.PlaneGeometry(w, pH);
+        const cropped = w < natW - 0.01;
+        if (cropped) {
+          const uv = g.attributes.uv, fu = w / natW;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * fu);
+        }
         g.rotateY(ry);
         g.translate(px, y0 + pH / 2, pz);
         this._addBucket('shop' + v, g);
+        // si la boutique est recadrée, sa partie visible est décalée d'un côté
+        const shift = cropped ? (natW - w) / 2 : 0;
+        const sx0 = px - (dx !== 0 ? 0 : shift), sz0 = pz - (dx !== 0 ? shift : 0);
         // enseigne 3D au-dessus de la vitrine
-        const signW = Math.min(4.4, pw * 0.72), signH = signW * 0.42;
-        this._addAtlasSign(px + dx * 0.16, y0 + pH - 0.6, pz + dz * 0.16, signW, signH, ry, dx, dz, Math.floor(rng() * 64), 0x1a1e24);
-        // auvent en volume, incliné vers la rue
-        const awnCol = SHOP_AWNING[v] ?? AWNING_COLORS[k % AWNING_COLORS.length];
-        const aw = Math.min(pw * 0.86, 5.4);
-        const ax = px + dx * 0.55, az = pz + dz * 0.55;
-        if (dx !== 0) {
-          cBox(this.detailBucket, 1.15, 0.12, aw, ax, y0 + 3.05, az, awnCol, 0, 0, -dx * 0.34);
-          cBox(this.detailBucket, 0.06, 0.3, aw, ax + dx * 0.5, y0 + 2.7, az, awnCol);
-        } else {
-          cBox(this.detailBucket, aw, 0.12, 1.15, ax, y0 + 3.05, az, awnCol, 0, dz * 0.34, 0);
-          cBox(this.detailBucket, aw, 0.3, 0.06, ax, y0 + 2.7, az + dz * 0.5, awnCol);
+        const signW = Math.min(4.6, w * 0.68), signH = signW * 0.42;
+        this._addAtlasSign(sx0 + dx * 0.16, y0 + pH - 0.6, sz0 + dz * 0.16, signW, signH, ry, dx, dz, Math.floor(rng() * 64), 0x1a1e24);
+        // auvent ou enseigne drapeau selon la boutique
+        const type = SHOP_AWN_TYPE[v] || 'slope';
+        const awnCol = SHOP_AWNING[v] ?? AWNING_COLORS[v % AWNING_COLORS.length];
+        const aw = Math.min(w * 0.84, 5.6);
+        if (type === 'slope') {
+          const ax = sx0 + dx * 0.55, az = sz0 + dz * 0.55;
+          if (dx !== 0) {
+            cBox(D, 1.15, 0.12, aw, ax, y0 + 3.05, az, awnCol, 0, 0, -dx * 0.34);
+            cBox(D, 0.06, 0.3, aw, ax + dx * 0.5, y0 + 2.7, az, awnCol);
+          } else {
+            cBox(D, aw, 0.12, 1.15, ax, y0 + 3.05, az, awnCol, 0, dz * 0.34, 0);
+            cBox(D, aw, 0.3, 0.06, ax, y0 + 2.7, az + dz * 0.5, awnCol);
+          }
+        } else if (type === 'box') {
+          // auvent plat en volume avec joue avant
+          const ax = sx0 + dx * 0.62, az = sz0 + dz * 0.62;
+          if (dx !== 0) {
+            cBox(D, 1.3, 0.16, aw, ax, y0 + 3.16, az, awnCol);
+            cBox(D, 0.1, 0.34, aw, ax + dx * 0.62, y0 + 2.94, az, awnCol);
+            for (const s of [-1, 1]) cBox(D, 1.26, 0.08, 0.06, ax, y0 + 3.35, az + s * aw * 0.42, 0x2a2e33);
+          } else {
+            cBox(D, aw, 0.16, 1.3, ax, y0 + 3.16, az, awnCol);
+            cBox(D, aw, 0.34, 0.1, ax, y0 + 2.94, az + dz * 0.62, awnCol);
+            for (const s of [-1, 1]) cBox(D, 0.06, 0.08, 1.26, ax + s * aw * 0.42, y0 + 3.35, az, 0x2a2e33);
+          }
+        } else if (type === 'blade') {
+          // enseigne drapeau perpendiculaire au mur, lisible de loin
+          const tx = dx !== 0 ? 0 : 1, tz = dx !== 0 ? 1 : 0;
+          const bx = sx0 + dx * 0.74 + tx * (w / 2 - 0.85), bz = sz0 + dz * 0.74 + tz * (w / 2 - 0.85);
+          const idx = Math.floor(rng() * 64);
+          this._addAtlasSign(bx + tx * 0.07, y0 + 3.5, bz + tz * 0.07, 1.35, 0.58, Math.atan2(tx, tz), tx, tz, idx, 0x1a1e24);
+          this._addAtlasSign(bx - tx * 0.07, y0 + 3.5, bz - tz * 0.07, 1.35, 0.58, Math.atan2(-tx, -tz), -tx, -tz, idx, 0x1a1e24);
+          cBox(D, dx !== 0 ? 0.55 : 0.08, 0.08, dx !== 0 ? 0.08 : 0.55, sx0 + dx * 0.28 + tx * (w / 2 - 0.85), y0 + 3.86, sz0 + dz * 0.28 + tz * (w / 2 - 0.85), 0x1a1e24);
         }
         // petit luminaire de façade entre deux boutiques
-        const lx = cx + dx * (halfW + 0.14) + (dx !== 0 ? 0 : along + pw / 2);
-        const lz = cz + dz * (halfD + 0.14) + (dx !== 0 ? along + pw / 2 : 0);
-        cBox(this.detailBucket, dx !== 0 ? 0.18 : 0.5, 0.16, dx !== 0 ? 0.5 : 0.18, lx, y0 + pH - 0.16, lz, 0xffd9a0);
+        const lx = cx + dx * (halfW + 0.14) + (dx !== 0 ? 0 : along + w / 2);
+        const lz = cz + dz * (halfD + 0.14) + (dx !== 0 ? along + w / 2 : 0);
+        cBox(D, dx !== 0 ? 0.18 : 0.5, 0.16, dx !== 0 ? 0.5 : 0.18, lx, y0 + pH - 0.14, lz, 0xffd9a0);
+        cursor += w;
       }
     }
   }
@@ -1213,10 +1262,18 @@ export class City {
     for (let k = 0; k < nPan; k++) {
       const a = (k / nPan) * Math.PI * 2;
       const nx = Math.sin(a), nz = Math.cos(a);
-      let v;
-      do { v = Math.floor(rng() * SHOP_BAY_COUNT); } while (v === prev);
+      const cands = [];
+      for (let i = 0; i < SHOP_BAY_COUNT; i++) {
+        if (SHOP_WIDTH[i] >= panW - 0.05 && i !== prev && (SHOP_AWN_TYPE[i] === 'slope' || SHOP_AWN_TYPE[i] === 'box')) cands.push(i);
+      }
+      const v = cands.length ? cands[Math.floor(rng() * cands.length)] : 0;
       prev = v;
       const g = new THREE.PlaneGeometry(panW, pH);
+      const fu = panW / SHOP_WIDTH[v];
+      if (fu < 0.999) {
+        const uv = g.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * fu);
+      }
       g.rotateY(a);
       g.translate(cx + nx * panR, y0 + pH / 2, cz + nz * panR);
       this._addBucket('shop' + v, g);
