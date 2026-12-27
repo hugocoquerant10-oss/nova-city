@@ -294,6 +294,24 @@ export class AudioManager {
     if (kind === 'shotgun') {
       this.noiseBurst(0.34, 0.55, 'lowpass', 3200, 180);
       this.tone(95, 0.25, 0.5, 'sine', 38);
+      this.noiseBurst(0.1, 0.2, 'bandpass', 1800, 600, 0.42);
+      this.tone(260, 0.06, 0.12, 'square', 140, 0.44);
+    } else if (kind === 'magnum') {
+      // gros revolver : détonation grave et longue
+      this.noiseBurst(0.3, 0.6, 'lowpass', 2800, 140);
+      this.tone(78, 0.3, 0.55, 'sine', 30);
+      this.noiseBurst(0.14, 0.22, 'highpass', 2200, 700, 0.012);
+    } else if (kind === 'rifle') {
+      // carabine : claquement sec et rapide
+      this.noiseBurst(0.12, 0.42, 'bandpass', 3000, 1100);
+      this.tone(165, 0.09, 0.26, 'square', 62);
+      this.noiseBurst(0.05, 0.14, 'highpass', 5200, 2600, 0.008);
+    } else if (kind === 'sniper') {
+      // fusil de précision : crack puissant avec écho
+      this.noiseBurst(0.42, 0.72, 'lowpass', 4200, 150);
+      this.tone(68, 0.42, 0.6, 'sine', 26);
+      this.noiseBurst(0.18, 0.26, 'bandpass', 2600, 500, 0.012);
+      this.noiseBurst(0.5, 0.14, 'lowpass', 1400, 220, 0.16);
     } else if (kind === 'smg') {
       this.noiseBurst(0.09, 0.32, 'bandpass', 2400, 900);
       this.tone(150, 0.08, 0.2, 'square', 55);

@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { City, GRID } from './city.js';
-import { Car, CAR_TYPES, resolveCarCollisions, setVehicleNight, trafficColor } from './vehicles.js';
+import { Car, CAR_TYPES, CAR_COLORS, resolveCarCollisions, setVehicleNight, trafficColor } from './vehicles.js';
 import { Humanoid, Ped, OUTFITS, randomCivilOutfit, makeCivilianRoute } from './characters.js';
 import { FXManager, MarkerSystem } from './effects.js';
 import { AudioManager } from './audio.js';
@@ -22,7 +22,8 @@ const els = {
   missionTag: $('missionTag'), missionTitle: $('missionTitle'), missionObjective: $('missionObjective'),
   missionProgress: $('missionProgress'), missionProgressText: $('missionProgressText'), missionProgressValue: $('missionProgressValue'),
   missionProgressBar: $('missionProgressBar'), wantedStars: $('wantedStars'), clock: $('clock'), money: $('money'),
-  weaponCard: $('weaponCard'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'),
+  weaponCard: $('weaponCard'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'), scope: $('scope'),
+  tWeapon: $('tWeapon'),
   ammoReserve: $('ammoReserve'), reloadLabel: $('reloadLabel'), weaponAmmoRow: document.querySelector('.weapon-ammo'),
   minimap: $('minimap'), zoneName: $('zoneName'), healthBar: $('healthBar'), armorBar: $('armorBar'),
   healthNum: $('healthNum'), armorNum: $('armorNum'), vehicleHud: $('vehicleHud'), speedNum: $('speedNum'),
@@ -194,15 +195,22 @@ let toastSeq = 0;
 /* Weapons & player resources                                          */
 /* ------------------------------------------------------------------ */
 const WEAPONS = [
-  { id: 'pistol', name: 'Pistolet 9 mm', icon: '✦', mag: 12, dmg: 34, rate: 0.24, auto: false, spread: 0.011, pellets: 1, range: 95, reload: 1.05, kick: 0.015, sound: 'pistol' },
-  { id: 'smg', name: 'SMG Vector', icon: '⌁', mag: 30, dmg: 17, rate: 0.078, auto: true, spread: 0.023, pellets: 1, range: 78, reload: 1.35, kick: 0.008, sound: 'smg' },
-  { id: 'shotgun', name: 'Fusil à pompe', icon: '✹', mag: 6, dmg: 12, rate: 0.8, auto: false, spread: 0.06, pellets: 8, range: 34, reload: 1.75, kick: 0.035, sound: 'shotgun' },
+  { id: 'pistol', name: 'Pistolet 9 mm', icon: '✦', mag: 12, dmg: 34, rate: 0.22, auto: false, spread: 0.011, pellets: 1, range: 95, reload: 1.05, kick: 0.016, hip: 1.0, zoom: 8, sound: 'pistol' },
+  { id: 'magnum', name: 'Revolver .44', icon: '✧', mag: 6, dmg: 82, rate: 0.62, auto: false, spread: 0.018, pellets: 1, range: 110, reload: 1.7, kick: 0.055, hip: 1.2, zoom: 10, sound: 'magnum', falloff: 0.25 },
+  { id: 'smg', name: 'SMG Vector', icon: '⌁', mag: 30, dmg: 17, rate: 0.075, auto: true, spread: 0.024, pellets: 1, range: 78, reload: 1.35, kick: 0.008, hip: 1.0, zoom: 6, sound: 'smg', falloff: 0.45 },
+  { id: 'shotgun', name: 'Fusil à pompe', icon: '✹', mag: 6, dmg: 13, rate: 0.72, auto: false, spread: 0.062, pellets: 9, range: 34, reload: 1.95, kick: 0.048, hip: 1.0, zoom: 8, sound: 'shotgun', falloff: 1.3 },
+  { id: 'rifle', name: "Carabine d'assaut", icon: '➤', mag: 30, dmg: 29, rate: 0.095, auto: true, spread: 0.016, pellets: 1, range: 150, reload: 1.55, kick: 0.015, hip: 2.2, zoom: 13, sound: 'rifle', falloff: 0.3 },
+  { id: 'sniper', name: 'Fusil de précision', icon: '✜', mag: 5, dmg: 190, rate: 1.3, auto: false, spread: 0.0016, pellets: 1, range: 320, reload: 2.4, kick: 0.075, hip: 7.0, zoom: 34, sound: 'sniper', falloff: 0 },
 ];
-let ammo = [12, 30, 6];
-let reserve = [72, 120, 36];
+const START_AMMO = [12, 6, 30, 6, 30, 5];
+const START_RESERVE = [72, 36, 150, 36, 150, 25];
+let ammo = START_AMMO.slice();
+let reserve = START_RESERVE.slice();
+const recoilReturn = { pitch: 0, yaw: 0 };
 let reload = null;
 let fireCooldown = 0;
 let aimTimer = 0;
+let recoilLock = 0;
 let hitmarkerTimer = 0;
 let emptyCooldown = 0;
 let switchCooldown = 0;
@@ -356,9 +364,11 @@ function updateMenuCamera(dt) {
 }
 function updateOnFootCamera(dt) {
   const aimingMouse = mouse.right;
-  zoomCur += ((aimingMouse ? 1 : 0) - zoomCur) * (1 - Math.exp(-dt * 12));
-  const fovTarget = 62 - zoomCur * 10;
-  const dist = 5.0 - zoomCur * 2.1;
+  zoomCur += ((aimingMouse ? 1 : 0) - zoomCur) * (1 - Math.exp(-dt * (aimingMouse ? 12 : 16)));
+  // Zoom différent pour chaque arme (la lunette du fusil de précision zoome fort).
+  const zoomAmt = WEAPONS[player.weapon].zoom || 10;
+  const fovTarget = 62 - zoomCur * zoomAmt;
+  const dist = 5.0 - zoomCur * (zoomAmt > 20 ? 3.2 : 2.1);
   const look = computeLookDir(lookYaw, lookPitch, tmpLook);
   const rx = -Math.cos(lookYaw), rz = Math.sin(lookYaw);
   const target = tmpTarget.set(player.pos.x + rx * 0.55, player.pos.y + 1.55 + player.jumpY, player.pos.z + rz * 0.55);
@@ -510,7 +520,7 @@ function spawnTrafficCar(refX, refZ, minD = 58, maxD = 145, rng = Math.random) {
     pose = world.randomRoadPose(refX, refZ, minD, maxD, rng);
   }
   if (cars.some((c) => Math.hypot(c.pos.x - pose.x, c.pos.z - pose.z) < 5.5)) return null;
-  const types = ['sedan', 'sedan', 'taxi', 'suv', 'sports', 'van', 'pickup', 'sedan', 'taxi', 'suv', 'sports'];
+  const types = ['sedan', 'sedan', 'taxi', 'suv', 'sports', 'van', 'pickup', 'hatch', 'hatch', 'muscle', 'offroad', 'limo', 'sedan', 'taxi', 'suv', 'sports', 'muscle'];
   const type = types[Math.floor(rng() * types.length)];
   const car = new Car(scene, type, { world, x: pose.x, z: pose.z, heading: pose.heading, color: type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
   car.initTrafficAI(pose);
@@ -531,7 +541,7 @@ function createInitialCars() {
 
   const rng = makeRng(20261);
   const placed = [{ x: SPOTS.carStart.x, z: SPOTS.carStart.z }, { x: SPOTS.malikCar.x, z: SPOTS.malikCar.z }, { x: SPOTS.policeCar.x, z: SPOTS.policeCar.z }, { x: SPAWN.x, z: SPAWN.z }];
-  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'sedan', 'sports', 'suv', 'sedan', 'pickup', 'van'];
+  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'hatch', 'sports', 'muscle', 'offroad', 'sedan', 'hatch'];
   let placedCount = 0, attempts = 0;
   while (placedCount < 11 && attempts < 400) {
     attempts++;
@@ -762,11 +772,17 @@ window.addEventListener('keydown', (e) => {
     if (currentCar) { carCamMode = 1 - carCamMode; toast(carCamMode === 0 ? 'Caméra rapprochée' : 'Caméra éloignée', 'info', 1600); }
   } else if (code === 'KeyH') {
     if (currentCar) audio.horn(); else els.controlsHint.classList.toggle('dim');
-  } else if (code === 'Digit1' && !currentCar) switchWeapon(0);
-  else if (code === 'Digit2' && !currentCar) switchWeapon(1);
-  else if (code === 'Digit3' && !currentCar) switchWeapon(2);
+  } else if (!currentCar && /^Digit[1-6]$/.test(code)) {
+    switchWeapon(Number(code.slice(5)) - 1);
+  } else if (!currentCar && (code === 'KeyX' || code === 'KeyT')) {
+    cycleWeapon(1);
+  }
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.code); });
+window.addEventListener('wheel', (e) => {
+  if (mode !== 'playing' || currentCar) return;
+  cycleWeapon(e.deltaY > 0 ? 1 : -1);
+}, { passive: true });
 
 if (!isTouch) {
   window.addEventListener('mousemove', (e) => {
@@ -861,6 +877,8 @@ bindTouchButton(els.tFire, () => { fireQueued = true; touchState.fireHeld = true
 bindTouchButton(els.tSprint, () => { touchState.sprint = true; }, () => { touchState.sprint = false; });
 bindTouchButton(els.tJump, () => { jumpQueued = true; });
 bindTouchButton(els.tReload, () => { if (!currentCar) startReload(); });
+bindTouchButton(els.tWeapon, () => { if (!currentCar) cycleWeapon(1); });
+els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar) cycleWeapon(1); });
 bindTouchButton(els.tGas, () => { touchState.gas = true; }, () => { touchState.gas = false; });
 bindTouchButton(els.tBrake, () => { touchState.brake = true; }, () => { touchState.brake = false; });
 bindTouchButton(els.tHand, () => { touchState.handbrake = true; }, () => { touchState.handbrake = false; });
@@ -881,7 +899,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing') pauseGame();
 });
 
-const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>Clic D</b> viser</span><span><b>E</b> interagir</span><span><b>H</b> aide</span>';
+const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>Clic D</b> viser</span><span><b>1-6 / molette</b> arme</span><span><b>R</b> recharger</span><span><b>E</b> interagir</span>';
 const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span>';
 let hintDimTimer = 0;
 function updateControlsHint() {
@@ -977,16 +995,38 @@ function startReload() {
 }
 function cancelReload() { reload = null; updateWeaponHUD(); }
 function switchWeapon(i) {
-  if (i === player.weapon || switchCooldown > 0) return;
+  if (i === player.weapon || i < 0 || i >= WEAPONS.length || switchCooldown > 0 || currentCar) return;
   player.weapon = i; reload = null; fireCooldown = Math.max(fireCooldown, 0.18); switchCooldown = 0.25; aimTimer = 0;
+  recoilReturn.pitch = 0; recoilReturn.yaw = 0;
+  playerHuman.setWeapon(WEAPONS[i].id);
   audio.uiClick();
   updateWeaponHUD();
+}
+function cycleWeapon(dir) {
+  const n = WEAPONS.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (player.weapon + dir * k + n * 2) % n;
+    if (ammo[i] > 0 || reserve[i] > 0) { switchWeapon(i); return; }
+  }
 }
 function updateWeaponTimers(dt) {
   if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
   if (aimTimer > 0) aimTimer = Math.max(0, aimTimer - dt);
+  if (recoilLock > 0) recoilLock = Math.max(0, recoilLock - dt);
   if (emptyCooldown > 0) emptyCooldown -= dt;
   if (switchCooldown > 0) switchCooldown -= dt;
+  // Retour du canon après le recul (l'arme se remet en ligne).
+  if (recoilReturn.pitch !== 0 || recoilReturn.yaw !== 0) {
+    const k = 1 - Math.exp(-dt * 5.5);
+    lookPitch = clamp(lookPitch + recoilReturn.pitch * k, -0.6, 0.95);
+    lookYaw += recoilReturn.yaw * k;
+    recoilReturn.pitch *= (1 - k); recoilReturn.yaw *= (1 - k);
+    if (Math.abs(recoilReturn.pitch) < 1e-4) recoilReturn.pitch = 0;
+    if (Math.abs(recoilReturn.yaw) < 1e-4) recoilReturn.yaw = 0;
+  }
+  // Lunette du fusil de précision : cache circulaire quand on vise.
+  const scoped = mode === 'playing' && !currentCar && !isTouch && mouse.right && !reload && !recoilLock && (WEAPONS[player.weapon].zoom || 0) > 20;
+  document.body.classList.toggle('scoped', scoped);
   if (hitmarkerTimer > 0) {
     hitmarkerTimer -= dt;
     if (hitmarkerTimer <= 0) els.hitmarker.classList.remove('show', 'kill');
@@ -1112,7 +1152,10 @@ function tryFire() {
   const upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
   const origin = camera.position;
   const aimingNow = mouse.right;
-  const spreadMul = (aimingNow ? 0.45 : 1) * (Math.hypot(player.vx, player.vz) > 4.5 ? 1.25 : 1);
+  const moveSpd = Math.hypot(player.vx, player.vz);
+  // Précision réaliste : viseur = groupement serré, tir à la hanche = dispersé, course = encore moins précis.
+  const spreadMul = (aimingNow ? 0.35 : (w.hip || 1)) * (1 + clamp((moveSpd - 1.5) * 0.12, 0, 1.4));
+  const tracerColor = w.id === 'shotgun' ? 0xffc46b : w.id === 'sniper' ? 0xbfe6ff : w.id === 'magnum' ? 0xffd27a : 0xffe3a0;
   const hx = Math.sin(player.heading), hz = Math.cos(player.heading);
   const from = new THREE.Vector3(player.pos.x + hx * 0.68 - Math.cos(player.heading) * 0.2, player.pos.y + 1.4 + player.jumpY, player.pos.z + hz * 0.68 + Math.sin(player.heading) * 0.2);
   let anyHit = false, anyKill = false;
@@ -1121,16 +1164,18 @@ function tryFire() {
     const dir = fwd.clone().addScaledVector(right, Math.cos(a) * r).addScaledVector(upv, Math.sin(a) * r).normalize();
     const hit = findShotHit(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, w.range);
     const edge = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
-    if (p < 2) fx.tracer(from, edge, w.id === 'shotgun' ? 0xffc46b : 0xffe3a0);
+    if (p < 2) fx.tracer(from, edge, tracerColor);
+    // Perte de puissance avec la distance (le fusil à pompe perd vite, la lunette ne perd rien).
+    const fall = w.falloff ? clamp(1 - Math.max(0, hit.t - w.range * 0.3) / w.range * w.falloff, 0.3, 1) : 1;
     if (hit.type === 'ped') {
       const ped = hit.target;
-      const dmg = w.dmg * (hit.point.y > ped.pos.y + 1.45 ? 1.45 : 1);
+      const dmg = w.dmg * fall * (hit.point.y > ped.pos.y + 1.45 ? 1.6 : 1);
       const res = damagePed(ped, dmg, dir.x, dir.z, true);
       anyHit = true; if (res.died) anyKill = true;
       if (p < 4) fx.hitPed(hit.point.x, hit.point.y, hit.point.z);
     } else if (hit.type === 'car') {
       const car = hit.target;
-      car.applyDamage(w.dmg * (w.id === 'shotgun' ? 0.75 : 1.0));
+      car.applyDamage(w.dmg * fall * (w.id === 'shotgun' ? 0.75 : 0.95));
       anyHit = true;
       if (p < 4) fx.impact(hit.point.x, hit.point.y, hit.point.z, -dir.x, -dir.z, 'hard');
       if (car.driver === 'ai' && car.ai && car.aiMode === 'traffic') car.ai.cruise = Math.min(17, (car.cruise || 11) + 1.5);
@@ -1142,8 +1187,15 @@ function tryFire() {
   }
   fx.muzzle(from.x, from.y, from.z, hx, hz);
   playerHuman.recoil();
-  lookPitch = clamp(lookPitch - w.kick * (aimingNow ? 0.7 : 1), -0.6, 0.95);
-  shake = Math.max(shake, w.id === 'shotgun' ? 0.22 : w.id === 'smg' ? 0.035 : 0.07);
+  // Recul : monte le canon, décale un peu sur le côté, puis l'arme revient en ligne.
+  const kickMul = aimingNow ? 0.72 : 1.15;
+  lookPitch = clamp(lookPitch - w.kick * kickMul, -0.6, 0.95);
+  const sideKick = (Math.random() - 0.5) * w.kick * 0.9 * (aimingNow ? 0.6 : 1);
+  lookYaw += sideKick;
+  recoilReturn.pitch += w.kick * (aimingNow ? 0.28 : 0.5);
+  recoilReturn.yaw -= sideKick * 0.6;
+  if (w.zoom > 20) recoilLock = Math.max(recoilLock, 0.28);
+  shake = Math.max(shake, w.id === 'shotgun' ? 0.22 : w.id === 'sniper' ? 0.28 : w.id === 'magnum' ? 0.16 : w.id === 'rifle' ? 0.06 : w.id === 'smg' ? 0.035 : 0.07);
   pulseClass(els.crosshair, 'firing', 90);
   if (anyHit) showHitmarker(anyKill);
   alertPedsByNoise(player.pos.x, player.pos.z, 34);
@@ -1202,6 +1254,7 @@ function enterCar(car) {
   playerHuman.root.visible = false; playerHuman.setGunVisible(false);
   carCamYawOffset = 0; carCamPitch = 0.14; carCamMode = 0; lookIdle = 0;
   document.body.classList.remove('on-foot'); document.body.classList.add('in-car');
+  document.body.classList.remove('scoped'); recoilReturn.pitch = 0; recoilReturn.yaw = 0;
   els.vehicleHud.classList.remove('hidden'); els.weaponCard.classList.add('hidden');
   els.crosshair.classList.add('in-car'); els.crosshair.classList.remove('aiming', 'reloading', 'firing');
   els.prompt.classList.add('hidden'); promptContext = null;
@@ -2161,6 +2214,23 @@ function updateGameplay(dt) {
     player.pos.set(car.pos.x, car.pos.y, car.pos.z);
     player.vx = car.vx; player.vz = car.vz; player.speed = Math.abs(car.speed);
     jumpQueued = false;
+    // fumée de pneus en dérapage (frein à main ou glisse latérale)
+    const sliding = !car.wrecked && ((car.handbrake && Math.abs(car.speed) > 4) || Math.abs(car.vLat) > 3.2);
+    if (sliding) {
+      car.tireSmoke -= dt;
+      if (car.tireSmoke <= 0) {
+        car.tireSmoke = 0.045;
+        const hh = car.heading, fw = Math.sin(hh), fz2 = Math.cos(hh), rw = Math.cos(hh), rz2 = -Math.sin(hh);
+        for (const sx of [-1, 1]) {
+          const wx = car.pos.x - fw * car.type.wheelbase * 0.5 + rw * sx * car.width * 0.42;
+          const wz = car.pos.z - fz2 * car.type.wheelbase * 0.5 + rz2 * sx * car.width * 0.42;
+          fx.smoke(wx, car.pos.y + 0.15, wz, {
+            vx: -fw * 1.2 + (Math.random() - 0.5), vy: 0.5 + Math.random() * 0.4, vz: -fz2 * 1.2 + (Math.random() - 0.5),
+            size: 0.35, endSize: 1.9, life: 0.9, opacity: 0.28, color: 0xb9bcc0, gravity: 0.1,
+          });
+        }
+      }
+    } else car.tireSmoke = 0;
     if (car.wrecked && !car.exploded) handleWreck(car);
   } else {
     player.throttleInput = 0; player.handbrake = false;
@@ -2198,6 +2268,7 @@ function beginFade(style, kicker, title, sub, duration, cb) {
   mode = 'transition';
   transitionTimer = duration; transitionCallback = cb; fadeOutActive = false;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
+  document.body.classList.remove('scoped');
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.touch.classList.add('hidden');
   setText(els.fadeKicker, kicker); setText(els.fadeTitle, title); setText(els.fadeSub, sub);
   els.fade.className = style; void els.fade.offsetWidth; els.fade.classList.add('show');
@@ -2224,7 +2295,8 @@ function respawnPlayer(spot, armor) {
   player.vx = 0; player.vz = 0; player.vy = 0; player.jumpY = 0; player.onGround = true; player.speed = 0; player.speed = 0;
   player.health = player.maxHealth; player.armor = armor; player.lastDamageTime = -100;
   player.heading = Math.atan2(-player.pos.x, -player.pos.z); lookYaw = player.heading; lookPitch = 0.14; zoomCur = 0; smoothFov = 62;
-  reload = null; fireCooldown = 0; aimTimer = 0; switchCooldown = 0; hitmarkerTimer = 0;
+  reload = null; fireCooldown = 0; aimTimer = 0; switchCooldown = 0; hitmarkerTimer = 0; recoilLock = 0;
+  recoilReturn.pitch = 0; recoilReturn.yaw = 0; playerHuman.setWeapon(WEAPONS[player.weapon].id);
   playerHuman.root.visible = true; playerHuman.setGunVisible(true);
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
@@ -2311,8 +2383,9 @@ function startGame(fresh = false) {
   player.vx = 0; player.vz = 0; player.vy = 0; player.jumpY = 0; player.onGround = true; player.speed = 0;
   player.health = player.maxHealth; player.armor = 50; player.weapon = 0; player.lastDamageTime = -100;
   player.throttleInput = 0; player.handbrake = false; player.aim = false;
-  ammo = [12, 30, 6]; reserve = [72, 120, 36];
-  reload = null; fireCooldown = 0; aimTimer = 0; emptyCooldown = 0; switchCooldown = 0; hitmarkerTimer = 0; zoomCur = 0;
+  ammo = START_AMMO.slice(); reserve = START_RESERVE.slice();
+  reload = null; fireCooldown = 0; aimTimer = 0; emptyCooldown = 0; switchCooldown = 0; hitmarkerTimer = 0; zoomCur = 0; recoilLock = 0;
+  recoilReturn.pitch = 0; recoilReturn.yaw = 0; playerHuman.setWeapon(WEAPONS[player.weapon].id);
   carCamMode = 0; carCamYawOffset = 0; carCamPitch = 0.14; lookIdle = 0; lastExitToast = -10;
   playerHuman.root.visible = true; playerHuman.setGunVisible(true);
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
@@ -2348,6 +2421,7 @@ function gotoMenu() {
   els.fade.className = ''; els.hud.classList.add('hidden');
   els.menu.classList.remove('hidden', 'leaving');
   playerLight.intensity = 0;
+  document.body.classList.remove('scoped');
   playerHuman.root.visible = true; playerHuman.setGunVisible(true);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
@@ -2359,6 +2433,7 @@ function pauseGame() {
   if (mode !== 'playing' || fadeOutActive) return;
   mode = 'paused'; clearInputState(); releasePointer(); hideLockHint();
   els.touch.classList.add('hidden'); els.pause.classList.remove('hidden'); updatePauseStats();
+  document.body.classList.remove('scoped');
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
 }
 function resumeGame(reset = false) {
@@ -2524,6 +2599,18 @@ window.__nova = {
   setTime(h) { world.setTime(h); },
   giveMoney(n) { addMoney(Number(n) || 0); },
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
+  get weapon() { return WEAPONS[player.weapon]; }, get weapons() { return WEAPONS; },
+  get playerHuman() { return playerHuman; },
+  get ammo() { return ammo; }, get reserve() { return reserve; },
+  giveAmmo() { for (let i = 0; i < WEAPONS.length; i++) { ammo[i] = WEAPONS[i].mag; reserve[i] = Math.max(reserve[i], WEAPONS[i].mag * 4); } updateWeaponHUD(); },
+  setWeapon(i) { player.weapon = -1; switchCooldown = 0; switchWeapon(clamp(Math.round(i) || 0, 0, WEAPONS.length - 1)); },
+  spawnCar(typeKey, x = player.pos.x + 8, z = player.pos.z, heading = 0) {
+    const id = CAR_TYPES[typeKey] ? typeKey : 'sedan';
+    if (currentCar) exitCar(true);
+    const spot = world.freeSpot(x, z, 1.4, false);
+    const car = new Car(scene, id, { world, x: spot.x, z: spot.z, heading, color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
+    car.makeParked(); cars.push(car); return car;
+  },
   pause() { pauseGame(); }, resume(reset = false) { resumeGame(reset); }, menu() { gotoMenu(); },
   get perf() { return { fps, frameMs: +frameMsAvg.toFixed(1), renderScale: +renderScale.toFixed(2), quality, pixelRatio: +renderer.getPixelRatio().toFixed(2), useBloom, drawSize: [renderer.domElement.width, renderer.domElement.height] }; },
   _governor(ms, k = 50) {

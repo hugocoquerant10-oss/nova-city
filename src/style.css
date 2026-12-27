@@ -41,6 +41,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* ============================== HUD ============================== */
 #hud { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 
+/* Lunette du fusil de précision : cache noir circulaire + réticule */
+#scope { position: absolute; inset: 0; z-index: 8; pointer-events: none; display: none; background: radial-gradient(circle closest-side at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 80%, #02040a 82%); }
+body.scoped #scope { display: block; }
+#scope::after { content: ''; position: absolute; left: 50%; top: 50%; width: 80vmin; height: 80vmin; transform: translate(-50%, -50%); background: linear-gradient(to right, transparent calc(50% - 0.6px), rgba(0, 0, 0, 0.85) calc(50% - 0.6px), rgba(0, 0, 0, 0.85) calc(50% + 0.6px), transparent calc(50% + 0.6px)), linear-gradient(to bottom, transparent calc(50% - 0.6px), rgba(0, 0, 0, 0.85) calc(50% - 0.6px), rgba(0, 0, 0, 0.85) calc(50% + 0.6px), transparent calc(50% + 0.6px)); }
+#scope::before { content: ''; position: absolute; left: 50%; top: 50%; width: 80vmin; height: 80vmin; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 70px 26px rgba(0, 0, 0, 0.85); }
+
 /* ---------- Mission (haut gauche) ---------- */
 .mission-card {
   position: absolute; top: 18px; left: 20px; width: 284px; max-width: calc(100vw - 32px);
@@ -86,7 +92,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* ---------- Arme (bas droite, à pied) ---------- */
 .weapon-card { position: absolute; right: 20px; bottom: 20px; display: flex; align-items: flex-end; gap: 8px; padding: 7px 12px 9px; background: rgba(7, 11, 17, 0.54); border-radius: 11px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow: hidden; }
 .weapon-meta { display: flex; flex-direction: column; align-items: flex-end; }
-.weapon-name { font-size: 8.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); white-space: nowrap; }
+.weapon-name { font-size: 8.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); white-space: nowrap; pointer-events: auto; cursor: pointer; }
 .weapon-ammo { display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .weapon-ammo b { font-family: var(--font-display); font-style: italic; font-size: 23px; letter-spacing: -0.02em; }
 .weapon-ammo span { font-size: 11px; font-weight: 700; color: var(--muted); }

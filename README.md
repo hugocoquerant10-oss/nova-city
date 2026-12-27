@@ -7,9 +7,53 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 
 - **Étalonnage « film »** : ombres bleutées, hautes lumières chaudes, contraste, saturation, vignette et grain léger (fichier `src/main.js`, section `GradeShader`).
 - **Flou de vitesse** : léger flou radial autour de l'écran quand on roule vite en voiture.
-- **Voitures** : peinture vernie (clearcoat), jantes à 5 branches, rebord chromé, lignes de portes, poignées, plaques avant et arrière, antenne, barres de toit sur SUV et fourgon.
+- **Voitures** : peinture vernie (clearcoat), jantes à 5 branches, rebord chromé, lignes de portes, poignées, plaques avant et arrière, antenne, phares et feux arrière propres à chaque modèle.
 - **Personnages** : matériaux PBR (ils réagissent au soleil, au ciel et aux néons).
 - **Ville** : palmiers sur tout le front de mer, néons et enseignes qui s'allument la nuit, ciel, nuages, étoiles, lune et soleil animés.
+
+## Les voitures (12 modèles)
+
+| Modèle | Style | Vitesse max (environ) | Particularité |
+| --- | --- | --- | --- |
+| Citadine | Compacte | 102 km/h | légère et agile |
+| Berline | Familiale | 102 km/h | équilibrée |
+| Taxi Nova | Taxi jaune | 101 km/h | enseigne sur le toit |
+| Sprint GT | Voiture de sport | 139 km/h | aileron, jantes larges |
+| Muscle V8 | Muscle car | 141 km/h | bandes de course, prise d'air de capot, becquet |
+| Hypercar X | Supercar | 163 km/h | très basse, aileron large, diffuseur, double échappement |
+| SUV Urbain | 4x4 de ville | 95 km/h | barres de toit |
+| 4x4 Baroudeur | Tout-terrain | 96 km/h | pare-buffle, rampe de phares, roue de secours, pneus larges |
+| Pick-up | Camionnette | 94 km/h | benne arrière |
+| Fourgon | Utilitaire | 85 km/h | grand volume |
+| Limousine | Berline allongée | 100 km/h | très longue, vitres teintées, chrome |
+| Police NCPD | Intercepteur | 128 km/h | gyrophares, livrée police |
+
+## La conduite
+
+- **Moteur** : la puissance arrive progressivement quand on appuie sur l'accélérateur, puis chute à haute vitesse.
+- **Freins** : freinage progressif, frein moteur quand on relâche la pédale, marche arrière limitée.
+- **Direction** : l'angle de braquage diminue quand la vitesse augmente ; le volant revient vite au centre.
+- **Adhérence** : chaque voiture a sa propre adhérence. Hors route (herbe), les pneus patinent et la vitesse baisse.
+- **Dérapage** : le frein à main (Espace) bloque l'essieu arrière. La voiture glisse, de la fumée sort des pneus arrière.
+- **Carrosserie** : la voiture penche dans les virages et plonge au freinage.
+
+## Les armes (6 modèles)
+
+Chaque arme a son propre modèle 3D (fichier `src/weapons.js`), sa puissance, sa cadence, sa précision et son recul.
+
+| Arme | Munitions | Style de tir | Prise en main |
+| --- | --- | --- | --- |
+| Pistolet 9 mm | 12 | semi-auto | précis, recul léger |
+| Revolver .44 | 6 | semi-auto | très puissant, gros recul, tir lent |
+| SMG Vector | 30 | automatique | rafale rapide, précision moyenne |
+| Fusil à pompe | 6 | 9 plombs par tir | dévastateur de près, perd sa puissance avec la distance |
+| Carabine d'assaut | 30 | automatique | polyvalente, précise en visée |
+| Fusil de précision | 5 | coup par coup | lunette avec cache circulaire (clic droit), très puissant, imprécis à la hanche |
+
+- **Viser** (clic droit) : réduit la dispersion, zoome selon l'arme et affiche la lunette pour le fusil de précision.
+- **Recul** : chaque tir fait monter le canon ; l'arme revient lentement en ligne.
+- **Précision** : moins bonne en courant, meilleure en visant. Les tirs à la tête font plus de dégâts.
+- **Changer d'arme** : touches 1 à 6, molette de la souris, touche X ou T, clic sur le nom de l'arme, ou bouton ARME sur téléphone.
 
 ## Comment modifier le jeu depuis un téléphone
 
@@ -46,7 +90,8 @@ npm run preview
 | F | Entrer ou sortir d'un véhicule |
 | Clic gauche | Tirer |
 | E | Parler, interagir, maintenir pour braquer |
-| 1 / 2 / 3 | Changer d'arme |
+| 1 à 6 / molette | Changer d'arme |
+| Clic droit | Viser (zoom et lunette) |
 | R | Recharger |
 | Échap | Pause, qualité, commandes |
 | Entrée (dans un véhicule) | Démarrer le contrat suivant |
@@ -57,9 +102,10 @@ npm run preview
 | --- | --- |
 | `index.html` | Structure des menus, du HUD et des commandes tactiles |
 | `src/style.css` | Apparence des menus et du HUD |
-| `src/main.js` | Règles du jeu : armes (`WEAPONS`, ligne 132), contrats et missions, police, HUD, minimap, sauvegarde, argent de départ (500, ligne 2203), étalonnage couleur (`GradeShader`), API de test `window.__nova` |
+| `src/main.js` | Règles du jeu : armes (`WEAPONS`, ligne 199), contrats et missions, police, HUD, minimap, sauvegarde, argent de départ, étalonnage couleur (`GradeShader`), API de test `window.__nova` |
 | `src/city.js` | Ville : grille et taille des blocs (`GRID`, ligne 10), parcs, quartiers, heure, qualité, palmiers (`palmSpots`), arbres, lampadaires |
-| `src/vehicles.js` | Voitures : statistiques (`CAR_TYPES`, ligne 11), modèles 3D (jantes, portes, antennes), conduite, trafic, collisions |
+| `src/vehicles.js` | Voitures : statistiques (`CAR_TYPES`, ligne 11), modèles 3D par type, physique de conduite, trafic, collisions |
+| `src/weapons.js` | Modèles 3D des 6 armes (pistolet, revolver, SMG, fusil à pompe, carabine, fusil de précision) |
 | `src/characters.js` | Personnages : piétons, policiers, tenues |
 | `src/effects.js` | Effets : particules, impacts, explosions |
 | `src/audio.js` | Sons générés avec Web Audio |

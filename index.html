@@ -11,6 +11,7 @@
   <div id="app">
     <canvas id="game"></canvas>
     <div id="vignette"></div>
+    <div id="scope"></div>
 
     <!-- ================= HUD ================= -->
     <div id="hud" class="hidden">
@@ -62,7 +63,7 @@
 
       <div class="weapon-card" id="weaponCard">
         <div class="weapon-meta">
-          <span class="weapon-name" id="weaponName">Pistolet 9 mm</span>
+          <span class="weapon-name" id="weaponName" title="Cliquer pour changer d'arme">Pistolet 9 mm</span>
           <div class="weapon-ammo"><b id="ammoCurrent">12</b><span>/</span><span id="ammoReserve">48</span></div>
         </div>
         <em id="reloadLabel"></em>
@@ -117,6 +118,7 @@
         <button class="tbtn only-foot" data-act="sprint" id="tSprint">COURIR</button>
         <button class="tbtn only-foot" data-act="jump" id="tJump">SAUT</button>
         <button class="tbtn only-foot" data-act="reload" id="tReload">RECH.</button>
+        <button class="tbtn only-foot" data-act="weapon" id="tWeapon">ARME</button>
         <button class="tbtn only-car" data-act="gas" id="tGas">GAZ</button>
         <button class="tbtn only-car" data-act="brake" id="tBrake">FREIN</button>
         <button class="tbtn only-car" data-act="handbrake" id="tHand">DÉRAP.</button>
@@ -157,7 +159,7 @@
 
       <div class="menu-features">
         <div class="feature"><b>01</b><div><strong>Une ville qui vit</strong><span>Trafic, piétons, néons et cycle jour-nuit.</span></div></div>
-        <div class="feature"><b>02</b><div><strong>Conduite arcade</strong><span>Vol de véhicules, dérapages, poursuites.</span></div></div>
+        <div class="feature"><b>02</b><div><strong>Conduite réaliste</strong><span>12 véhicules, dérapages au frein à main, poursuites.</span></div></div>
         <div class="feature"><b>03</b><div><strong>Recherché</strong><span>Cinq niveaux de recherche, police et évasion.</span></div></div>
         <div class="feature"><b>04</b><div><strong>Quatre contrats</strong><span>Braquage, contre-la-montre, élimination.</span></div></div>
       </div>
@@ -201,9 +203,9 @@
             <div><kbd>Maj</kbd><span>Courir</span></div>
             <div><kbd>Espace</kbd><span>Sauter</span></div>
             <div><kbd>Clic gauche</kbd><span>Tirer</span></div>
-            <div><kbd>Clic droit</kbd><span>Viser (précision)</span></div>
+            <div><kbd>Clic droit</kbd><span>Viser (précision, lunette du sniper)</span></div>
             <div><kbd>R</kbd><span>Recharger</span></div>
-            <div><kbd>1 · 2 · 3</kbd><span>Changer d'arme</span></div>
+            <div><kbd>1 à 6</kbd><span>Changer d'arme (aussi molette, X ou clic sur le nom de l'arme)</span></div>
             <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
             <div><kbd>E</kbd><span>Interagir / maintenir</span></div>
           </div>
@@ -216,13 +218,14 @@
             <div><kbd>C</kbd><span>Changer la caméra</span></div>
             <div><kbd>R</kbd><span>Station radio suivante</span></div>
             <div><kbd>H</kbd><span>Klaxon</span></div>
-            <div class="control-note">Le frein à main réduit l'adhérence : tournez et glissez pour drifter.</div>
+            <div class="control-note">Le frein à main bloque l'essieu arrière : tournez et glissez pour drifter. Chaque voiture a sa propre vitesse, son accélération et son adhérence.</div>
           </div>
           <div class="control-group">
             <h3>Tactile</h3>
             <div><kbd>Joystick</kbd><span>Se déplacer / conduire</span></div>
             <div><kbd>Glisser</kbd><span>Tourner la caméra</span></div>
             <div><kbd>TIR</kbd><span>Tirer (à pied)</span></div>
+            <div><kbd>ARME</kbd><span>Arme suivante</span></div>
             <div><kbd>ENTRER</kbd><span>Entrer / sortir / interagir</span></div>
             <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
             <div><kbd>GAZ · FREIN · DÉRAP.</kbd><span>Conduite</span></div>

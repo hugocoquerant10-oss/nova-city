@@ -10,37 +10,62 @@ export const CAR_COLORS = [
 
 export const CAR_TYPES = {
   sedan: {
-    label: 'Berline', maxSpeed: 34, accel: 10.6, brake: 24, grip: 7.9, mass: 1.0,
+    label: 'Berline', maxSpeed: 38, accel: 10.8, brake: 25, grip: 8.0, mass: 1.0, steerLock: 0.6,
     L: 4.5, W: 1.92, wheelbase: 2.72, wheelR: 0.35, bodyH: 0.55, cabH: 0.5, cabLen: 2.2,
     topLen: 1.34, topRatio: 0.73, cabZ: -0.14, roofShift: -0.12, hoodLen: 0.29, trunkLen: 0.2, H: 1.38,
   },
+  hatch: {
+    label: 'Citadine', maxSpeed: 37, accel: 11.6, brake: 26, grip: 8.3, mass: 0.85, steerLock: 0.66,
+    L: 3.92, W: 1.78, wheelbase: 2.46, wheelR: 0.32, bodyH: 0.58, cabH: 0.56, cabLen: 2.15,
+    topLen: 1.62, topRatio: 0.78, cabZ: -0.2, roofShift: -0.1, hoodLen: 0.23, trunkLen: 0.04, H: 1.5, hatch: true,
+  },
   sports: {
-    label: 'Sprint GT', maxSpeed: 44, accel: 16.5, brake: 28, grip: 8.6, mass: 0.94,
+    label: 'Sprint GT', maxSpeed: 50, accel: 17.0, brake: 29, grip: 8.8, mass: 0.94, steerLock: 0.56,
     L: 4.52, W: 1.98, wheelbase: 2.66, wheelR: 0.34, bodyH: 0.47, cabH: 0.42, cabLen: 1.9,
     topLen: 0.95, topRatio: 0.7, cabZ: -0.24, roofShift: -0.16, hoodLen: 0.34, trunkLen: 0.19, H: 1.22, spoiler: true,
   },
+  muscle: {
+    label: 'Muscle V8', maxSpeed: 50, accel: 17.8, brake: 27, grip: 7.9, mass: 1.18, steerLock: 0.54,
+    L: 4.86, W: 1.98, wheelbase: 2.92, wheelR: 0.37, bodyH: 0.53, cabH: 0.44, cabLen: 1.86,
+    topLen: 1.06, topRatio: 0.72, cabZ: -0.44, roofShift: -0.16, hoodLen: 0.35, trunkLen: 0.21, H: 1.3, muscle: true,
+  },
+  super: {
+    label: 'Hypercar X', maxSpeed: 58, accel: 21.0, brake: 33, grip: 9.7, mass: 0.88, steerLock: 0.52,
+    L: 4.72, W: 2.06, wheelbase: 2.72, wheelR: 0.36, bodyH: 0.4, cabH: 0.38, cabLen: 1.72,
+    topLen: 0.78, topRatio: 0.66, cabZ: -0.14, roofShift: -0.22, hoodLen: 0.36, trunkLen: 0.2, H: 1.06, wedge: true,
+  },
   taxi: {
-    label: 'Taxi Nova', maxSpeed: 34, accel: 10.2, brake: 24, grip: 7.8, mass: 1.0,
+    label: 'Taxi Nova', maxSpeed: 38, accel: 10.4, brake: 25, grip: 7.9, mass: 1.0, steerLock: 0.6,
     L: 4.55, W: 1.93, wheelbase: 2.74, wheelR: 0.36, bodyH: 0.56, cabH: 0.52, cabLen: 2.2,
     topLen: 1.36, topRatio: 0.74, cabZ: -0.14, roofShift: -0.12, hoodLen: 0.28, trunkLen: 0.2, H: 1.42, taxi: true,
   },
   suv: {
-    label: 'SUV Urbain', maxSpeed: 31, accel: 9.3, brake: 23, grip: 7.5, mass: 1.35,
+    label: 'SUV Urbain', maxSpeed: 36, accel: 9.6, brake: 24, grip: 7.6, mass: 1.35, steerLock: 0.58,
     L: 4.8, W: 2.04, wheelbase: 2.86, wheelR: 0.42, bodyH: 0.72, cabH: 0.62, cabLen: 2.75,
     topLen: 2.28, topRatio: 0.8, cabZ: -0.34, roofShift: -0.08, hoodLen: 0.25, trunkLen: 0.04, H: 1.86,
   },
+  offroad: {
+    label: '4x4 Baroudeur', maxSpeed: 35, accel: 10.6, brake: 25, grip: 7.1, mass: 1.55, steerLock: 0.6,
+    L: 4.66, W: 2.1, wheelbase: 2.86, wheelR: 0.48, bodyH: 0.82, cabH: 0.64, cabLen: 2.3,
+    topLen: 1.86, topRatio: 0.86, cabZ: -0.3, roofShift: -0.06, hoodLen: 0.25, trunkLen: 0.04, H: 2.08, offroad: true, spare: true,
+  },
   van: {
-    label: 'Fourgon', maxSpeed: 27, accel: 7.8, brake: 22, grip: 7.1, mass: 1.5,
+    label: 'Fourgon', maxSpeed: 33, accel: 8.1, brake: 23, grip: 7.2, mass: 1.5, steerLock: 0.62,
     L: 5.2, W: 2.08, wheelbase: 3.1, wheelR: 0.4, bodyH: 0.92, cabH: 0.74, cabLen: 3.55,
     topLen: 3.32, topRatio: 0.92, cabZ: -0.5, roofShift: -0.04, hoodLen: 0.15, trunkLen: 0.015, H: 2.3, cargo: true,
   },
   pickup: {
-    label: 'Pick-up', maxSpeed: 30, accel: 9.0, brake: 23, grip: 7.3, mass: 1.3,
+    label: 'Pick-up', maxSpeed: 36, accel: 9.4, brake: 24, grip: 7.4, mass: 1.3, steerLock: 0.62,
     L: 5.0, W: 2.0, wheelbase: 3.0, wheelR: 0.42, bodyH: 0.68, cabH: 0.6, cabLen: 1.95,
     topLen: 1.56, topRatio: 0.8, cabZ: 0.28, roofShift: -0.08, hoodLen: 0.28, trunkLen: 0.3, H: 1.8, bed: true,
   },
+  limo: {
+    label: 'Limousine', maxSpeed: 38, accel: 10.2, brake: 24, grip: 7.3, mass: 1.7, steerLock: 0.57,
+    L: 6.35, W: 2.02, wheelbase: 3.95, wheelR: 0.38, bodyH: 0.62, cabH: 0.58, cabLen: 4.05,
+    topLen: 3.25, topRatio: 0.8, cabZ: -0.42, roofShift: -0.1, hoodLen: 0.19, trunkLen: 0.16, H: 1.58, limo: true,
+  },
   police: {
-    label: 'Police NCPD', maxSpeed: 40, accel: 13.8, brake: 27, grip: 8.3, mass: 1.15,
+    label: 'Police NCPD', maxSpeed: 47, accel: 14.4, brake: 28, grip: 8.5, mass: 1.15, steerLock: 0.58,
     L: 4.68, W: 1.98, wheelbase: 2.8, wheelR: 0.37, bodyH: 0.56, cabH: 0.5, cabLen: 2.22,
     topLen: 1.36, topRatio: 0.73, cabZ: -0.12, roofShift: -0.1, hoodLen: 0.28, trunkLen: 0.2, H: 1.45, police: true,
   },
@@ -96,13 +121,21 @@ function taperedBodyGeo(bottomW, topW, h, bottomL, topL, zShift = 0) {
   return g;
 }
 
-function createWheelGeometry(r) {
-  const tire = new THREE.CylinderGeometry(r, r, 0.26, 22);
+function createWheelGeometry(r, width = 0.26) {
+  const tire = new THREE.CylinderGeometry(r, r, width, 24);
   tire.rotateZ(Math.PI / 2);
   paintGeo(tire, 0x15171b);
   const parts = [tire];
+  // flancs de pneu (légers bourrelets)
+  for (const sx of [-1, 1]) {
+    const side = new THREE.TorusGeometry(r * 0.86, r * 0.09, 5, 20);
+    side.rotateY(Math.PI / 2);
+    side.translate(sx * (width / 2 - 0.012), 0, 0);
+    paintGeo(side, 0x1b1e22);
+    parts.push(side);
+  }
   // disque de jante sombre
-  const dish = new THREE.CylinderGeometry(r * 0.64, r * 0.64, 0.268, 20);
+  const dish = new THREE.CylinderGeometry(r * 0.64, r * 0.64, width + 0.008, 20);
   dish.rotateZ(Math.PI / 2);
   paintGeo(dish, 0x23272d);
   parts.push(dish);
@@ -110,24 +143,24 @@ function createWheelGeometry(r) {
   for (const sx of [-1, 1]) {
     const lip = new THREE.TorusGeometry(r * 0.65, 0.032, 6, 22);
     lip.rotateY(Math.PI / 2);
-    lip.translate(sx * 0.125, 0, 0);
+    lip.translate(sx * (width / 2 + 0.008), 0, 0);
     paintGeo(lip, 0xc6ccd3);
     parts.push(lip);
   }
   // 5 branches d'alloy
   for (let i = 0; i < 5; i++) {
-    const sp = new THREE.BoxGeometry(0.288, r * 1.18, 0.085);
+    const sp = new THREE.BoxGeometry(width + 0.028, r * 1.18, 0.085);
     sp.rotateX((i / 5) * Math.PI * 2);
     sp.translate(0.006, 0, 0);
     paintGeo(sp, 0xd2d8de);
     parts.push(sp);
   }
   // moyeu + écrou central
-  const hub = new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.305, 10);
+  const hub = new THREE.CylinderGeometry(r * 0.2, r * 0.2, width + 0.045, 10);
   hub.rotateZ(Math.PI / 2);
   paintGeo(hub, 0x9aa2ab);
   parts.push(hub);
-  const cap = new THREE.CylinderGeometry(r * 0.09, r * 0.09, 0.32, 8);
+  const cap = new THREE.CylinderGeometry(r * 0.09, r * 0.09, width + 0.06, 8);
   cap.rotateZ(Math.PI / 2);
   paintGeo(cap, 0x1c1f24);
   parts.push(cap);
@@ -161,6 +194,7 @@ export class Car {
     this.heading = opts.heading ?? 0;
     this.vx = 0; this.vz = 0; this.speed = 0; this.vLat = 0;
     this.steerAngle = 0; this.steerInput = 0; this.throttle = 0; this.braking = false; this.handbrake = false;
+    this.throttleLag = 0; this.slip = 0; this.drifting = false; this.wheelspin = 0; this.tireSmoke = 0;
     this.health = 100; this.wrecked = false; this.exploded = false;
     this.driver = opts.driver ?? null; // 'player' | 'ai' | 'cop' | null
     this.aiMode = opts.aiMode ?? null; // 'traffic' | 'chase' | 'parked' | null
@@ -221,7 +255,31 @@ export class Car {
     const cabH = T.cabH, cabLen = T.cabLen, topLen = T.topLen;
     const glassGeo = taperedBodyGeo(bottomW, topW, cabH, cabLen, topLen, T.roofShift);
     glassGeo.translate(0, bodyTop + cabH / 2, T.cabZ);
-    const glassMesh = new THREE.Mesh(glassGeo, glassMaterial);
+    const extraGlass = [];
+    if (T.hatch) {
+      // lunette arrière plongeante
+      const hg = new THREE.BoxGeometry(topW * 0.82, 0.035, 0.62);
+      hg.rotateX(0.95);
+      hg.translate(0, bodyTop + cabH * 0.56, T.cabZ + T.roofShift - topLen / 2 - 0.18);
+      extraGlass.push(hg);
+    }
+    if (T.cargo) {
+      // vitres latérales de la cellule
+      for (const sx of [-1, 1]) {
+        const sg = new THREE.BoxGeometry(0.03, cabH * 0.42, cabLen * 0.26);
+        sg.translate(sx * (bottomW * 0.87), bodyTop + cabH * 0.64, T.cabZ + cabLen * 0.2);
+        extraGlass.push(sg);
+      }
+    }
+    if (T.limo) {
+      // vitres latérales de la partie allongée
+      for (const sx of [-1, 1]) {
+        const sg = new THREE.BoxGeometry(0.03, cabH * 0.62, cabLen * 0.62);
+        sg.translate(sx * (bottomW * 0.88), bodyTop + cabH * 0.52, T.cabZ - cabLen * 0.2);
+        extraGlass.push(sg);
+      }
+    }
+    const glassMesh = new THREE.Mesh(extraGlass.length ? mergeGeometries([glassGeo, ...extraGlass], false) : glassGeo, glassMaterial);
 
     // roof
     const roofC = T.police ? 0x15181d : paint;
@@ -264,6 +322,98 @@ export class Car {
       ex.rotateX(Math.PI / 2);
       ex.translate(-W * 0.27, bodyBase + 0.02, -L / 2 - 0.04);
       parts.push(paintGeo(ex, 0x6a7077));
+    }
+
+    // --- détails propres à chaque type de voiture ---
+    const chrome = 0xcfd6dd;
+    // baguette chromée sous les vitres
+    if (!T.offroad && !T.wedge) {
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.02, 0.028, cabLen * 0.9, chrome, sx * (W / 2 + 0.004), bodyBase + T.bodyH * 0.8, T.cabZ));
+      }
+    }
+    if (T.wedge) {
+      // lame avant, diffuseur arrière, prises d'air et extracteurs
+      parts.push(coloredBox(W * 0.98, 0.05, 0.34, trim, 0, bodyBase + 0.02, L / 2 + 0.05));
+      parts.push(coloredBox(W * 0.92, 0.055, 0.34, trim, 0, bodyBase + 0.03, -L / 2 - 0.06));
+      for (let i = -2; i <= 2; i++) {
+        parts.push(coloredBox(0.04, 0.12, 0.3, trim, i * W * 0.16, bodyBase + 0.11, -L / 2 - 0.05));
+      }
+      for (const sx of [-1, 1]) {
+        // écope latérale
+        parts.push(coloredBox(0.07, 0.22, 0.66, trim, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.55, -L * 0.24));
+        parts.push(coloredBox(0.02, 0.035, 0.56, paint, sx * (W / 2 + 0.05), bodyBase + T.bodyH * 0.8, -L * 0.24));
+        // extracteurs sur le capot
+        parts.push(coloredBox(0.36, 0.03, 0.08, trim, sx * 0.3, bodyTop + 0.07, L * 0.31));
+        // mâts de l'aileron
+        parts.push(coloredBox(0.055, 0.3, 0.17, trim, sx * W * 0.34, bodyTop + cabH + 0.28, -L / 2 + 0.2));
+        // double sortie d'échappement
+        const ex = new THREE.CylinderGeometry(0.062, 0.062, 0.2, 10);
+        ex.rotateX(Math.PI / 2);
+        ex.translate(sx * W * 0.24, bodyBase + 0.09, -L / 2 - 0.08);
+        parts.push(paintGeo(ex, 0x7d848c));
+      }
+      // aileron proéminent
+      parts.push(coloredBox(W * 0.96, 0.05, 0.36, paint, 0, bodyTop + cabH + 0.43, -L / 2 + 0.16, 0.1));
+      for (const sx of [-1, 1]) parts.push(coloredBox(0.04, 0.16, 0.4, trim, sx * W * 0.47, bodyTop + cabH + 0.4, -L / 2 + 0.16));
+      // entrée d'air de toit
+      parts.push(coloredBox(0.26, 0.07, 0.34, trim, 0, bodyTop + cabH + 0.075, T.cabZ + T.roofShift - topLen * 0.18));
+    }
+    if (T.muscle) {
+      // prise d'air de capot + écopes latérales
+      parts.push(paintGeo(taperedBodyGeo(0.56, 0.42, 0.11, 0.72, 0.56, -0.03).translate(0, bodyTop + 0.075, L * 0.27), paint));
+      parts.push(coloredBox(0.38, 0.05, 0.05, trim, 0, bodyTop + 0.09, L * 0.27 + 0.32));
+      // bandes de course capot / toit / coffre
+      const trunkLen2 = L * T.trunkLen;
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.2, 0.012, hoodLen * 0.86, 0x15181c, sx * 0.24, bodyTop + 0.072, hoodCenter + 0.08));
+        parts.push(coloredBox(0.2, 0.012, trunkLen2 * 0.85, 0x15181c, sx * 0.24, bodyTop + 0.072, -L / 2 + trunkLen2 / 2 + 0.1));
+        parts.push(coloredBox(0.2, 0.012, topLen * 0.86, 0x15181c, sx * 0.24, bodyTop + cabH + 0.068, T.cabZ + T.roofShift));
+        parts.push(coloredBox(0.03, 0.16, 0.92, trim, sx * (W / 2 + 0.008), bodyBase + T.bodyH * 0.45, 0.2));
+      }
+      // becquet ducktail + double échappement
+      parts.push(coloredBox(W * 0.88, 0.05, 0.24, paint, 0, bodyTop + 0.115, -L / 2 + 0.14, 0.26));
+      for (const sx of [-1, 1]) {
+        const ex = new THREE.CylinderGeometry(0.058, 0.058, 0.2, 10);
+        ex.rotateX(Math.PI / 2);
+        ex.translate(sx * W * 0.24, bodyBase + 0.07, -L / 2 - 0.07);
+        parts.push(paintGeo(ex, 0x7d848c));
+      }
+    }
+    if (T.hatch) {
+      // becquet de toit + bas de caisse
+      parts.push(coloredBox(topW * 0.9, 0.05, 0.22, paint, 0, bodyTop + cabH + 0.09, T.cabZ + T.roofShift - topLen / 2 - 0.02, 0.22));
+      for (const sx of [-1, 1]) parts.push(coloredBox(0.07, 0.14, L * 0.5, trim, sx * (W / 2 + 0.012), bodyBase + 0.06, 0));
+    }
+    if (T.offroad) {
+      // élargisseurs d'ailes, pare-buffle, sabot, galerie, reniflard
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          parts.push(coloredBox(0.12, 0.17, 1.0, trim, sx * (W / 2 + 0.02), r + 0.04, sz * T.wheelbase / 2));
+        }
+        parts.push(coloredBox(0.09, 0.36, 0.09, 0x1b1f24, sx * 0.42, bodyBase + 0.5, L / 2 + 0.22));
+        parts.push(coloredBox(0.08, 0.1, topLen * 0.9, 0x1b1f24, sx * W * 0.36, bodyTop + cabH + 0.14, T.cabZ + T.roofShift));
+        parts.push(coloredBox(0.03, 0.15, 1.5, 0xd9d6cb, sx * (W / 2 + 0.03), bodyBase + T.bodyH * 0.55, -0.1));
+      }
+      parts.push(coloredBox(1.54, 0.07, 0.08, 0x1b1f24, 0, bodyBase + 0.36, L / 2 + 0.22));
+      parts.push(coloredBox(1.54, 0.07, 0.08, 0x1b1f24, 0, bodyBase + 0.66, L / 2 + 0.22));
+      parts.push(coloredBox(W * 0.84, 0.09, 0.32, 0x22262b, 0, bodyBase - 0.015, L / 2 + 0.16, -0.35));
+      parts.push(coloredBox(W * 0.8, 0.06, 0.07, 0x1b1f24, 0, bodyTop + cabH + 0.19, T.cabZ + T.roofShift - topLen * 0.44));
+      parts.push(coloredBox(0.1, cabH * 0.9, 0.13, 0x1b1f24, W / 2 - 0.09, bodyTop + cabH * 0.62, T.cabZ + cabLen * 0.42));
+      parts.push(coloredBox(0.13, 0.13, 0.17, 0x1b1f24, W / 2 - 0.09, bodyTop + cabH * 1.07, T.cabZ + cabLen * 0.42));
+    }
+    if (T.limo) {
+      // montants, poignées et séparation vitrée de la partie allongée
+      for (const sx of [-1, 1]) {
+        for (const zz of [T.cabZ - cabLen * 0.18, T.cabZ - cabLen * 0.4]) {
+          parts.push(coloredBox(0.065, cabH, 0.09, 0x15181d, sx * (bottomW * 0.47), bodyTop + cabH / 2, zz));
+        }
+        for (const zz of [T.cabZ - cabLen * 0.12, T.cabZ - cabLen * 0.33, T.cabZ + cabLen * 0.34]) {
+          parts.push(coloredBox(0.04, 0.045, 0.2, 0x2b3037, sx * (W / 2 + 0.025), bodyBase + T.bodyH * 0.74, zz));
+        }
+        parts.push(coloredBox(0.028, 0.04, topLen * 0.96, chrome, sx * (topW / 2 + 0.004), bodyTop + cabH + 0.02, T.cabZ + T.roofShift));
+      }
+      parts.push(coloredBox(W * 0.86, cabH * 0.72, 0.05, 0x12161b, 0, bodyTop + cabH * 0.55, T.cabZ - cabLen * 0.02));
     }
 
     // lignes de portes, poignées, plaque avant, antenne
@@ -319,10 +469,21 @@ export class Car {
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
 
-    // headlamps
+    // phares (forme différente selon le type)
     const headParts = [];
     for (const sx of [-1, 1]) {
-      headParts.push(new THREE.BoxGeometry(0.33, 0.105, 0.06).translate(sx * (W / 2 - 0.34), bodyBase + T.bodyH * 0.72, L / 2 + 0.038));
+      if (T.wedge || T.spoiler) {
+        headParts.push(new THREE.BoxGeometry(0.42, 0.065, 0.06).translate(sx * (W / 2 - 0.35), bodyBase + T.bodyH * 0.78, L / 2 + 0.042));
+        headParts.push(new THREE.BoxGeometry(0.24, 0.05, 0.06).translate(sx * (W / 2 - 0.3), bodyBase + 0.16, L / 2 + 0.17));
+      } else if (T.offroad) {
+        const lamp = new THREE.CylinderGeometry(0.13, 0.13, 0.08, 14);
+        lamp.rotateX(Math.PI / 2);
+        lamp.translate(sx * (W / 2 - 0.37), bodyBase + T.bodyH * 0.76, L / 2 + 0.03);
+        headParts.push(lamp);
+      } else {
+        headParts.push(new THREE.BoxGeometry(0.33, 0.105, 0.06).translate(sx * (W / 2 - 0.34), bodyBase + T.bodyH * 0.72, L / 2 + 0.038));
+        headParts.push(new THREE.BoxGeometry(0.17, 0.065, 0.06).translate(sx * (W / 2 - 0.37), bodyBase + 0.165, L / 2 + 0.17));
+      }
     }
     const headMesh = new THREE.Mesh(mergeGeometries(headParts, false), headMaterial);
 
@@ -334,10 +495,32 @@ export class Car {
     for (const sx of [-1, 1]) {
       tailParts.push(new THREE.BoxGeometry(0.36, 0.1, 0.055).translate(sx * (W / 2 - 0.36), bodyBase + T.bodyH * 0.76, -L / 2 - 0.04));
     }
+    if (T.wedge || T.muscle) {
+      // bandeau de feux arrière sur toute la largeur
+      tailParts.push(new THREE.BoxGeometry(W * 0.62, 0.04, 0.055).translate(0, bodyBase + T.bodyH * 0.76, -L / 2 - 0.042));
+    }
     const tailMesh = new THREE.Mesh(mergeGeometries(tailParts, false), this.tailMat);
 
     this.bodyGroup = new THREE.Group();
     this.bodyGroup.add(bodyMesh, glassMesh, headMesh, tailMesh);
+    if (T.offroad) {
+      // rampe de phares sur le toit
+      const roofLights = [];
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.CylinderGeometry(0.075, 0.075, 0.08, 12);
+        g.rotateX(Math.PI / 2);
+        g.translate((i - 1.5) * 0.25, bodyTop + cabH + 0.2, T.cabZ + cabLen * 0.44);
+        roofLights.push(g);
+      }
+      this.bodyGroup.add(new THREE.Mesh(mergeGeometries(roofLights, false), headMaterial));
+    }
+    if (T.spare) {
+      // roue de secours sur la lunette arrière
+      const spare = new THREE.Mesh(createWheelGeometry(r * 0.98, 0.24), wheelMaterial);
+      spare.rotation.y = Math.PI / 2;
+      spare.position.set(W * 0.26, bodyBase + T.bodyH * 0.62, -L / 2 - 0.17);
+      this.bodyGroup.add(spare);
+    }
 
     // police sirens
     if (T.police) {
@@ -353,7 +536,8 @@ export class Car {
 
     // wheels
     this.wheels = [];
-    const wheelGeo = createWheelGeometry(r);
+    const wheelW = T.offroad ? 0.32 : (T.wedge || T.muscle) ? 0.3 : T.spoiler ? 0.28 : 0.26;
+    const wheelGeo = createWheelGeometry(r, wheelW);
     const zW = T.wheelbase / 2;
     const xW = W / 2 - 0.075;
     for (const [sx, isFront] of [[-1, true], [1, true], [-1, false], [1, false]]) {
@@ -593,6 +777,7 @@ export class Car {
   drive(dt, input) {
     if (this.wrecked) {
       this.vx *= Math.exp(-3 * dt); this.vz *= Math.exp(-3 * dt);
+      this.drifting = false; this.slip = 0;
       this._integrateOnly(dt);
       return;
     }
@@ -609,56 +794,79 @@ export class Car {
     let vLat = this.vx * rx + this.vz * rz;
     const prevLong = vLong;
 
-    // throttle / brake / reverse
-    if (throttle > 0.01) {
-      if (vLong < -0.7) { vLong += T.brake * throttle * dt; this.braking = true; }
+    // Pédale progressive : la puissance arrive en souplesse.
+    const lagRate = Math.abs(throttle) > Math.abs(this.throttleLag) ? 3.4 : 8.0;
+    this.throttleLag += clamp(throttle - this.throttleLag, -lagRate * dt, lagRate * dt);
+    const thr = this.throttleLag;
+
+    const surface = onRoad ? 1 : 0.6;
+    const maxSpeed = T.maxSpeed * (onRoad ? 1 : 0.58);
+    this.wheelspin = 0;
+
+    // Moteur : couple fort à mi-régime, chute vers la vitesse max.
+    if (thr > 0.01) {
+      if (vLong < -0.7) { vLong += T.brake * thr * dt; this.braking = true; }
       else {
-        const t = clamp(vLong / T.maxSpeed, 0, 1);
-        const force = T.accel * throttle * (1 - t * t * 0.93);
-        vLong += force * dt;
+        const t = clamp(vLong / maxSpeed, 0, 1);
+        const torque = Math.max(0, 1 - t * t * 0.9 - t * 0.06);
+        // patinage des roues : trop de gaz sur l'herbe
+        const spin = onRoad ? 0 : clamp(thr - 0.5, 0, 1) * 0.45;
+        this.wheelspin = spin;
+        vLong += T.accel * thr * torque * surface * (1 - spin) * dt;
       }
-    } else if (throttle < -0.01) {
-      if (vLong > 0.7) { vLong -= T.brake * (-throttle) * dt; this.braking = true; }
-      else {
-        const t = clamp(-vLong / 12, 0, 1);
-        vLong += T.accel * 0.62 * throttle * (1 - t * t * 0.9) * dt;
+    } else if (thr < -0.01) {
+      if (vLong > 0.7) { vLong -= T.brake * 0.68 * (-thr) * surface * dt; this.braking = true; }
+      else if (vLong > -9.5) {
+        const t = clamp(-vLong / 9.5, 0, 1);
+        vLong = Math.max(-9.5, vLong + T.accel * 0.55 * thr * (1 - t * t * 0.9) * surface * dt);
       }
     }
+    // frein moteur quand on relâche l'accélérateur
+    if (Math.abs(thr) < 0.06 && !this.handbrake) {
+      const eb = (0.9 + Math.abs(vLong) * 0.06) * dt;
+      if (Math.abs(vLong) <= eb) vLong = 0; else vLong -= Math.sign(vLong) * eb;
+    }
+    // frein à main : bloque l'essieu arrière
     if (this.handbrake) {
-      const dec = 20 * dt;
+      const dec = (onRoad ? 15 : 10) * dt;
       if (Math.abs(vLong) <= dec) vLong = 0; else vLong -= Math.sign(vLong) * dec;
       this.braking = true;
     }
-    // drag
-    const drag = onRoad ? 0.16 : 0.95;
-    vLong *= Math.exp(-drag * dt);
-    if (Math.abs(throttle) < 0.02 && Math.abs(vLong) < 0.6) vLong *= Math.exp(-3 * dt);
-    // lateral tyre grip
-    let grip = T.grip * (onRoad ? 1 : 0.6);
-    if (this.handbrake) grip = 1.25;
+    // résistance de l'air (v²) + roulement
+    const roll = onRoad ? 0.15 : 0.55;
+    vLong -= (vLong * Math.abs(vLong) * 0.0008 + vLong * roll) * dt;
+    if (Math.abs(thr) < 0.02 && Math.abs(vLong) < 0.25) vLong = 0;
+
+    // Adhérence latérale des pneus : le train arrière décroche au frein à main.
+    const speedAbs = Math.abs(vLong);
+    const gripBase = T.grip * surface;
+    const grip = this.handbrake ? gripBase * 0.2 : gripBase;
     vLat *= Math.exp(-grip * dt);
 
-    // steering
-    let maxSteer = 0.63 / (1 + Math.abs(vLong) * 0.052);
-    if (this.handbrake) maxSteer *= 1.18;
-    const targetSteer = steerIn * maxSteer;
-    const rate = 5.5;
-    this.steerAngle += clamp(targetSteer - this.steerAngle, -rate * dt, rate * dt);
+    // Direction : angle max qui diminue avec la vitesse, retour au centre rapide.
+    const steerLimit = (T.steerLock || 0.6) / (1 + speedAbs * 0.045);
+    const targetSteer = steerIn * steerLimit * (this.handbrake ? 1.22 : 1);
+    const steerRate = steerIn === 0 ? 9.5 : 6.5;
+    this.steerAngle += clamp(targetSteer - this.steerAngle, -steerRate * dt, steerRate * dt);
     this.steerInput = steerIn;
 
-    // yaw from bicycle model, limited by lateral acceleration
+    // Modèle bicyclette : lacet limité par l'adhérence latérale.
     let yawRate = (vLong * Math.tan(this.steerAngle) / T.wheelbase);
-    if (this.handbrake) yawRate *= 1.25;
-    const maxLat = this.handbrake ? 28 : 20;
-    const maxYaw = maxLat / Math.max(5, Math.abs(vLong));
+    if (this.handbrake) yawRate *= 1.45;
+    const maxLat = (this.handbrake ? 24 : 15) * surface;
+    const maxYaw = maxLat / Math.max(4, speedAbs);
     yawRate = clamp(yawRate, -maxYaw, maxYaw);
-    if (Math.abs(vLong) < 0.15) yawRate = 0;
+    if (speedAbs < 0.15) yawRate = 0;
+    // sous-virage : trop de gaz en appui réduit légèrement le lacet
+    if (!this.handbrake && thr > 0.75 && speedAbs > 12) yawRate *= 0.9;
 
     // recompose velocity in the old basis, then rotate the car
     this.vx = fx * vLong + rx * vLat;
     this.vz = fz * vLong + rz * vLat;
     this.heading += yawRate * dt;
     this.vLat = vLat;
+    this.slip = Math.abs(vLat);
+    this.drifting = this.slip > 3.2 && speedAbs > 4;
     this.lastAccel = (vLong - prevLong) / Math.max(dt, 0.001);
 
     this._integrateOnly(dt);
@@ -736,14 +944,14 @@ export class Car {
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.heading;
     // wheel spin and steering
-    this.wheelSpin += (this.speed / this.type.wheelR) * dt;
+    this.wheelSpin += (this.speed / this.type.wheelR + (this.wheelspin || 0) * 60) * dt;
     for (const w of this.wheels) {
       if (w.userData.front) w.rotation.y = this.steerAngle;
       w.rotation.x = this.wheelSpin;
     }
     // body roll & pitch
-    const rollTarget = clamp(-this.vLat * 0.011 - this.steerInput * Math.abs(this.speed) * 0.0014, -0.085, 0.085);
-    const pitchTarget = clamp(this.lastAccel * 0.0026, -0.035, 0.04);
+    const rollTarget = clamp(-this.vLat * 0.012 - this.steerInput * Math.abs(this.speed) * 0.0015, -0.095, 0.095);
+    const pitchTarget = clamp(this.lastAccel * 0.0028, -0.045, 0.045);
     this.bodyGroup.rotation.z += (rollTarget - this.bodyGroup.rotation.z) * Math.min(1, dt * 7);
     this.bodyGroup.rotation.x += (pitchTarget - this.bodyGroup.rotation.x) * Math.min(1, dt * 6);
     if (this.wrecked) {

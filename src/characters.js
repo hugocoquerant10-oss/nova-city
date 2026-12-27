@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeRng } from './textures.js';
+import { getWeaponGeo, weaponMaterial } from './weapons.js';
 
 // Matériaux PBR : les personnages réagissent au soleil, au ciel et aux néons.
 const personMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 });
 // Player-only material: slight emissive lift so the skin stays readable in shade, at dusk and at night.
 const playerMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.04, emissive: 0x161c22 });
-const gunMaterial = new THREE.MeshLambertMaterial({ color: 0x1b1e23 });
 
 function colorize(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -187,16 +187,6 @@ function buildTorsoGeo(o) {
   return mergeGeometries(parts, false);
 }
 
-function buildGunGeo() {
-  const parts = [];
-  parts.push(colorize(new THREE.BoxGeometry(0.052, 0.3, 0.075).translate(0, -0.77, 0.04), 0x20242a));
-  parts.push(colorize(new THREE.BoxGeometry(0.045, 0.15, 0.085).translate(0, -0.64, 0.09), 0x15171b));
-  parts.push(colorize(new THREE.BoxGeometry(0.032, 0.1, 0.065).translate(0, -0.64, 0.035), 0x2b3038));
-  return mergeGeometries(parts, false);
-}
-
-const gunGeoCache = { geo: null };
-
 export class Humanoid {
   constructor(opts = {}) {
     this.o = opts;
@@ -236,9 +226,10 @@ export class Humanoid {
     this.armL.add(armLMesh); this.armR.add(armRMesh);
 
     if (opts.gun) {
-      if (!gunGeoCache.geo) gunGeoCache.geo = buildGunGeo();
-      this.gunMesh = new THREE.Mesh(gunGeoCache.geo, gunMaterial);
+      this.weaponId = opts.weapon || 'pistol';
+      this.gunMesh = new THREE.Mesh(getWeaponGeo(this.weaponId), weaponMaterial);
       this.gunMesh.position.set(0, -0.58, 0.05);
+      this.gunMesh.castShadow = true;
       this.armR.add(this.gunMesh);
       this.hasGun = true;
     }
@@ -249,6 +240,13 @@ export class Humanoid {
 
   setGunVisible(v) {
     if (this.gunMesh) this.gunMesh.visible = v;
+  }
+
+  setWeapon(id) {
+    if (!this.gunMesh || !id) return;
+    if (id === this.weaponId) return;
+    this.weaponId = id;
+    this.gunMesh.geometry = getWeaponGeo(id);
   }
 
   animate(dt, moveSpeed = 0, opts = {}) {
@@ -295,7 +293,7 @@ export class Humanoid {
   }
 
   dispose() {
-    this.root.traverse((o) => { if (o.geometry && o.geometry !== gunGeoCache.geo) o.geometry.dispose(); });
+    this.root.traverse((o) => { if (o.geometry && o.material !== weaponMaterial) o.geometry.dispose(); });
   }
 }
 
