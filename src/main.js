@@ -44,6 +44,7 @@ const els = {
   evadeWrap: $('evadeWrap'), evadeBar: $('evadeBar'), reloadBar: $('reloadBar'),
   shop: $('shop'), shopKicker: $('shopKicker'), shopTitle: $('shopTitle'), shopSub: $('shopSub'), shopCash: $('shopCash'),
   shopBody: $('shopBody'), shopResult: $('shopResult'), shopClose: $('shopClose'),
+  cheatCode: $('cheatCode'), cheatApply: $('cheatApply'), cheatMsg: $('cheatMsg'), cheatBadge: $('cheatBadge'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2522,8 +2523,48 @@ function tryFire() {
 /* ------------------------------------------------------------------ */
 /* Player damage & vehicles                                            */
 /* ------------------------------------------------------------------ */
+/* ---- Triche : invincibilité (activée seulement par le code secret) ---- */
+const CHEAT_INVINCIBLE_CODE = 'bienvenue';
+let cheatInvincible = false;
+function setCheatInvincible(on) {
+  cheatInvincible = !!on;
+  if (els.cheatBadge) els.cheatBadge.classList.toggle('hidden', !cheatInvincible);
+  if (cheatInvincible) { player.health = player.maxHealth; player.armor = player.maxArmor; }
+  syncCheatMessage();
+}
+function syncCheatMessage() {
+  if (!els.cheatMsg) return;
+  els.cheatMsg.className = 'cheat-msg' + (cheatInvincible ? ' good' : '');
+  setText(els.cheatMsg, cheatInvincible ? 'Triche active : vous êtes invincible.' : '');
+}
+function applyCheatCode(raw) {
+  const code = String(raw || '').trim().toLowerCase();
+  if (!code) return false;
+  if (code === CHEAT_INVINCIBLE_CODE) {
+    const was = cheatInvincible;
+    setCheatInvincible(true);
+    els.cheatMsg.className = 'cheat-msg good';
+    if (was) setText(els.cheatMsg, 'Triche déjà active : vous êtes invincible.');
+    else {
+      setText(els.cheatMsg, 'Triche activée : vous êtes invincible.');
+      if (mode === 'playing') { toast('Triche activée : invincible.', 'good', 2600); audio.pickup(); }
+    }
+    return true;
+  }
+  els.cheatMsg.className = 'cheat-msg bad';
+  setText(els.cheatMsg, 'Code invalide.');
+  return false;
+}
+function submitCheatInput() {
+  const value = els.cheatCode ? els.cheatCode.value : '';
+  const ok = applyCheatCode(value);
+  if (els.cheatCode) els.cheatCode.value = '';
+  if (ok) audio.uiClick();
+}
+
 function damagePlayer(amount, sourceX, sourceZ, reason = '') {
   if (mode !== 'playing') return;
+  if (cheatInvincible) { player.health = player.maxHealth; return; }
   let dmg = amount;
   if (player.armor > 0) { const a = Math.min(player.armor, dmg * 0.7); player.armor -= a; dmg -= a; }
   player.health = Math.max(0, player.health - dmg);
@@ -3779,6 +3820,8 @@ function updatePauseStats() {
   setText(els.pauseMoney, formatMoney(money));
   setText(els.pauseMission, contractLabel(missionIndex));
   setText(els.pauseWanted, wanted.stars > 0 ? '★'.repeat(wanted.stars) + '☆'.repeat(5 - wanted.stars) : 'Aucune');
+  syncCheatMessage();
+  if (els.cheatBadge) els.cheatBadge.classList.toggle('hidden', !cheatInvincible);
 }
 function openControlsModal() { els.controlsModal.classList.remove('hidden'); }
 function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
@@ -3791,6 +3834,7 @@ function startGame(fresh = false) {
   sideJob = null;
   if (fresh) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
+    if (cheatInvincible) setCheatInvincible(false);
   } else hasProgress = true;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
@@ -3917,6 +3961,12 @@ els.btnResume.addEventListener('click', () => { audio.uiClick(); resumeGame(fals
 els.btnRestartMission.addEventListener('click', () => { audio.uiClick(); resumeGame(true); });
 els.btnMenu.addEventListener('click', () => { audio.uiClick(); gotoMenu(); });
 els.controlsModal.addEventListener('pointerdown', (e) => { if (e.target === els.controlsModal) closeControlsModal(); });
+els.cheatApply.addEventListener('click', (e) => { e.preventDefault(); submitCheatInput(); });
+els.cheatCode.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitCheatInput(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); els.cheatCode.blur(); }
+});
+els.cheatCode.addEventListener('input', () => { if (els.cheatMsg && !cheatInvincible && els.cheatMsg.textContent === 'Code invalide.') { els.cheatMsg.textContent = ''; els.cheatMsg.className = 'cheat-msg'; } });
 
 let lastT = performance.now(), fpsAcc = 0, fpsFrames = 0, fps = 60, errLogged = false;
 let frameMsAvg = 16.7, shadowTick = 0;
@@ -4087,6 +4137,7 @@ window.__nova = {
   },
   shadows(on) { renderer.shadowMap.enabled = !!on; world.sun.castShadow = !!on; renderer.shadowMap.needsUpdate = true; },
   hurt(n) { damagePlayer(Math.abs(Number(n)) || 0, player.pos.x, player.pos.z, 'Test'); },
+  get cheat() { return cheatInvincible; }, submitCheat(code) { return applyCheatCode(code); },
   bust() { busted(); },
   bench(k = 20) {
     const t0 = performance.now();

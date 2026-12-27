@@ -67,6 +67,7 @@
           <div class="wanted" id="wantedStars" aria-label="Niveau de recherche">
             <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
           </div>
+          <div class="cheat-badge hidden" id="cheatBadge">INVINCIBLE</div>
           <div class="evade hidden" id="evadeWrap"><span>ÉVASION</span><div class="evade-bar"><i id="evadeBar"></i></div></div>
         </div>
         <div class="cash-pill">
@@ -219,6 +220,14 @@
           <div><span>ARGENT</span><b id="pauseMoney">$500</b></div>
           <div><span>CONTRAT</span><b id="pauseMission">01 / 04</b></div>
           <div><span>RECHERCHE</span><b id="pauseWanted">Aucune</b></div>
+        </div>
+        <div class="cheat-box">
+          <label class="cheat-label" for="cheatCode">CODE SECRET</label>
+          <div class="cheat-row">
+            <input id="cheatCode" class="cheat-input" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Entrez un code…" />
+            <button id="cheatApply" class="cheat-btn" type="button">Valider</button>
+          </div>
+          <div id="cheatMsg" class="cheat-msg"></div>
         </div>
         <button id="btnResume" class="btn btn-primary"><span>Reprendre</span><small>Retour dans la ville</small></button>
         <button id="btnRestartMission" class="btn btn-ghost"><span>Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></button>
