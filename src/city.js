@@ -1793,38 +1793,58 @@ export class City {
   }
 
   _buildMergedCity() {
-    const addMesh = (geos, mat, cast = true, receive = true) => {
+    // Découpage en morceaux (130 m) : le moteur ne dessine que les morceaux visibles
+    // (champ de vision de la caméra et zone des ombres), au lieu de toute la ville à chaque image.
+    this.chunkMeshes = [];
+    const CHUNK = 130;
+    const addMesh = (geos, mat, cast = true, receive = true, key = '') => {
       if (!geos || geos.length === 0) return null;
-      const merged = mergeGeometries(geos, false);
-      if (!merged) { console.warn('merge failed'); return null; }
-      merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, mat);
-      mesh.castShadow = cast;
-      mesh.receiveShadow = receive;
-      this.scene.add(mesh);
-      return mesh;
+      const groups = new Map();
+      for (const g of geos) {
+        if (!g.boundingBox) g.computeBoundingBox();
+        const bb = g.boundingBox;
+        const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
+        const k = (sx > CHUNK || sz > CHUNK || !isFinite(sx))
+          ? 'big'
+          : Math.floor((bb.min.x + bb.max.x) * 0.5 / CHUNK) + ',' + Math.floor((bb.min.z + bb.max.z) * 0.5 / CHUNK);
+        let arr = groups.get(k);
+        if (!arr) { arr = []; groups.set(k, arr); }
+        arr.push(g);
+      }
+      for (const [k, arr] of groups) {
+        const merged = arr.length === 1 ? arr[0] : mergeGeometries(arr, false);
+        if (!merged) { console.warn('merge failed'); continue; }
+        merged.computeBoundingSphere();
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.castShadow = cast;
+        mesh.receiveShadow = receive;
+        mesh.matrixAutoUpdate = false;
+        this.scene.add(mesh);
+        this.chunkMeshes.push({ mesh, key, big: k === 'big' });
+      }
+      return null;
     };
     for (const [style, geos] of this.buckets) {
-      if (style === '__grass') { addMesh(geos, this.mat.grass, false, true); continue; }
-      if (style === '__gravel') { addMesh(geos, this.mat.gravel, false, true); continue; }
-      if (style === '__signatlas') { addMesh(geos, this.signAtlasMat, false, false); continue; }
-      if (style.startsWith('shop')) { addMesh(geos, this.shopMats[+style.slice(4)], false, true); continue; }
-      addMesh(geos, this.facadeMats[style], true, true);
+      if (style === '__grass') { addMesh(geos, this.mat.grass, false, true, 'ground'); continue; }
+      if (style === '__gravel') { addMesh(geos, this.mat.gravel, false, true, 'ground'); continue; }
+      if (style === '__signatlas') { addMesh(geos, this.signAtlasMat, false, false, 'sign'); continue; }
+      if (style.startsWith('shop')) { addMesh(geos, this.shopMats[+style.slice(4)], false, true, 'shop'); continue; }
+      addMesh(geos, this.facadeMats[style], true, true, 'facade');
     }
-    addMesh(this.roofBucket, this.mat.roof, false, true);
-    addMesh(this.roofPropBucket, this.mat.roofProp, true, false);
-    addMesh(this.sidewalkBucket, this.mat.sidewalk, false, true);
-    addMesh(this.yellowBucket, this.mat.yellow, false, false);
-    addMesh(this.whiteBucket, this.mat.white, false, false);
-    addMesh(this.concreteBucket, this.mat.concrete, false, true);
-    addMesh(this.benchWoodBucket, this.mat.wood, true, true);
-    addMesh(this.benchMetalBucket, this.mat.darkMetal, true, false);
-    addMesh(this.hedgeBucket, this.mat.hedge, true, true);
-    addMesh(this.detailBucket, this.mat.detail, true, true);
-    addMesh(this.stoneBucket, this.mat.stone, false, true);
-    addMesh(this.brickBucket, this.mat.brickWall, true, true);
-    addMesh(this.roofTileBucket, this.mat.roofTile, true, true);
-    addMesh(this.glassBucket, this.mat.glass, false, false);
+    addMesh(this.roofBucket, this.mat.roof, false, true, 'roof');
+    addMesh(this.roofPropBucket, this.mat.roofProp, true, false, 'prop');
+    addMesh(this.sidewalkBucket, this.mat.sidewalk, false, true, 'ground');
+    addMesh(this.yellowBucket, this.mat.yellow, false, false, 'ground');
+    addMesh(this.whiteBucket, this.mat.white, false, false, 'ground');
+    addMesh(this.concreteBucket, this.mat.concrete, false, true, 'ground');
+    addMesh(this.benchWoodBucket, this.mat.wood, true, true, 'prop');
+    addMesh(this.benchMetalBucket, this.mat.darkMetal, true, false, 'prop');
+    addMesh(this.hedgeBucket, this.mat.hedge, true, true, 'prop');
+    addMesh(this.detailBucket, this.mat.detail, true, true, 'detail');
+    addMesh(this.stoneBucket, this.mat.stone, false, true, 'facade');
+    addMesh(this.brickBucket, this.mat.brickWall, true, true, 'facade');
+    addMesh(this.roofTileBucket, this.mat.roofTile, true, true, 'roof');
+    addMesh(this.glassBucket, this.mat.glass, false, false, 'facade');
 
     this._placeBillboardsAndSigns();
   }
@@ -2667,6 +2687,8 @@ export class City {
     cam.updateProjectionMatrix();
     this.sun.shadow.normalBias = high ? 0.05 : 0.07;
     this.sun.castShadow = true;
+    // En mode fluide : les petits reliefs (corniches, auvents, appuis) ne projettent plus d'ombre.
+    if (this.chunkMeshes) for (const c of this.chunkMeshes) if (c.key === 'detail') c.mesh.castShadow = high;
     // En mode fluide : 3 lumières seulement (ciel, soleil, phares).
     this.lampBoost = high;
     this.lampLights.forEach((l) => { l.visible = high; if (!high) l.intensity = 0; });

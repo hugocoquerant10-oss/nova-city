@@ -159,11 +159,13 @@ composer.addPass(gradePass);
 /* Persistent state                                                    */
 /* ------------------------------------------------------------------ */
 const SAVE_KEY = 'novacity-save-v1';
+// Appareil modeste (peu de mémoire ou peu de cœurs) : on démarre directement en mode fluide.
+const LOW_END = (typeof navigator !== 'undefined') && (((navigator.deviceMemory || 8) <= 4) || ((navigator.hardwareConcurrency || 8) <= 4));
 function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return Math.max(a, Math.min(b, v)); }
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: LOW_END ? 'perf' : 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -179,7 +181,7 @@ function loadSave() {
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: LOW_END ? 'perf' : 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
   }
 }
 const loadedSave = loadSave();
