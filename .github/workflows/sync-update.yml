@@ -12,7 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download and extract
         run: |
-          curl -fsSL "https://nova-city-obfnjz-preview.freebuff.site/nova-sync.tar.gz?v=6" -o /tmp/nova-sync.tar.gz
+          curl -fsSL "https://nova-city-obfnjz-preview.freebuff.site/nova-sync.tar.gz?v=7" -o /tmp/nova-sync.tar.gz
+          head -c 2 /tmp/nova-sync.tar.gz | od -An -tx1
           tar -xzf /tmp/nova-sync.tar.gz -C .
       - name: Commit
         run: |
