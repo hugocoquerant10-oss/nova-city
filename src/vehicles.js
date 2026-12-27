@@ -69,6 +69,90 @@ export const CAR_TYPES = {
     L: 4.68, W: 1.98, wheelbase: 2.8, wheelR: 0.37, bodyH: 0.56, cabH: 0.5, cabLen: 2.22,
     topLen: 1.36, topRatio: 0.73, cabZ: -0.12, roofShift: -0.1, hoodLen: 0.28, trunkLen: 0.2, H: 1.45, police: true,
   },
+  fiamma: {
+    label: 'Fiamma Rossa', maxSpeed: 57, accel: 20.4, brake: 32, grip: 9.5, mass: 0.9, steerLock: 0.53,
+    L: 4.62, W: 2.0, wheelbase: 2.65, wheelR: 0.35, bodyH: 0.44, cabH: 0.4, cabLen: 1.95,
+    topLen: 1.0, topRatio: 0.68, cabZ: -0.2, roofShift: -0.2, hoodLen: 0.36, trunkLen: 0.16, H: 1.21,
+    italia: true, paint: 0xc21f24,
+  },
+  toro: {
+    label: 'Toro V12', maxSpeed: 59, accel: 21.5, brake: 33, grip: 9.8, mass: 0.9, steerLock: 0.52,
+    L: 4.78, W: 2.06, wheelbase: 2.7, wheelR: 0.36, bodyH: 0.38, cabH: 0.36, cabLen: 1.78,
+    topLen: 0.62, topRatio: 0.62, cabZ: -0.16, roofShift: -0.24, hoodLen: 0.35, trunkLen: 0.17, H: 1.08,
+    wedge: true, toro: true, paint: 0xf0c419,
+  },
+  classeg: {
+    label: 'Classe G', maxSpeed: 42, accel: 12.0, brake: 27, grip: 7.4, mass: 1.6, steerLock: 0.6,
+    L: 4.66, W: 1.94, wheelbase: 2.89, wheelR: 0.43, bodyH: 0.9, cabH: 0.8, cabLen: 2.72,
+    topLen: 2.66, topRatio: 0.94, cabZ: -0.42, roofShift: 0.0, hoodLen: 0.18, trunkLen: 0.03, H: 2.12,
+    boxy: true, spare: true, paint: 0x3d4a57,
+  },
+  etoile: {
+    label: 'Étoile CLS', maxSpeed: 48, accel: 15.2, brake: 29, grip: 8.6, mass: 1.2, steerLock: 0.57,
+    L: 4.98, W: 1.92, wheelbase: 2.94, wheelR: 0.37, bodyH: 0.56, cabH: 0.48, cabLen: 2.45,
+    topLen: 1.35, topRatio: 0.66, cabZ: -0.16, roofShift: -0.3, hoodLen: 0.32, trunkLen: 0.15, H: 1.42,
+    lux: true, paint: 0xaeb6bd,
+  },
+  coupeM: {
+    label: 'Coupé M', maxSpeed: 52, accel: 17.6, brake: 30, grip: 9.0, mass: 1.1, steerLock: 0.55,
+    L: 4.8, W: 1.9, wheelbase: 2.85, wheelR: 0.36, bodyH: 0.52, cabH: 0.46, cabLen: 2.05,
+    topLen: 1.18, topRatio: 0.7, cabZ: -0.24, roofShift: -0.24, hoodLen: 0.34, trunkLen: 0.17, H: 1.36,
+    coupe: true, spoiler: true, paint: 0x2f6fb5,
+  },
+  roadster: {
+    label: 'Roadster 911', maxSpeed: 54, accel: 18.6, brake: 31, grip: 9.4, mass: 0.98, steerLock: 0.55,
+    L: 4.52, W: 1.9, wheelbase: 2.48, wheelR: 0.36, bodyH: 0.46, cabH: 0.44, cabLen: 2.15,
+    topLen: 1.12, topRatio: 0.7, cabZ: -0.1, roofShift: -0.14, hoodLen: 0.16, trunkLen: 0.28, H: 1.28,
+    roundsport: true, paint: 0xd8d9da,
+  },
+  grantour: {
+    label: 'Gran Turismo', maxSpeed: 53, accel: 18.2, brake: 30, grip: 9.1, mass: 1.05, steerLock: 0.54,
+    L: 4.74, W: 1.96, wheelbase: 2.8, wheelR: 0.36, bodyH: 0.47, cabH: 0.43, cabLen: 2.05,
+    topLen: 1.02, topRatio: 0.68, cabZ: -0.32, roofShift: -0.2, hoodLen: 0.36, trunkLen: 0.14, H: 1.3,
+    gt: true, paint: 0x2f8a5c,
+  },
+  cinq: {
+    label: 'Cinquecento', maxSpeed: 28, accel: 8.2, brake: 22, grip: 8.0, mass: 0.72, steerLock: 0.68,
+    L: 3.55, W: 1.63, wheelbase: 2.3, wheelR: 0.28, bodyH: 0.62, cabH: 0.66, cabLen: 2.05,
+    topLen: 1.55, topRatio: 0.8, cabZ: -0.06, roofShift: -0.12, hoodLen: 0.18, trunkLen: 0.03, H: 1.49,
+    hatch: true, retro: true, paint: 0x8ec9d6,
+  },
+  mini: {
+    label: 'Mini Urbaine', maxSpeed: 34, accel: 10.4, brake: 25, grip: 8.6, mass: 0.82, steerLock: 0.66,
+    L: 3.86, W: 1.75, wheelbase: 2.5, wheelR: 0.31, bodyH: 0.58, cabH: 0.58, cabLen: 2.1,
+    topLen: 1.7, topRatio: 0.8, cabZ: -0.02, roofShift: -0.08, hoodLen: 0.2, trunkLen: 0.03, H: 1.48,
+    hatch: true, mini: true, paint: 0xb63a32,
+  },
+  gti: {
+    label: 'GTI Sport', maxSpeed: 46, accel: 14.8, brake: 28, grip: 8.7, mass: 0.98, steerLock: 0.6,
+    L: 4.25, W: 1.8, wheelbase: 2.62, wheelR: 0.33, bodyH: 0.56, cabH: 0.54, cabLen: 2.25,
+    topLen: 1.72, topRatio: 0.78, cabZ: -0.16, roofShift: -0.1, hoodLen: 0.25, trunkLen: 0.03, H: 1.46,
+    hatch: true, gti: true, paint: 0xe8e9ea,
+  },
+  ev: {
+    label: 'Volt EV', maxSpeed: 48, accel: 17.0, brake: 30, grip: 8.9, mass: 1.35, steerLock: 0.58,
+    L: 4.82, W: 1.94, wheelbase: 2.95, wheelR: 0.37, bodyH: 0.55, cabH: 0.5, cabLen: 2.9,
+    topLen: 1.9, topRatio: 0.72, cabZ: -0.1, roofShift: -0.2, hoodLen: 0.18, trunkLen: 0.12, H: 1.45,
+    ev: true, paint: 0x8d949b,
+  },
+  suvcoupe: {
+    label: 'SUV Coupé', maxSpeed: 46, accel: 13.8, brake: 28, grip: 7.9, mass: 1.55, steerLock: 0.58,
+    L: 4.98, W: 2.0, wheelbase: 2.98, wheelR: 0.44, bodyH: 0.78, cabH: 0.6, cabLen: 2.9,
+    topLen: 1.85, topRatio: 0.72, cabZ: -0.36, roofShift: -0.28, hoodLen: 0.27, trunkLen: 0.06, H: 1.72,
+    hatch: true, suvcoupe: true, paint: 0x3b7ea1,
+  },
+  pickus: {
+    label: 'Pick-up US', maxSpeed: 40, accel: 11.2, brake: 26, grip: 7.2, mass: 1.7, steerLock: 0.6,
+    L: 5.6, W: 2.12, wheelbase: 3.45, wheelR: 0.46, bodyH: 0.8, cabH: 0.68, cabLen: 2.2,
+    topLen: 1.9, topRatio: 0.86, cabZ: 0.42, roofShift: -0.06, hoodLen: 0.22, trunkLen: 0.3, H: 2.0,
+    bed: true, pickus: true, paint: 0x9e2f2f,
+  },
+  luxcoupe: {
+    label: 'Grand Coupé', maxSpeed: 50, accel: 15.6, brake: 29, grip: 8.4, mass: 1.45, steerLock: 0.56,
+    L: 5.1, W: 1.98, wheelbase: 3.0, wheelR: 0.39, bodyH: 0.62, cabH: 0.5, cabLen: 2.6,
+    topLen: 1.6, topRatio: 0.72, cabZ: -0.34, roofShift: -0.2, hoodLen: 0.33, trunkLen: 0.18, H: 1.5,
+    luxcoupe: true, paint: 0x1f5559,
+  },
 };
 
 const glassMaterial = new THREE.MeshStandardMaterial({
@@ -83,6 +167,7 @@ const headMaterial = new THREE.MeshStandardMaterial({
 });
 const tireMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.45 });
 const wheelMaterial = tireMaterial;
+const interiorMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.62, metalness: 0.28 });
 const shadowTex = createGlowTexture();
 
 export function setVehicleNight(night) {
@@ -224,6 +309,7 @@ export class Car {
     const bodyTop = bodyBase + T.bodyH;
     const paint = this.color;
     const trim = 0x14171b;
+    const chrome = 0xcfd6dd;
     const parts = [];
 
     // main body
@@ -282,7 +368,7 @@ export class Car {
     const glassMesh = new THREE.Mesh(extraGlass.length ? mergeGeometries([glassGeo, ...extraGlass], false) : glassGeo, glassMaterial);
 
     // roof
-    const roofC = T.police ? 0x15181d : paint;
+    const roofC = T.police ? 0x15181d : (T.retro || T.mini) ? 0xf1eee6 : T.ev ? 0x11161c : paint;
     parts.push(paintGeo(new THREE.BoxGeometry(topW * 0.95, 0.07, topLen * 0.94).translate(0, bodyTop + cabH + 0.03, T.cabZ + T.roofShift), roofC));
     // pillars
     const pillarColor = T.police ? 0x15181d : paint;
@@ -308,8 +394,9 @@ export class Car {
     }
 
     // bumpers, skirts, grille, plate
+    const bumperCol = (T.retro || T.mini || T.lux || T.luxcoupe || T.pickus || T.gt) ? chrome : trim;
     for (const sz of [-1, 1]) {
-      parts.push(coloredBox(W * 0.97, 0.16, 0.24, trim, 0, bodyBase + 0.15, sz * (L / 2 + 0.04)));
+      parts.push(coloredBox(W * 0.97, 0.16, 0.24, bumperCol, 0, bodyBase + 0.15, sz * (L / 2 + 0.04)));
     }
     for (const sx of [-1, 1]) {
       parts.push(coloredBox(0.06, 0.1, L * 0.56, trim, sx * (W / 2 + 0.015), bodyBase + 0.04, 0));
@@ -317,7 +404,7 @@ export class Car {
     parts.push(coloredBox(W * 0.42, 0.13, 0.06, trim, 0, bodyBase + T.bodyH * 0.62, L / 2 + 0.045));
     parts.push(coloredBox(0.52, 0.13, 0.035, 0xd8d8d2, 0, bodyBase + 0.22, -L / 2 - 0.06));
     // exhaust
-    {
+    if (!T.ev) {
       const ex = new THREE.CylinderGeometry(0.055, 0.055, 0.18, 8);
       ex.rotateX(Math.PI / 2);
       ex.translate(-W * 0.27, bodyBase + 0.02, -L / 2 - 0.04);
@@ -325,7 +412,6 @@ export class Car {
     }
 
     // --- détails propres à chaque type de voiture ---
-    const chrome = 0xcfd6dd;
     // baguette chromée sous les vitres
     if (!T.offroad && !T.wedge) {
       for (const sx of [-1, 1]) {
@@ -354,7 +440,7 @@ export class Car {
         parts.push(paintGeo(ex, 0x7d848c));
       }
       // aileron proéminent
-      parts.push(coloredBox(W * 0.96, 0.05, 0.36, paint, 0, bodyTop + cabH + 0.43, -L / 2 + 0.16, 0.1));
+      parts.push(coloredBox(W * 0.96, 0.05, 0.36, T.toro ? 0x16191e : paint, 0, bodyTop + cabH + 0.43, -L / 2 + 0.16, 0.1));
       for (const sx of [-1, 1]) parts.push(coloredBox(0.04, 0.16, 0.4, trim, sx * W * 0.47, bodyTop + cabH + 0.4, -L / 2 + 0.16));
       // entrée d'air de toit
       parts.push(coloredBox(0.26, 0.07, 0.34, trim, 0, bodyTop + cabH + 0.075, T.cabZ + T.roofShift - topLen * 0.18));
@@ -382,7 +468,7 @@ export class Car {
     }
     if (T.hatch) {
       // becquet de toit + bas de caisse
-      parts.push(coloredBox(topW * 0.9, 0.05, 0.22, paint, 0, bodyTop + cabH + 0.09, T.cabZ + T.roofShift - topLen / 2 - 0.02, 0.22));
+      parts.push(coloredBox(topW * 0.9, 0.05, 0.22, (T.suvcoupe || T.gti) ? 0x15181c : paint, 0, bodyTop + cabH + 0.09, T.cabZ + T.roofShift - topLen / 2 - 0.02, 0.22));
       for (const sx of [-1, 1]) parts.push(coloredBox(0.07, 0.14, L * 0.5, trim, sx * (W / 2 + 0.012), bodyBase + 0.06, 0));
     }
     if (T.offroad) {
@@ -416,6 +502,199 @@ export class Car {
       parts.push(coloredBox(W * 0.86, cabH * 0.72, 0.05, 0x12161b, 0, bodyTop + cabH * 0.55, T.cabZ - cabLen * 0.02));
     }
 
+    // --- Nouveaux modèles : styles inspirés des grandes sportives et citadines ---
+    if (T.retro || T.mini) {
+      // ailes bombées, toit contrasté et détails chromés
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const arch = new THREE.SphereGeometry(r * 0.7, 12, 8);
+          arch.scale(0.5, 1, 1.22);
+          arch.translate(sx * (W / 2 - 0.02), r * 1.08, sz * T.wheelbase / 2);
+          parts.push(paintGeo(arch, paint));
+        }
+        parts.push(coloredBox(0.03, 0.035, L * 0.62, chrome, sx * (W / 2 + 0.01), bodyBase + T.bodyH * 0.56, 0));
+      }
+      parts.push(coloredBox(W * 0.92, 0.07, 0.12, chrome, 0, bodyBase + 0.24, -L / 2 - 0.12));
+      parts.push(coloredBox(topW * 0.62, 0.025, topLen * 0.5, 0x11161c, 0, bodyTop + cabH + 0.072, T.cabZ + T.roofShift));
+      const badge = new THREE.CylinderGeometry(0.07, 0.07, 0.03, 12);
+      badge.rotateX(Math.PI / 2);
+      badge.translate(0, bodyBase + T.bodyH * 0.66, L / 2 + 0.075);
+      parts.push(paintGeo(badge, chrome));
+    }
+    if (T.boxy) {
+      // Classe G : ailes carrées, marches-pieds, galerie, grille à lamelles, charnières
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          parts.push(coloredBox(0.16, 0.16, 1.04, 0x1a1e23, sx * (W / 2 + 0.02), r * 1.2, sz * T.wheelbase / 2));
+        }
+        parts.push(coloredBox(0.22, 0.06, 1.5, 0x2a2f36, sx * (W / 2 + 0.1), bodyBase - 0.02, 0));
+        parts.push(coloredBox(0.06, 0.07, topLen * 0.86, 0x1c2127, sx * W * 0.4, bodyTop + cabH + 0.1, T.cabZ + T.roofShift));
+        parts.push(coloredBox(0.04, 0.09, 0.18, 0x11151a, sx * (W / 2 + 0.02), bodyBase + T.bodyH * 0.7, T.cabZ + cabLen * 0.3));
+        parts.push(coloredBox(0.04, 0.09, 0.18, 0x11151a, sx * (W / 2 + 0.02), bodyBase + T.bodyH * 0.7, T.cabZ - cabLen * 0.34));
+        parts.push(coloredBox(0.05, T.bodyH * 0.42, L * 0.8, 0x14181d, sx * (W / 2 + 0.006), bodyBase + T.bodyH * 0.36, 0));
+        parts.push(coloredBox(0.14, 0.05, 0.1, 0xff9b24, sx * (W / 2 - 0.2), bodyTop + 0.1, L / 2 - 0.32));
+      }
+      parts.push(coloredBox(W * 0.46, 0.36, 0.05, 0x11151a, 0, bodyBase + T.bodyH * 0.62, L / 2 + 0.055));
+      for (const yy of [-0.11, 0, 0.11]) {
+        parts.push(coloredBox(W * 0.44, 0.03, 0.06, chrome, 0, bodyBase + T.bodyH * 0.62 + yy, L / 2 + 0.06));
+      }
+      const starRing = new THREE.TorusGeometry(0.105, 0.022, 6, 18);
+      starRing.translate(0, bodyBase + T.bodyH * 0.62, L / 2 + 0.085);
+      parts.push(paintGeo(starRing, chrome));
+    }
+    if (T.lux || T.luxcoupe) {
+      // calandre chromée, étoile, ornement de capot et double sortie
+      const gw = T.luxcoupe ? W * 0.5 : W * 0.42;
+      parts.push(coloredBox(gw + 0.08, 0.26, 0.05, 0x11151a, 0, bodyBase + T.bodyH * 0.6, L / 2 + 0.055));
+      parts.push(coloredBox(gw + 0.1, 0.3, 0.03, chrome, 0, bodyBase + T.bodyH * 0.6, L / 2 + 0.045));
+      for (const yy of [-0.08, 0, 0.08]) {
+        parts.push(coloredBox(gw, 0.025, 0.06, chrome, 0, bodyBase + T.bodyH * 0.6 + yy, L / 2 + 0.062));
+      }
+      const emblem = new THREE.TorusGeometry(0.095, 0.02, 6, 20);
+      emblem.translate(0, bodyBase + T.bodyH * 0.6, L / 2 + 0.08);
+      parts.push(paintGeo(emblem, chrome));
+      parts.push(coloredBox(0.022, 0.17, 0.02, chrome, 0, bodyBase + T.bodyH * 0.6, L / 2 + 0.078));
+      parts.push(coloredBox(0.17, 0.022, 0.02, chrome, 0, bodyBase + T.bodyH * 0.6, L / 2 + 0.078));
+      const orn = new THREE.CylinderGeometry(0.012, 0.03, 0.05, 6);
+      orn.translate(0, bodyTop + 0.09, L / 2 - 0.16);
+      parts.push(paintGeo(orn, chrome));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.02, 0.03, L * 0.8, chrome, sx * (W / 2 + 0.008), bodyBase + T.bodyH * 0.5, 0));
+        parts.push(coloredBox(0.025, 0.04, cabLen * 0.92, chrome, sx * ((bottomW + topW) / 4 + 0.001), bodyTop + cabH * 0.5, T.cabZ + T.roofShift * 0.5));
+        const ex = new THREE.CylinderGeometry(0.052, 0.052, 0.2, 10);
+        ex.rotateX(Math.PI / 2);
+        ex.translate(sx * W * 0.27, bodyBase + 0.05, -L / 2 - 0.06);
+        parts.push(paintGeo(ex, chrome));
+      }
+    }
+    if (T.gt) {
+      // Gran Turismo : large grille basse, ouïes latérales, becquet intégré
+      parts.push(coloredBox(W * 0.62, 0.2, 0.05, 0x11151a, 0, bodyBase + T.bodyH * 0.42, L / 2 + 0.055));
+      parts.push(coloredBox(W * 0.66, 0.03, 0.06, chrome, 0, bodyBase + T.bodyH * 0.42 + 0.11, L / 2 + 0.062));
+      for (const sx of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          parts.push(coloredBox(0.035, 0.03, 0.26, 0x15181c, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.58, 0.62 - i * 0.1));
+        }
+        const ex = new THREE.CylinderGeometry(0.055, 0.055, 0.2, 10);
+        ex.rotateX(Math.PI / 2);
+        ex.translate(sx * W * 0.25, bodyBase + 0.05, -L / 2 - 0.07);
+        parts.push(paintGeo(ex, chrome));
+      }
+      parts.push(coloredBox(W * 0.84, 0.05, 0.3, paint, 0, bodyTop + 0.12, -L / 2 + 0.14, 0.24));
+    }
+    if (T.roundsport) {
+      // Roadster 911 : capot arrière à lamelles, aileron intégré, ouïes latérales
+      for (let i = 0; i < 6; i++) {
+        parts.push(coloredBox(W * 0.52, 0.02, 0.045, 0x13171c, 0, bodyTop + 0.075, -L * 0.3 - i * 0.085));
+      }
+      parts.push(coloredBox(W * 0.86, 0.06, 0.26, paint, 0, bodyTop + 0.12, -L / 2 + 0.12, 0.2));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.07, 0.18, 0.5, 0x14181d, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.55, -L * 0.22));
+      }
+    }
+    if (T.italia) {
+      // Fiamma Rossa : capot plongeant à écope, prises d'air latérales, diffuseur, 4 sorties
+      parts.push(coloredBox(W * 0.98, 0.05, 0.36, trim, 0, bodyBase + 0.02, L / 2 + 0.06));
+      parts.push(coloredBox(W * 0.6, 0.16, 0.06, 0x11151a, 0, bodyBase + T.bodyH * 0.42, L / 2 + 0.06));
+      parts.push(paintGeo(taperedBodyGeo(0.6, 0.46, 0.09, 0.8, 0.6, -0.03).translate(0, bodyTop + 0.075, L * 0.24), paint));
+      parts.push(coloredBox(0.36, 0.045, 0.06, 0x11151a, 0, bodyTop + 0.085, L * 0.24 + 0.34));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.07, 0.2, 0.56, 0x11151a, sx * (W / 2 + 0.014), bodyBase + T.bodyH * 0.56, -L * 0.2));
+        parts.push(coloredBox(0.02, 0.035, 0.48, paint, sx * (W / 2 + 0.052), bodyBase + T.bodyH * 0.8, -L * 0.2));
+        parts.push(coloredBox(0.03, 0.1, 0.085, 0xf2c21a, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.66, T.cabZ + cabLen * 0.48));
+        parts.push(coloredBox(0.034, 0.045, 0.04, 0x11151a, sx * (W / 2 + 0.014), bodyBase + T.bodyH * 0.66, T.cabZ + cabLen * 0.48));
+        for (const dx of [0.16, 0.25]) {
+          const ex = new THREE.CylinderGeometry(0.05, 0.05, 0.2, 10);
+          ex.rotateX(Math.PI / 2);
+          ex.translate(sx * W * dx, bodyBase + 0.08, -L / 2 - 0.08);
+          parts.push(paintGeo(ex, chrome));
+        }
+      }
+      parts.push(coloredBox(W * 0.86, 0.05, 0.26, paint, 0, bodyTop + 0.12, -L / 2 + 0.13, 0.26));
+      parts.push(coloredBox(W * 0.9, 0.05, 0.32, trim, 0, bodyBase + 0.03, -L / 2 - 0.06));
+      for (let i = -2; i <= 2; i++) {
+        parts.push(coloredBox(0.04, 0.11, 0.28, trim, i * W * 0.15, bodyBase + 0.1, -L / 2 - 0.05));
+      }
+    }
+    if (T.toro) {
+      // Toro V12 : lignes anguleuses, sortie centrale hexagonale, prises d'air XXL
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.1, 0.26, 0.8, 0x11151a, sx * (W / 2 + 0.016), bodyBase + T.bodyH * 0.56, -L * 0.16));
+        parts.push(coloredBox(0.03, 0.04, 0.72, paint, sx * (W / 2 + 0.062), bodyBase + T.bodyH * 0.82, -L * 0.16));
+        parts.push(coloredBox(0.03, 0.02, L * 0.26, 0x15181c, sx * 0.36, bodyTop + 0.07, L * 0.3));
+      }
+      const centerEx = new THREE.CylinderGeometry(0.075, 0.075, 0.16, 6);
+      centerEx.rotateX(Math.PI / 2);
+      centerEx.translate(0, bodyBase + 0.16, -L / 2 - 0.09);
+      parts.push(paintGeo(centerEx, 0x2a2e34));
+    }
+    if (T.coupe) {
+      // Coupé M : double calandre réniforme, toit carbone, 4 sorties
+      parts.push(coloredBox(topW * 0.82, 0.02, topLen * 0.8, 0x111418, 0, bodyTop + cabH + 0.072, T.cabZ + T.roofShift));
+      parts.push(coloredBox(W * 0.9, 0.05, 0.3, trim, 0, bodyBase + 0.02, L / 2 + 0.05));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(W * 0.15, 0.3, 0.06, 0x11151a, sx * W * 0.105, bodyBase + T.bodyH * 0.6, L / 2 + 0.055));
+        parts.push(coloredBox(W * 0.17, 0.03, 0.03, chrome, sx * W * 0.105, bodyBase + T.bodyH * 0.6 + 0.16, L / 2 + 0.05));
+        parts.push(coloredBox(0.035, 0.09, 0.3, 0x15181c, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.6, 0.5));
+        parts.push(coloredBox(0.24, 0.035, L * 0.24, paint, sx * 0.3, bodyTop + 0.075, L * 0.3));
+        for (const dx of [0.18, 0.27]) {
+          const ex = new THREE.CylinderGeometry(0.048, 0.048, 0.2, 10);
+          ex.rotateX(Math.PI / 2);
+          ex.translate(sx * W * dx, bodyBase + 0.05, -L / 2 - 0.07);
+          parts.push(paintGeo(ex, 0x2f333a));
+        }
+      }
+    }
+    if (T.gti) {
+      // GTI : liseré rouge, grille sombre, double sortie
+      parts.push(coloredBox(W * 0.5, 0.12, 0.05, 0x11151a, 0, bodyBase + T.bodyH * 0.6, L / 2 + 0.055));
+      parts.push(coloredBox(W * 0.5, 0.03, 0.06, 0xd8312b, 0, bodyBase + T.bodyH * 0.6 + 0.075, L / 2 + 0.06));
+      parts.push(coloredBox(topW * 0.72, 0.02, 0.08, 0xd8312b, 0, bodyTop + cabH + 0.078, T.cabZ + T.roofShift - topLen * 0.42));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.035, 0.03, L * 0.5, 0x15181c, sx * (W / 2 + 0.012), bodyBase + T.bodyH * 0.5, 0));
+        const ex = new THREE.CylinderGeometry(0.05, 0.05, 0.2, 10);
+        ex.rotateX(Math.PI / 2);
+        ex.translate(sx * W * 0.24, bodyBase + 0.05, -L / 2 - 0.07);
+        parts.push(paintGeo(ex, chrome));
+      }
+    }
+    if (T.ev) {
+      // Volt EV : face lisse, prises d'air basses, soubassement plein
+      parts.push(coloredBox(W * 0.56, 0.14, 0.05, 0x11151a, 0, bodyBase + 0.22, L / 2 + 0.055));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.03, T.bodyH * 0.5, L * 0.5, 0x18202a, sx * (W / 2 + 0.005), bodyBase + T.bodyH * 0.42, 0));
+      }
+    }
+    if (T.suvcoupe) {
+      // SUV Coupé : bouclier sport, diffuseur, quadruple sortie, passages de roue noirs
+      parts.push(coloredBox(W * 0.56, 0.2, 0.06, 0x11151a, 0, bodyBase + T.bodyH * 0.56, L / 2 + 0.055));
+      for (const yy of [-0.05, 0.05]) parts.push(coloredBox(W * 0.54, 0.025, 0.06, chrome, 0, bodyBase + T.bodyH * 0.56 + yy, L / 2 + 0.06));
+      parts.push(coloredBox(W * 0.86, 0.05, 0.3, trim, 0, bodyBase + 0.04, -L / 2 - 0.05));
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          parts.push(coloredBox(0.1, 0.18, 1.02, 0x15181c, sx * (W / 2 + 0.014), r + 0.02, sz * T.wheelbase / 2));
+        }
+        parts.push(coloredBox(0.035, 0.1, 0.34, 0x15181c, sx * (W / 2 + 0.014), bodyBase + T.bodyH * 0.6, 0.72));
+        for (const dx of [0.18, 0.27]) {
+          const ex = new THREE.CylinderGeometry(0.052, 0.052, 0.2, 10);
+          ex.rotateX(Math.PI / 2);
+          ex.translate(sx * W * dx, bodyBase + 0.07, -L / 2 - 0.07);
+          parts.push(paintGeo(ex, chrome));
+        }
+      }
+    }
+    if (T.pickus) {
+      // Pick-up US : calandre massive chromée, barre de benne, marches-pieds
+      parts.push(coloredBox(W * 0.66, 0.34, 0.06, 0x11151a, 0, bodyBase + T.bodyH * 0.66, L / 2 + 0.06));
+      parts.push(coloredBox(W * 0.7, 0.36, 0.035, chrome, 0, bodyBase + T.bodyH * 0.66, L / 2 + 0.05));
+      for (const yy of [-0.1, 0, 0.1]) parts.push(coloredBox(W * 0.66, 0.035, 0.07, chrome, 0, bodyBase + T.bodyH * 0.66 + yy, L / 2 + 0.065));
+      parts.push(coloredBox(W * 0.7, 0.05, 0.07, 0x1c2127, 0, bodyTop + 0.37, T.cabZ - cabLen / 2 - 0.14));
+      parts.push(coloredBox(W * 0.72, 0.06, 0.08, chrome, 0, bodyTop + 0.06, -L / 2 - 0.02));
+      for (const sx of [-1, 1]) {
+        parts.push(coloredBox(0.18, 0.06, L * 0.36, 0x2a2f36, sx * (W / 2 + 0.07), bodyBase - 0.02, 0.15));
+        parts.push(coloredBox(0.05, 0.34, 0.07, 0x1c2127, sx * W * 0.34, bodyTop + 0.2, T.cabZ - cabLen / 2 - 0.14));
+      }
+    }
     // lignes de portes, poignées, plaque avant, antenne
     {
       const beltY = bodyBase + T.bodyH * 0.74;
@@ -455,7 +734,7 @@ export class Car {
       parts.push(coloredBox(0.62, 0.2, 0.24, 0xffe08a, 0, bodyTop + cabH + 0.19, T.cabZ - 0.05));
     }
     if (T.spoiler) {
-      parts.push(coloredBox(W * 0.82, 0.055, 0.3, paint, 0, bodyTop + cabH + 0.24, -L / 2 + 0.22));
+      parts.push(coloredBox(W * 0.82, 0.055, 0.3, T.coupe ? 0x16191e : paint, 0, bodyTop + cabH + 0.24, -L / 2 + 0.22));
       for (const sx of [-1, 1]) parts.push(coloredBox(0.06, 0.25, 0.09, trim, sx * W * 0.3, bodyTop + cabH + 0.11, -L / 2 + 0.26));
     }
 
@@ -472,9 +751,18 @@ export class Car {
     // phares (forme différente selon le type)
     const headParts = [];
     for (const sx of [-1, 1]) {
-      if (T.wedge || T.spoiler) {
+      if (T.wedge || T.spoiler || T.italia || T.coupe) {
         headParts.push(new THREE.BoxGeometry(0.42, 0.065, 0.06).translate(sx * (W / 2 - 0.35), bodyBase + T.bodyH * 0.78, L / 2 + 0.042));
         headParts.push(new THREE.BoxGeometry(0.24, 0.05, 0.06).translate(sx * (W / 2 - 0.3), bodyBase + 0.16, L / 2 + 0.17));
+      } else if (T.retro || T.mini || T.roundsport || T.gt || T.luxcoupe || T.boxy) {
+        const lr = T.boxy ? 0.12 : T.gt ? 0.1 : 0.105;
+        const lamp = new THREE.CylinderGeometry(lr, lr, 0.085, 16);
+        lamp.rotateX(Math.PI / 2);
+        lamp.translate(sx * (W / 2 - (T.luxcoupe || T.gt ? 0.34 : 0.31)), bodyBase + T.bodyH * 0.74, L / 2 + 0.03);
+        headParts.push(lamp);
+        if (T.boxy || T.luxcoupe || T.gt) headParts.push(new THREE.BoxGeometry(0.2, 0.05, 0.06).translate(sx * (W / 2 - 0.3), bodyBase + 0.18, L / 2 + 0.17));
+      } else if (T.ev) {
+        headParts.push(new THREE.BoxGeometry(0.3, 0.045, 0.05).translate(sx * (W / 2 - 0.3), bodyBase + 0.2, L / 2 + 0.045));
       } else if (T.offroad) {
         const lamp = new THREE.CylinderGeometry(0.13, 0.13, 0.08, 14);
         lamp.rotateX(Math.PI / 2);
@@ -485,6 +773,7 @@ export class Car {
         headParts.push(new THREE.BoxGeometry(0.17, 0.065, 0.06).translate(sx * (W / 2 - 0.37), bodyBase + 0.165, L / 2 + 0.17));
       }
     }
+    if (T.ev) headParts.push(new THREE.BoxGeometry(W * 0.78, 0.038, 0.05).translate(0, bodyBase + T.bodyH * 0.8, L / 2 + 0.046));
     const headMesh = new THREE.Mesh(mergeGeometries(headParts, false), headMaterial);
 
     // tail lamps (per-car material for brake light intensity)
@@ -492,13 +781,31 @@ export class Car {
       color: 0xff2a24, emissive: 0xff1a12, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.1, toneMapped: false,
     });
     const tailParts = [];
-    for (const sx of [-1, 1]) {
-      tailParts.push(new THREE.BoxGeometry(0.36, 0.1, 0.055).translate(sx * (W / 2 - 0.36), bodyBase + T.bodyH * 0.76, -L / 2 - 0.04));
+    if (T.retro || T.mini || T.roundsport || T.italia || T.luxcoupe) {
+      for (const sx of [-1, 1]) {
+        const tl = new THREE.CylinderGeometry(0.1, 0.1, 0.055, 14);
+        tl.rotateX(Math.PI / 2);
+        tl.translate(sx * (W / 2 - 0.3), bodyBase + T.bodyH * 0.74, -L / 2 - 0.042);
+        tailParts.push(tl);
+      }
+      if (T.italia) {
+        for (const sx of [-1, 1]) {
+          const tl2 = new THREE.CylinderGeometry(0.075, 0.075, 0.055, 12);
+          tl2.rotateX(Math.PI / 2);
+          tl2.translate(sx * (W / 2 - 0.53), bodyBase + T.bodyH * 0.74, -L / 2 - 0.042);
+          tailParts.push(tl2);
+        }
+      }
+    } else {
+      for (const sx of [-1, 1]) {
+        tailParts.push(new THREE.BoxGeometry(0.36, 0.1, 0.055).translate(sx * (W / 2 - 0.36), bodyBase + T.bodyH * 0.76, -L / 2 - 0.04));
+      }
     }
     if (T.wedge || T.muscle) {
       // bandeau de feux arrière sur toute la largeur
       tailParts.push(new THREE.BoxGeometry(W * 0.62, 0.04, 0.055).translate(0, bodyBase + T.bodyH * 0.76, -L / 2 - 0.042));
     }
+    if (T.ev) tailParts.push(new THREE.BoxGeometry(W * 0.8, 0.045, 0.055).translate(0, bodyBase + T.bodyH * 0.78, -L / 2 - 0.042));
     const tailMesh = new THREE.Mesh(mergeGeometries(tailParts, false), this.tailMat);
 
     this.bodyGroup = new THREE.Group();
@@ -515,11 +822,33 @@ export class Car {
       this.bodyGroup.add(new THREE.Mesh(mergeGeometries(roofLights, false), headMaterial));
     }
     if (T.spare) {
-      // roue de secours sur la lunette arrière
-      const spare = new THREE.Mesh(createWheelGeometry(r * 0.98, 0.24), wheelMaterial);
+      // roue de secours sur la lunette arrière (centrée sur la Classe G)
+      const spare = new THREE.Mesh(createWheelGeometry(T.boxy ? r * 1.18 : r * 0.98, 0.24), wheelMaterial);
       spare.rotation.y = Math.PI / 2;
-      spare.position.set(W * 0.26, bodyBase + T.bodyH * 0.62, -L / 2 - 0.17);
+      if (T.boxy) spare.position.set(0, bodyBase + T.bodyH * 0.56, -L / 2 - 0.2);
+      else spare.position.set(W * 0.26, bodyBase + T.bodyH * 0.62, -L / 2 - 0.17);
       this.bodyGroup.add(spare);
+    }
+
+    // poste de conduite : volant et planche de bord visibles de l'intérieur (vue 1re personne)
+    {
+      const sw = new THREE.Group();
+      const rimG = new THREE.TorusGeometry(0.14, 0.022, 8, 22);
+      const hubG = new THREE.CylinderGeometry(0.048, 0.048, 0.045, 10);
+      hubG.rotateX(Math.PI / 2);
+      sw.add(new THREE.Mesh(rimG, interiorMaterial), new THREE.Mesh(hubG, interiorMaterial));
+      for (const a of [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.03, 0.022), interiorMaterial);
+        sp.position.set(Math.cos(a) * 0.066, Math.sin(a) * 0.066, 0);
+        sp.rotation.z = a;
+        sw.add(sp);
+      }
+      sw.position.set(W * 0.3, bodyBase + T.bodyH + Math.min(0.32, T.cabH * 0.45), T.cabZ + T.cabLen * 0.3);
+      sw.rotation.x = 0.36;
+      this.bodyGroup.add(sw);
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.76, 0.13, 0.3), interiorMaterial);
+      dash.position.set(0, bodyBase + T.bodyH + Math.min(0.2, T.cabH * 0.35), T.cabZ + T.cabLen * 0.42);
+      this.bodyGroup.add(dash);
     }
 
     // police sirens
@@ -536,7 +865,7 @@ export class Car {
 
     // wheels
     this.wheels = [];
-    const wheelW = T.offroad ? 0.32 : (T.wedge || T.muscle) ? 0.3 : T.spoiler ? 0.28 : 0.26;
+    const wheelW = (T.offroad || T.boxy || T.suvcoupe || T.pickus) ? 0.32 : (T.wedge || T.muscle) ? 0.3 : T.spoiler ? 0.28 : 0.26;
     const wheelGeo = createWheelGeometry(r, wheelW);
     const zW = T.wheelbase / 2;
     const xW = W / 2 - 0.075;

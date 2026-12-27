@@ -11,22 +11,45 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 - **Personnages** : matériaux PBR (ils réagissent au soleil, au ciel et aux néons).
 - **Ville** : palmiers sur tout le front de mer, néons et enseignes qui s'allument la nuit, ciel, nuages, étoiles, lune et soleil animés.
 
-## Les voitures (12 modèles)
+## Les voitures (26 modèles)
+
+Chaque modèle a sa propre carrosserie 3D, ses phares, ses feux, ses jantes et sa couleur préférée (couleur imposée quand le Garage Nova la livre).
 
 | Modèle | Style | Vitesse max (environ) | Particularité |
 | --- | --- | --- | --- |
+| Cinquecento | Citadine rétro (style Fiat 500) | 101 km/h | toit crème, ailes bombées, phares ronds, chrome |
+| Mini Urbaine | Mini citadine | 122 km/h | toit contrasté, phares ronds, chrome |
+| GTI Sport | Compacte sportive | 166 km/h | liseré rouge, becquet noir, double sortie |
 | Citadine | Compacte | 102 km/h | légère et agile |
 | Berline | Familiale | 102 km/h | équilibrée |
-| Taxi Nova | Taxi jaune | 101 km/h | enseigne sur le toit |
-| Sprint GT | Voiture de sport | 139 km/h | aileron, jantes larges |
-| Muscle V8 | Muscle car | 141 km/h | bandes de course, prise d'air de capot, becquet |
-| Hypercar X | Supercar | 163 km/h | très basse, aileron large, diffuseur, double échappement |
-| SUV Urbain | 4x4 de ville | 95 km/h | barres de toit |
+| Volt EV | Berline électrique | 173 km/h | bandeau lumineux avant et arrière, sans échappement |
+| Étoile CLS | Berline de luxe (style Mercedes) | 173 km/h | étoile chromée, ornement de capot, ligne fluide |
+| Grand Coupé | Grand coupé de luxe | 180 km/h | grande calandre chromée, phares ronds, double sortie |
+| Coupé M | Coupé sportif (style BMW M) | 187 km/h | double calandre, toit carbone, 4 sorties |
+| Roadster 911 | Sportive intemporelle (style Porsche) | 194 km/h | capot arrière à lamelles, phares ronds |
+| Gran Turismo | Grand tourisme | 191 km/h | grille basse, ouïes latérales, becquet |
+| Fiamma Rossa | Supercar (style Ferrari) | 205 km/h | rouge, écope de capot, écusson jaune, 4 sorties |
+| Toro V12 | Supercar (style Lamborghini) | 212 km/h | jaune, lignes anguleuses, aileron carbone, sortie centrale |
+| Sprint GT | Voiture de sport | 180 km/h | aileron, jantes larges |
+| Muscle V8 | Muscle car | 180 km/h | bandes de course, prise d'air de capot, becquet |
+| Hypercar X | Supercar | 209 km/h | très basse, aileron large, diffuseur, double échappement |
+| SUV Urbain | 4x4 de ville | 130 km/h | barres de toit |
+| SUV Coupé | SUV coupé de luxe | 166 km/h | toit plongeant, 4 sorties, bouclier sport |
+| Classe G | 4x4 carré de luxe (style Classe G) | 151 km/h | caisse carrée, galerie, roue de secours centrée, grille à lamelles |
 | 4x4 Baroudeur | Tout-terrain | 96 km/h | pare-buffle, rampe de phares, roue de secours, pneus larges |
 | Pick-up | Camionnette | 94 km/h | benne arrière |
+| Pick-up US | Gros pick-up américain | 144 km/h | calandre chromée massive, barre de benne, marches-pieds |
 | Fourgon | Utilitaire | 85 km/h | grand volume |
+| Taxi Nova | Taxi jaune | 101 km/h | enseigne sur le toit |
 | Limousine | Berline allongée | 100 km/h | très longue, vitres teintées, chrome |
 | Police NCPD | Intercepteur | 128 km/h | gyrophares, livrée police |
+
+## Les caméras
+
+- **Touche `C`** (ou bouton `CAM.` sur téléphone) : change de caméra. À pied : 3e personne ↔ 1re personne. En voiture : 3e personne rapprochée → 3e personne éloignée → 1re personne (cockpit, à la place du conducteur, avec le volant).
+- **À pied, 1re personne** : la caméra est aux yeux du personnage, qui devient invisible. La souris (ou le glissement) tourne la tête, et la visée (clic droit) zoome comme d'habitude.
+- **En voiture, cockpit** : la souris tourne la tête librement ; après 2 secondes sans mouvement, la vue revient droit devant.
+- Touches par défaut : `C` à pied et en voiture. En tactile : bouton `CAM.`.
 
 ## La conduite
 
@@ -59,7 +82,7 @@ Chaque arme a son propre modèle 3D (fichier `src/weapons.js`), sa puissance, sa
 
 - **Ouvrir** : touche `P` (ou bouton `TÉL.` sur téléphone). Le jeu continue derrière l'écran.
 - **Accueil** : heure, date, et deux applications : **Voitures** et **Contacts**.
-- **Voitures** (Garage Nova) : choisissez un des 12 modèles. Après 2 à 3 secondes, la voiture est livrée garée sur la route la plus proche du joueur. Un repère orange « V » apparaît sur la mini-carte.
+- **Voitures** (Garage Nova) : choisissez un des 26 modèles (la liste défile). Après 2 à 3 secondes, la voiture est livrée garée sur la route la plus proche du joueur. Un repère orange « V » apparaît sur la mini-carte.
 - **Contacts** :
   - **Garage Nova** : ouvre la liste des voitures.
   - **Taxi Nova** : fait venir un taxi.
@@ -105,6 +128,7 @@ npm run preview
 | 1 à 6 / molette | Changer d'arme |
 | Clic droit | Viser (zoom et lunette) |
 | R | Recharger |
+| C | Changer de caméra (1re / 3e personne, cockpit en voiture) |
 | P | Ouvrir ou fermer le téléphone (livrer une voiture) |
 | Échap | Pause, qualité, commandes |
 | Entrée (dans un véhicule) | Démarrer le contrat suivant |

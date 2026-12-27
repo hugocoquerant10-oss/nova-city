@@ -23,7 +23,7 @@ const els = {
   missionProgress: $('missionProgress'), missionProgressText: $('missionProgressText'), missionProgressValue: $('missionProgressValue'),
   missionProgressBar: $('missionProgressBar'), wantedStars: $('wantedStars'), clock: $('clock'), money: $('money'),
   weaponCard: $('weaponCard'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'), scope: $('scope'),
-  tWeapon: $('tWeapon'), tPhone: $('tPhone'), phone: $('phone'), phoneView: $('phoneView'), phoneClock: $('phoneClock'),
+  tWeapon: $('tWeapon'), tPhone: $('tPhone'), tCam: $('tCam'), phone: $('phone'), phoneView: $('phoneView'), phoneClock: $('phoneClock'),
   phoneFoot: $('phoneFoot'), phoneClose: $('phoneClose'),
   ammoReserve: $('ammoReserve'), reloadLabel: $('reloadLabel'), weaponAmmoRow: document.querySelector('.weapon-ammo'),
   minimap: $('minimap'), zoneName: $('zoneName'), healthBar: $('healthBar'), armorBar: $('armorBar'),
@@ -368,70 +368,130 @@ function updateOnFootCamera(dt) {
   zoomCur += ((aimingMouse ? 1 : 0) - zoomCur) * (1 - Math.exp(-dt * (aimingMouse ? 12 : 16)));
   // Zoom différent pour chaque arme (la lunette du fusil de précision zoome fort).
   const zoomAmt = WEAPONS[player.weapon].zoom || 10;
-  const fovTarget = 62 - zoomCur * zoomAmt;
-  const dist = 5.0 - zoomCur * (zoomAmt > 20 ? 3.2 : 2.1);
   const look = computeLookDir(lookYaw, lookPitch, tmpLook);
-  const rx = -Math.cos(lookYaw), rz = Math.sin(lookYaw);
-  const target = tmpTarget.set(player.pos.x + rx * 0.55, player.pos.y + 1.55 + player.jumpY, player.pos.z + rz * 0.55);
-  const desired = tmpDesired.copy(target).addScaledVector(look, -dist);
-  const frac = cameraRayFraction(target, desired);
-  const f = frac < 1 ? Math.max(0.1, frac - 0.06) : 1;
-  let cx = target.x + (desired.x - target.x) * f;
-  let cy = target.y + (desired.y - target.y) * f;
-  let cz = target.z + (desired.z - target.z) * f;
-  const minY = world.surfaceHeight(cx, cz) + 0.35;
-  if (cy < minY) cy = minY;
-  const k = 1 - Math.exp(-dt * 20);
-  camPos.x += (cx - camPos.x) * k; camPos.y += (cy - camPos.y) * k; camPos.z += (cz - camPos.z) * k;
-  camera.position.copy(camPos);
-  camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
+  let fovTarget;
+  if (footCamMode === 1) {
+    // Vue première personne : caméra à la place des yeux du personnage.
+    footBob += dt * (1.5 + player.speed * 2.2);
+    const bobY = Math.sin(footBob) * 0.022 * clamp(player.speed / 4, 0, 1);
+    const cx = player.pos.x;
+    const cy = player.pos.y + player.jumpY + 1.62 + bobY;
+    const cz = player.pos.z;
+    camPos.set(cx, cy, cz);
+    camera.position.copy(camPos);
+    camera.lookAt(cx + look.x * 10, cy + look.y * 10, cz + look.z * 10);
+    fovTarget = 72 - zoomCur * zoomAmt;
+  } else {
+    // Vue troisième personne : caméra placée derrière l'épaule.
+    const dist = 5.0 - zoomCur * (zoomAmt > 20 ? 3.2 : 2.1);
+    const rx = -Math.cos(lookYaw), rz = Math.sin(lookYaw);
+    const target = tmpTarget.set(player.pos.x + rx * 0.55, player.pos.y + 1.55 + player.jumpY, player.pos.z + rz * 0.55);
+    const desired = tmpDesired.copy(target).addScaledVector(look, -dist);
+    const frac = cameraRayFraction(target, desired);
+    const f = frac < 1 ? Math.max(0.1, frac - 0.06) : 1;
+    let cx = target.x + (desired.x - target.x) * f;
+    let cy = target.y + (desired.y - target.y) * f;
+    let cz = target.z + (desired.z - target.z) * f;
+    const minY = world.surfaceHeight(cx, cz) + 0.35;
+    if (cy < minY) cy = minY;
+    const k = 1 - Math.exp(-dt * 20);
+    camPos.x += (cx - camPos.x) * k; camPos.y += (cy - camPos.y) * k; camPos.z += (cz - camPos.z) * k;
+    camera.position.copy(camPos);
+    camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
+    fovTarget = 62 - zoomCur * zoomAmt;
+  }
   smoothFov += (fovTarget - smoothFov) * (1 - Math.exp(-dt * 9));
   if (Math.abs(camera.fov - smoothFov) > 0.02) { camera.fov = smoothFov; camera.updateProjectionMatrix(); }
   applyShakeToCamera(dt, look, lookYaw);
+}
+function cockpitEye(car, out) {
+  const T = car.type;
+  const fxw = Math.sin(car.heading), fzw = Math.cos(car.heading);
+  const lx = Math.cos(car.heading), lz = -Math.sin(car.heading);
+  const seatX = car.width * 0.3;
+  const seatZ = T.cabZ + T.cabLen * 0.1;
+  const eyeY = T.wheelR * 0.82 + T.bodyH + Math.min(0.62, T.cabH * 0.85);
+  return out.set(car.pos.x + lx * seatX + fxw * seatZ, car.pos.y + eyeY, car.pos.z + lz * seatX + fzw * seatZ);
 }
 function updateCarCamera(dt) {
   const car = currentCar;
   if (!car) return;
   const sf = clamp(Math.abs(car.speed) / car.type.maxSpeed, 0, 1);
   const tSec = gameClock;
+  const first = carCamMode === 2;
+  const restPitch = first ? 0.02 : 0.14;
   lookIdle += dt;
   if (lookIdle > 2.0 && !dragging) {
     carCamYawOffset *= Math.exp(-dt * 3.0);
-    carCamPitch += (0.14 - carCamPitch) * Math.exp(-dt * 2.4);
+    carCamPitch += (restPitch - carCamPitch) * Math.exp(-dt * 2.4);
   }
   const yaw = car.heading + carCamYawOffset;
-  const pitch = carCamPitch + 0.045;
+  const pitch = carCamPitch + (first ? 0.0 : 0.045);
   const look = computeLookDir(yaw, pitch, tmpLook);
-  const dist = (carCamMode === 0 ? 7.4 : 11.3) + sf * 2.0;
   const fxw = Math.sin(car.heading), fzw = Math.cos(car.heading);
-  const target = tmpTarget.set(car.pos.x + fxw * 0.4, car.pos.y + 1.5, car.pos.z + fzw * 0.4);
-  const desired = tmpDesired.copy(target).addScaledVector(look, -dist);
-  const frac = cameraRayFraction(target, desired);
-  const f = frac < 1 ? Math.max(0.12, frac - 0.06) : 1;
-  let cx = target.x + (desired.x - target.x) * f;
-  let cy = target.y + (desired.y - target.y) * f;
-  let cz = target.z + (desired.z - target.z) * f;
-  const minY = world.surfaceHeight(cx, cz) + 0.45;
-  if (cy < minY) cy = minY;
-  const k = 1 - Math.exp(-dt * 11);
-  camPos.x += (cx - camPos.x) * k; camPos.y += (cy - camPos.y) * k; camPos.z += (cz - camPos.z) * k;
-  camera.position.copy(camPos);
-  camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
-  const fovTarget = 64 + sf * 10;
+  let fovTarget;
+  if (first) {
+    // Vue première personne : caméra à la place du conducteur (cockpit).
+    const eye = cockpitEye(car, tmpDesired);
+    const k = 1 - Math.exp(-dt * 28);
+    camPos.x += (eye.x - camPos.x) * k; camPos.y += (eye.y - camPos.y) * k; camPos.z += (eye.z - camPos.z) * k;
+    camera.position.copy(camPos);
+    camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
+    fovTarget = 70 + sf * 8;
+  } else {
+    const dist = (carCamMode === 0 ? 7.4 : 11.3) + sf * 2.0;
+    const target = tmpTarget.set(car.pos.x + fxw * 0.4, car.pos.y + 1.5, car.pos.z + fzw * 0.4);
+    const desired = tmpDesired.copy(target).addScaledVector(look, -dist);
+    const frac = cameraRayFraction(target, desired);
+    const f = frac < 1 ? Math.max(0.12, frac - 0.06) : 1;
+    let cx = target.x + (desired.x - target.x) * f;
+    let cy = target.y + (desired.y - target.y) * f;
+    let cz = target.z + (desired.z - target.z) * f;
+    const minY = world.surfaceHeight(cx, cz) + 0.45;
+    if (cy < minY) cy = minY;
+    const k = 1 - Math.exp(-dt * 11);
+    camPos.x += (cx - camPos.x) * k; camPos.y += (cy - camPos.y) * k; camPos.z += (cz - camPos.z) * k;
+    camera.position.copy(camPos);
+    camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
+    fovTarget = 64 + sf * 10;
+  }
   smoothFov += (fovTarget - smoothFov) * (1 - Math.exp(-dt * 6));
   if (Math.abs(camera.fov - smoothFov) > 0.02) { camera.fov = smoothFov; camera.updateProjectionMatrix(); }
   applyShakeToCamera(dt, look, yaw);
   void tSec;
 }
+function syncPlayerVisibility() {
+  const hidden = !!currentCar || footCamMode === 1;
+  playerHuman.root.visible = !hidden;
+  playerHuman.setGunVisible(!hidden);
+}
+function cycleCamera() {
+  if (currentCar) {
+    carCamMode = (carCamMode + 1) % 3;
+    carCamYawOffset = 0; carCamPitch = carCamMode === 2 ? 0.02 : 0.14; lookIdle = 0;
+    toast(carCamMode === 0 ? 'Caméra 3e personne (rapprochée)' : carCamMode === 1 ? 'Caméra 3e personne (éloignée)' : 'Caméra 1re personne (cockpit)', 'info', 1600);
+  } else {
+    footCamMode = 1 - footCamMode; footBob = 0;
+    toast(footCamMode === 1 ? 'Caméra 1re personne' : 'Caméra 3e personne', 'info', 1600);
+  }
+  syncPlayerVisibility(); updateControlsHint(); snapActiveCamera(); audio.uiClick();
+}
 function snapActiveCamera() {
-  smoothFov = currentCar ? 64 : 62; zoomCur = 0;
+  smoothFov = currentCar ? (carCamMode === 2 ? 70 : 64) : footCamMode === 1 ? 72 : 62;
+  zoomCur = 0;
   if (mode !== 'playing') return;
   if (currentCar) {
     const car = currentCar;
-    const look = computeLookDir(car.heading + carCamYawOffset, carCamPitch + 0.045, tmpLook);
-    const target = tmpTarget.set(car.pos.x, car.pos.y + 1.5, car.pos.z);
-    camPos.copy(target).addScaledVector(look, -(carCamMode === 0 ? 7.6 : 11.5));
-    if (camPos.y < world.surfaceHeight(camPos.x, camPos.z) + 0.45) camPos.y = world.surfaceHeight(camPos.x, camPos.z) + 0.45;
+    if (carCamMode === 2) {
+      camPos.copy(cockpitEye(car, tmpDesired));
+    } else {
+      const look = computeLookDir(car.heading + carCamYawOffset, carCamPitch + 0.045, tmpLook);
+      const target = tmpTarget.set(car.pos.x, car.pos.y + 1.5, car.pos.z);
+      camPos.copy(target).addScaledVector(look, -(carCamMode === 0 ? 7.6 : 11.5));
+      if (camPos.y < world.surfaceHeight(camPos.x, camPos.z) + 0.45) camPos.y = world.surfaceHeight(camPos.x, camPos.z) + 0.45;
+    }
+  } else if (footCamMode === 1) {
+    camPos.set(player.pos.x, player.pos.y + player.jumpY + 1.62, player.pos.z);
   } else {
     const look = computeLookDir(lookYaw, lookPitch, tmpLook);
     const rx = -Math.cos(lookYaw), rz = Math.sin(lookYaw);
@@ -494,7 +554,8 @@ let missionCar = null;
 let malikCar = null;
 let policeParkedCar = null;
 let delivery = null; // véhicule commandé par téléphone : { typeKey, t, total, car }
-let carCamMode = 0, carCamYawOffset = 0, carCamPitch = 0.14, lookIdle = 0;
+let carCamMode = 0, carCamYawOffset = 0, carCamPitch = 0.14, lookIdle = 0; // voiture : 0 = 3e pers. proche, 1 = 3e pers. loin, 2 = 1re pers.
+let footCamMode = 0, footBob = 0; // à pied : 0 = 3e personne, 1 = 1re personne
 let lastExitToast = -10;
 
 function resetCarTo(car, spot) {
@@ -523,7 +584,7 @@ function spawnTrafficCar(refX, refZ, minD = 58, maxD = 145, rng = Math.random) {
     pose = world.randomRoadPose(refX, refZ, minD, maxD, rng);
   }
   if (cars.some((c) => Math.hypot(c.pos.x - pose.x, c.pos.z - pose.z) < 5.5)) return null;
-  const types = ['sedan', 'sedan', 'taxi', 'suv', 'sports', 'van', 'pickup', 'hatch', 'hatch', 'muscle', 'offroad', 'limo', 'sedan', 'taxi', 'suv', 'sports', 'muscle'];
+  const types = ['sedan', 'sedan', 'taxi', 'suv', 'suvcoupe', 'sports', 'van', 'pickup', 'hatch', 'cinq', 'mini', 'gti', 'ev', 'muscle', 'offroad', 'limo', 'etoile', 'coupeM', 'classeg', 'toro', 'fiamma', 'sedan', 'taxi', 'suv', 'sports', 'muscle'];
   const type = types[Math.floor(rng() * types.length)];
   const car = new Car(scene, type, { world, x: pose.x, z: pose.z, heading: pose.heading, color: type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
   car.initTrafficAI(pose);
@@ -544,7 +605,7 @@ function createInitialCars() {
 
   const rng = makeRng(20261);
   const placed = [{ x: SPOTS.carStart.x, z: SPOTS.carStart.z }, { x: SPOTS.malikCar.x, z: SPOTS.malikCar.z }, { x: SPOTS.policeCar.x, z: SPOTS.policeCar.z }, { x: SPAWN.x, z: SPAWN.z }];
-  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'hatch', 'sports', 'muscle', 'offroad', 'sedan', 'hatch'];
+  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'hatch', 'sports', 'muscle', 'offroad', 'cinq', 'mini', 'gti', 'ev', 'etoile', 'classeg', 'coupeM', 'suvcoupe', 'fiamma', 'toro', 'roadster', 'grantour'];
   let placedCount = 0, attempts = 0;
   while (placedCount < 11 && attempts < 400) {
     attempts++;
@@ -784,7 +845,7 @@ window.addEventListener('keydown', (e) => {
   } else if (code === 'KeyR') {
     if (currentCar) nextRadio(); else startReload();
   } else if (code === 'KeyC') {
-    if (currentCar) { carCamMode = 1 - carCamMode; toast(carCamMode === 0 ? 'Caméra rapprochée' : 'Caméra éloignée', 'info', 1600); }
+    cycleCamera();
   } else if (code === 'KeyH') {
     if (currentCar) audio.horn(); else els.controlsHint.classList.toggle('dim');
   } else if (!currentCar && /^Digit[1-6]$/.test(code)) {
@@ -894,6 +955,7 @@ bindTouchButton(els.tJump, () => { jumpQueued = true; });
 bindTouchButton(els.tReload, () => { if (!currentCar) startReload(); });
 bindTouchButton(els.tWeapon, () => { if (!currentCar) cycleWeapon(1); });
 bindTouchButton(els.tPhone, () => { if (!phoneOpen) openPhone(); });
+bindTouchButton(els.tCam, () => { if (mode === 'playing' && !phoneOpen) cycleCamera(); });
 els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar && !phoneOpen) cycleWeapon(1); });
 bindTouchButton(els.tGas, () => { touchState.gas = true; }, () => { touchState.gas = false; });
 bindTouchButton(els.tBrake, () => { touchState.brake = true; }, () => { touchState.brake = false; });
@@ -915,8 +977,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing') pauseGame();
 });
 
-const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>1-6 / molette</b> arme</span><span><b>R</b> recharger</span><span><b>E</b> interagir</span><span><b>P</b> téléphone</span>';
-const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span><span><b>P</b> téléphone</span>';
+const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>1-6 / molette</b> arme</span><span><b>R</b> recharger</span><span><b>E</b> interagir</span><span><b>C</b> caméra 1re / 3e</span><span><b>P</b> téléphone</span>';
+const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra 1re / 3e</span><span><b>H</b> klaxon</span><span><b>P</b> téléphone</span>';
 let hintDimTimer = 0;
 function updateControlsHint() {
   els.controlsHint.innerHTML = currentCar ? CAR_HINT : FOOT_HINT;
@@ -986,7 +1048,7 @@ function updatePlayerOnFoot(dt) {
   player.speed = hs;
   playerHuman.root.position.set(player.pos.x, player.pos.y + player.jumpY, player.pos.z);
   playerHuman.root.rotation.set(0, player.heading, 0);
-  playerHuman.setGunVisible(true);
+  syncPlayerVisibility();
   playerHuman.animate(dt, hs, { aim: aimingPose, aimPitch: lookPitch });
   if (player.onGround && hs > 0.6) {
     stepTimer -= dt;
@@ -997,10 +1059,18 @@ function updatePlayerOnFoot(dt) {
 /* ------------------------------------------------------------------ */
 /* Téléphone NovaPhone                                                 */
 /* ------------------------------------------------------------------ */
-const CAR_ORDER = ['sedan', 'hatch', 'sports', 'muscle', 'super', 'taxi', 'suv', 'offroad', 'van', 'pickup', 'limo', 'police'];
+const CAR_ORDER = [
+  'cinq', 'mini', 'gti', 'hatch', 'sedan', 'ev', 'etoile', 'luxcoupe', 'coupeM', 'roadster', 'grantour',
+  'fiamma', 'toro', 'sports', 'muscle', 'super', 'suv', 'suvcoupe', 'classeg', 'offroad', 'pickup', 'pickus',
+  'van', 'taxi', 'limo', 'police',
+];
 const PHONE_CAR_TAGS = {
-  sedan: 'Familiale', hatch: 'Compacte', sports: 'Sportive', muscle: 'Muscle', super: 'Supercar', taxi: 'Taxi',
-  suv: '4x4 ville', offroad: 'Tout-terrain', van: 'Utilitaire', pickup: 'Camionnette', limo: 'Limousine', police: 'Police',
+  cinq: 'Citadine rétro · style Fiat 500', mini: 'Mini citadine', gti: 'Compacte sportive', hatch: 'Compacte', sedan: 'Familiale',
+  ev: 'Berline électrique', etoile: 'Berline de luxe · style Mercedes', luxcoupe: 'Grand coupé de luxe', coupeM: 'Coupé sportif',
+  roadster: 'Sportive intemporelle', grantour: 'Grand tourisme', fiamma: 'Supercar · style Ferrari', toro: 'Supercar · style Lamborghini',
+  sports: 'Coupé sportif', muscle: 'Muscle car V8', super: 'Hypercar', suv: '4x4 urbain', suvcoupe: 'SUV coupé de luxe',
+  classeg: '4x4 carré de luxe · style Classe G', offroad: 'Tout-terrain', pickup: 'Camionnette', pickus: 'Gros pick-up américain',
+  van: 'Utilitaire', taxi: 'Taxi Nova', limo: 'Limousine', police: 'Police NCPD',
 };
 const PHONE_ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.7-4.4A2 2 0 0 1 8.6 5.3h6.8a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11H5zm2.2 0h9.6l-1.2-3.2a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4L7.2 11zM6.8 14.3a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zm10.4 0a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"/></svg>';
 const PHONE_ICON_CONTACT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zm0 2c-4 0-7.4 2.2-7.4 5v1.2c0 .7.6 1.3 1.3 1.3h12.2c.7 0 1.3-.6 1.3-1.3V19c0-2.8-3.4-5-7.4-5z"/></svg>';
@@ -1153,7 +1223,7 @@ function spawnDeliveredCar() {
   const d = delivery; if (!d) return;
   const id = CAR_TYPES[d.typeKey] ? d.typeKey : 'sedan';
   const pose = findDeliveryPose();
-  const color = id === 'taxi' ? 0xf2b21f : id === 'police' ? 0xf1f3f5 : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+  const color = id === 'taxi' ? 0xf2b21f : id === 'police' ? 0xf1f3f5 : (CAR_TYPES[id].paint ?? CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]);
   const car = new Car(scene, id, { world, x: pose.x, z: pose.z, heading: pose.heading, color });
   car.makeParked();
   cars.push(car);
@@ -1487,7 +1557,7 @@ function enterCar(car) {
   player.vx = 0; player.vz = 0; player.vy = 0; player.jumpY = 0; player.onGround = true; jumpQueued = false; fireQueued = false;
   reload = null; aimTimer = 0; fireCooldown = 0; zoomCur = 0; smoothFov = 64;
   player.pos.set(car.pos.x, car.pos.y, car.pos.z);
-  playerHuman.root.visible = false; playerHuman.setGunVisible(false);
+  syncPlayerVisibility();
   carCamYawOffset = 0; carCamPitch = 0.14; carCamMode = 0; lookIdle = 0;
   document.body.classList.remove('on-foot'); document.body.classList.add('in-car');
   document.body.classList.remove('scoped'); recoilReturn.pitch = 0; recoilReturn.yaw = 0;
@@ -1523,7 +1593,7 @@ function exitCar(force = false) {
   player.pos.set(spot.x, world.surfaceHeight(spot.x, spot.z), spot.z);
   player.vx = 0; player.vz = 0; player.vy = 0; player.jumpY = 0; player.onGround = true; player.heading = car.heading;
   lookYaw = camYaw; lookPitch = 0.15; zoomCur = 0; smoothFov = 62; aimTimer = 0; reload = null; fireCooldown = 0;
-  playerHuman.root.visible = true; playerHuman.setGunVisible(true);
+  syncPlayerVisibility();
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z);
   playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
@@ -2545,7 +2615,7 @@ function respawnPlayer(spot, armor) {
   player.heading = Math.atan2(-player.pos.x, -player.pos.z); lookYaw = player.heading; lookPitch = 0.14; zoomCur = 0; smoothFov = 62;
   reload = null; fireCooldown = 0; aimTimer = 0; switchCooldown = 0; hitmarkerTimer = 0; recoilLock = 0;
   recoilReturn.pitch = 0; recoilReturn.yaw = 0; playerHuman.setWeapon(WEAPONS[player.weapon].id);
-  playerHuman.root.visible = true; playerHuman.setGunVisible(true);
+  syncPlayerVisibility();
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   els.vehicleHud.classList.add('hidden'); els.weaponCard.classList.remove('hidden'); els.crosshair.classList.remove('in-car', 'aiming', 'reloading');
@@ -2637,7 +2707,7 @@ function startGame(fresh = false) {
   reload = null; fireCooldown = 0; aimTimer = 0; emptyCooldown = 0; switchCooldown = 0; hitmarkerTimer = 0; zoomCur = 0; recoilLock = 0;
   recoilReturn.pitch = 0; recoilReturn.yaw = 0; playerHuman.setWeapon(WEAPONS[player.weapon].id);
   carCamMode = 0; carCamYawOffset = 0; carCamPitch = 0.14; lookIdle = 0; lastExitToast = -10;
-  playerHuman.root.visible = true; playerHuman.setGunVisible(true);
+  syncPlayerVisibility();
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   // screens
@@ -2674,7 +2744,7 @@ function gotoMenu() {
   els.menu.classList.remove('hidden', 'leaving');
   playerLight.intensity = 0;
   document.body.classList.remove('scoped');
-  playerHuman.root.visible = true; playerHuman.setGunVisible(true);
+  syncPlayerVisibility();
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
   mode = 'menu'; menuT = 0;
@@ -2855,6 +2925,9 @@ window.__nova = {
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
   get phoneOpen() { return phoneOpen; }, get phonePage() { return phonePage; }, get delivery() { return delivery; },
   openPhone() { openPhone(); }, closePhone() { closePhone(true); }, deliverCar(id) { orderCar(id); },
+  get footCamMode() { return footCamMode; }, get carCamMode() { return carCamMode; }, cycleCamera() { cycleCamera(); },
+  setFootCam(m) { if (mode !== 'playing') return; footCamMode = Number(m) ? 1 : 0; footBob = 0; syncPlayerVisibility(); snapActiveCamera(); },
+  setCarCam(m) { if (mode !== 'playing') return; carCamMode = clamp(Math.round(Number(m) || 0), 0, 2); carCamYawOffset = 0; carCamPitch = carCamMode === 2 ? 0.02 : 0.14; lookIdle = 0; snapActiveCamera(); },
   get weapon() { return WEAPONS[player.weapon]; }, get weapons() { return WEAPONS; },
   get playerHuman() { return playerHuman; },
   get ammo() { return ammo; }, get reserve() { return reserve; },
@@ -2864,7 +2937,7 @@ window.__nova = {
     const id = CAR_TYPES[typeKey] ? typeKey : 'sedan';
     if (currentCar) exitCar(true);
     const spot = world.freeSpot(x, z, 1.4, false);
-    const car = new Car(scene, id, { world, x: spot.x, z: spot.z, heading, color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
+    const car = new Car(scene, id, { world, x: spot.x, z: spot.z, heading, color: CAR_TYPES[id].paint ?? CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
     car.makeParked(); cars.push(car); return car;
   },
   pause() { pauseGame(); }, resume(reset = false) { resumeGame(reset); }, menu() { gotoMenu(); },
