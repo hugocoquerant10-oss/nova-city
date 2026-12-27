@@ -2385,6 +2385,61 @@ function drawMinimap(dt, force = false) {
 /* ------------------------------------------------------------------ */
 let trafficTimer = 0;
 
+let carContactCooldown = 0;
+
+// Une voiture ne traverse pas le joueur à pied : elle le pousse et le blesse au choc.
+function resolvePlayerCarContacts(dt) {
+  carContactCooldown = Math.max(0, carContactCooldown - dt);
+  const pr = 0.42;
+  for (const car of cars) {
+    if (car === currentCar || !car.group.visible) continue;
+    const rough = car.length * 0.5 + car.width * 0.5 + 2;
+    const ddx = player.pos.x - car.pos.x, ddz = player.pos.z - car.pos.z;
+    if (ddx * ddx + ddz * ddz > rough * rough) continue;
+    const fxw = Math.sin(car.heading), fzw = Math.cos(car.heading);
+    const ahead = ddx * fxw + ddz * fzw;       // axe avant / arrière de la voiture
+    const side = ddx * (-fzw) + ddz * fxw;     // axe latéral
+    const halfL = car.length / 2, halfW = car.width / 2;
+    const penL = halfL + pr - Math.abs(ahead);
+    const penS = halfW + pr - Math.abs(side);
+    if (penL <= 0 || penS <= 0) continue;
+    // On sort le joueur par le côté le plus proche (capot, coffre ou portière).
+    let pushX, pushZ, depth;
+    if (penS < penL) {
+      const s = side >= 0 ? 1 : -1;
+      pushX = -fzw * s; pushZ = fxw * s; depth = penS;
+    } else {
+      const s = ahead >= 0 ? 1 : -1;
+      pushX = fxw * s; pushZ = fzw * s; depth = penL;
+    }
+    player.pos.x += pushX * (depth + 0.01);
+    player.pos.z += pushZ * (depth + 0.01);
+    const p = { x: player.pos.x, z: player.pos.z };
+    const res = world.resolveCircle(p, pr);
+    player.pos.x = p.x; player.pos.z = p.z;
+    player.pos.y = world.surfaceHeight(player.pos.x, player.pos.z);
+    // Le joueur ne peut plus avancer dans la voiture.
+    const vin = player.vx * pushX + player.vz * pushZ;
+    if (vin < 0) { player.vx -= pushX * vin; player.vz -= pushZ * vin; }
+    const carSp = Math.hypot(car.vx, car.vz);
+    const closing = car.vx * pushX + car.vz * pushZ; // > 0 : la voiture va vers le joueur
+    if (carSp > 2.2 && closing > 1.2) {
+      // La voiture perd un peu de vitesse à l'impact.
+      if (!car.wrecked) { car.vx *= 0.985; car.vz *= 0.985; }
+      if (carContactCooldown <= 0) {
+        carContactCooldown = 0.45;
+        const dmg = clamp((carSp - 1.5) * 3.0, 4, 60);
+        damagePlayer(dmg, car.pos.x, car.pos.z, 'Renversé par une voiture');
+        if (mode !== 'playing') return;
+        player.vx += pushX * Math.min(carSp * 0.75, 12) + car.vx * 0.35;
+        player.vz += pushZ * Math.min(carSp * 0.75, 12) + car.vz * 0.35;
+        audio.impact();
+        shake = Math.max(shake, 0.22);
+      }
+    }
+  }
+}
+
 function runOverCheck() {
   const car = currentCar;
   if (!car || car.wrecked || Math.abs(car.speed) < 2.5) return;
@@ -2561,6 +2616,8 @@ function updateGameplay(dt) {
   }
   if (mode !== 'playing') return;
   updateSimulationAI(dt, false);
+  if (mode !== 'playing') return;
+  if (!currentCar) resolvePlayerCarContacts(dt);
   if (mode !== 'playing') return;
   updateWanted(dt);
   if (mode !== 'playing') return;
@@ -2926,6 +2983,7 @@ window.__nova = {
   get phoneOpen() { return phoneOpen; }, get phonePage() { return phonePage; }, get delivery() { return delivery; },
   openPhone() { openPhone(); }, closePhone() { closePhone(true); }, deliverCar(id) { orderCar(id); },
   get footCamMode() { return footCamMode; }, get carCamMode() { return carCamMode; }, cycleCamera() { cycleCamera(); },
+  resolveCarContacts(dt) { if (!currentCar) resolvePlayerCarContacts(dt || 1 / 60); },
   setFootCam(m) { if (mode !== 'playing') return; footCamMode = Number(m) ? 1 : 0; footBob = 0; syncPlayerVisibility(); snapActiveCamera(); },
   setCarCam(m) { if (mode !== 'playing') return; carCamMode = clamp(Math.round(Number(m) || 0), 0, 2); carCamYawOffset = 0; carCamPitch = carCamMode === 2 ? 0.02 : 0.14; lookIdle = 0; snapActiveCamera(); },
   get weapon() { return WEAPONS[player.weapon]; }, get weapons() { return WEAPONS; },

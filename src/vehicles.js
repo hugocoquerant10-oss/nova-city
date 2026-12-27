@@ -908,7 +908,7 @@ export class Car {
     this.passengers = 1;
     this.ai = {
       phase: 'edge', node: { ix: pose.nx.ix, iz: pose.nx.iz }, dir: { x: pose.dx, z: pose.dz },
-      targetX: 0, targetZ: 0, unstick: 0, stuckTime: 0, direct: false, turn: null,
+      targetX: 0, targetZ: 0, unstick: 0, stuckTime: 0, direct: false, turn: null, turnTime: 0,
     };
     this._setLaneTargetForNode(this.ai.node, this.ai.dir);
   }
@@ -919,7 +919,7 @@ export class Car {
     this.passengers = 2;
     this.ai = {
       phase: 'edge', node: { ix: pose.nx.ix, iz: pose.nx.iz }, dir: { x: pose.dx, z: pose.dz },
-      targetX: 0, targetZ: 0, unstick: 0, stuckTime: 0, direct: false, turn: null, refreshTimer: 0,
+      targetX: 0, targetZ: 0, unstick: 0, stuckTime: 0, direct: false, turn: null, turnTime: 0, refreshTimer: 0,
     };
     this._setLaneTargetForNode(this.ai.node, this.ai.dir);
   }
@@ -991,22 +991,29 @@ export class Car {
     ai.targetX = out.x;
     ai.targetZ = out.z;
     ai.phase = 'turn';
+    ai.turnTime = 0;
   }
 
   _updateRouteTarget(dt, world, playerPos, rng) {
     const ai = this.ai;
+    const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
     const dx = ai.targetX - this.pos.x, dz = ai.targetZ - this.pos.z;
     const dist = Math.hypot(dx, dz);
+    const ahead = dx * fx + dz * fz; // > 0 : le point est devant la voiture
+    ai.turnTime = (ai.turnTime || 0) + dt;
     if (ai.phase === 'edge') {
-      if (dist < 5.2) {
+      // Point atteint ou dépassé : on passe au carrefour suivant (évite de tourner en rond).
+      if (dist < 5.2 || (ahead < 0 && dist < 11)) {
         this._advanceNode(world, playerPos, rng);
       }
     } else if (ai.phase === 'turn') {
-      if (dist < 3.6) {
+      // Point de sortie atteint, dépassé, ou trop de temps passé à tourner : on reprend la voie.
+      if (dist < 4.2 || (ahead < 0 && dist < 13) || ai.turnTime > 3) {
         const next = { ix: ai.node.ix + ai.dir.x, iz: ai.node.iz + ai.dir.z };
         next.ix = clamp(next.ix, 0, 8); next.iz = clamp(next.iz, 0, 8);
         ai.node = next;
         ai.phase = 'edge';
+        ai.turnTime = 0;
         this._setLaneTargetForNode(next, ai.dir);
       }
     }
@@ -1052,9 +1059,23 @@ export class Car {
       targetX = ai.targetX; targetZ = ai.targetZ;
     }
 
+    // Point visé : le waypoint, ou un point plus loin sur la voie s'il est trop proche.
+    // Cela évite qu'une voiture tourne en rond autour d'un point situé dans son rayon de braquage.
+    if (!(isChase && ai.direct)) {
+      const tdx = ai.targetX - this.pos.x, tdz = ai.targetZ - this.pos.z;
+      const td = Math.hypot(tdx, tdz);
+      const look = 6.5 + Math.abs(this.speed) * 0.45;
+      if (td < look) {
+        targetX = ai.targetX + ai.dir.x * look;
+        targetZ = ai.targetZ + ai.dir.z * look;
+      } else {
+        targetX = ai.targetX; targetZ = ai.targetZ;
+      }
+    }
+
     const desiredHeading = Math.atan2(targetX - this.pos.x, targetZ - this.pos.z);
     const diff = wrapAngle(desiredHeading - this.heading);
-    steer = clamp(diff * 2.3, -1, 1);
+    steer = clamp(diff * 1.9, -1, 1);
     if (isChase && ai.direct && distPlayer < 9 && this.speed > 8) {
       handbrake = true;
     }
