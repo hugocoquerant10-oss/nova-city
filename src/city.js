@@ -424,7 +424,7 @@ export class City {
 
   _buildMaterials() {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    const aniso = (t) => { t.anisotropy = Math.min(8, maxAniso); return t; };
+    const aniso = (t) => { t.anisotropy = Math.min(16, maxAniso); return t; };
     this.textures = {
       asphalt: aniso(createAsphaltTexture()),
       sidewalk: aniso(createSidewalkTexture()),

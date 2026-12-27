@@ -71,7 +71,7 @@ function setWidth(el, pct) {
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -92,7 +92,9 @@ fx.setFlashLight(world.fxLights[1]); // les explosions réutilisent une lumière
 const markers = new MarkerSystem(scene);
 const audio = new AudioManager();
 
-const composer = new EffectComposer(renderer);
+// cible de rendu avec anticrénelage matériel (MSAA 4x) : contours et arêtes lisses, sans escaliers de pixels
+const msaaTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { samples: 4, type: THREE.HalfFloatType });
+const composer = new EffectComposer(renderer, msaaTarget);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.55, 0.84);
 composer.addPass(bloomPass);
@@ -145,7 +147,7 @@ const GradeShader = {
       float vig = smoothstep(0.32, 0.92, length(c * vec2(1.08, 1.0)));
       col *= mix(1.0, 0.8, vig);
       float g = hash(uv * vec2(1920.0, 1080.0) + fract(uTime) * 97.0) - 0.5;
-      col += g * 0.022;
+      col += g * 0.007;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
   `,
@@ -161,7 +163,7 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -177,7 +179,7 @@ function loadSave() {
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'perf', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'high', outfit: 'player', custom: null, bank: 0, stocks: null, collectibles: [] }, stored: false };
   }
 }
 const loadedSave = loadSave();
@@ -368,7 +370,7 @@ let useBloom = true;
 let renderScale = 1;          // résolution adaptative : 0.5 à 1
 let manualPixelRatio = null;  // réglage manuel (tests)
 let govAcc = 0, govN = 0, govGoodMs = 0, govSkipUntil = 0, autoFluidNoted = false;
-const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.5 : 1.0);
+const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2.0 : 1.35);
 function applyRenderSize() {
   const pr = manualPixelRatio ?? basePixelRatio() * renderScale;
   renderer.setPixelRatio(pr);
@@ -4004,19 +4006,20 @@ function updateGovernor(rawMs) {
   if (govN < 20 || govAcc < 900) return;
   const avg = govAcc / govN;
   govAcc = 0; govN = 0;
-  if (avg > 26) {
+  if (avg > 30) {
     govGoodMs = 0;
-    if (quality === 'high' && avg > 30) {
+    if (quality === 'high' && avg > 38) {
       applyQuality('perf', false);
-      renderScale = 0.85;
+      renderScale = 0.92;
       applyRenderSize();
       if (!autoFluidNoted) { autoFluidNoted = true; toast('Mode fluide activé automatiquement.', 'info', 3200); }
-    } else if (renderScale > 0.51) {
-      renderScale = Math.max(0.5, renderScale - 0.12);
+    } else if (renderScale > 0.731) {
+      // la résolution baisse un peu pour garder la fluidité, mais jamais assez bas pour pixeliser
+      renderScale = Math.max(0.72, renderScale - 0.08);
       applyRenderSize();
       govSkipUntil = t + 500;
     }
-  } else if (avg < 15) {
+  } else if (avg < 18) {
     if (renderScale < 0.999) {
       govGoodMs += 900;
       if (govGoodMs >= 4000) {

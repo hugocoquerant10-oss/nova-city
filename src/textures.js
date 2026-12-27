@@ -26,7 +26,7 @@ function canvasTexture(w, h, draw, opts = {}) {
   t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   t.flipY = flipY;
   t.needsUpdate = true;
   return t;
@@ -953,7 +953,7 @@ export function createStorefrontSet(variant = 0) {
   const vi = ((variant % SHOP_BAYS.length) + SHOP_BAYS.length) % SHOP_BAYS.length;
   const B = SHOP_BAYS[vi];
   const Wm = B.width;
-  const W = Math.round(576 * Wm / 6), H = 500;
+  const W = Math.round(768 * Wm / 6), H = 667;
   const mx = (m) => (m / Wm) * W;
   const my = (m) => (m / 5.2) * H;
 
@@ -1406,26 +1406,30 @@ const SIGN_GLYPHS = ['circle', 'star', 'diamond', 'ring', 'triangle', 'leaf'];
 
 export function createSignAtlas() {
   const cols = 8, rows = 8;
-  const cw = 256, ch = 128;
+  const cw = 512, ch = 256;   // cellules 2x plus fines qu'avant (256x128)
+  const K = cw / 256;
   const map = canvasTexture(cw * cols, ch * rows, (g) => {
     const r = makeRng(31337);
     for (let i = 0; i < cols * rows; i++) {
-      const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
+      const ox = (i % cols) * cw, oy = Math.floor(i / cols) * ch;
       const pal = SIGN_PALETTES[i % SIGN_PALETTES.length];
       const name = SIGN_NAMES[i % SIGN_NAMES.length];
       g.save();
-      g.beginPath(); g.rect(cx, cy, cw, ch); g.clip();
-      const grd = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
+      g.translate(ox, oy);
+      g.scale(K, K);
+      const W = 256, H = 128;
+      g.beginPath(); g.rect(0, 0, W, H); g.clip();
+      const grd = g.createLinearGradient(0, 0, W, H);
       grd.addColorStop(0, pal[0]);
       grd.addColorStop(1, shade(pal[0], 1.9));
       g.fillStyle = grd;
-      g.fillRect(cx, cy, cw, ch);
+      g.fillRect(0, 0, W, H);
       // liseré lumineux
       g.strokeStyle = pal[1];
       g.lineWidth = 6;
-      g.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
+      g.strokeRect(5, 5, W - 10, H - 10);
       // logo : cercle coloré avec un glyphe simple
-      const lx = cx + 42, ly = cy + ch / 2;
+      const lx = 42, ly = H / 2;
       g.fillStyle = pal[1];
       g.beginPath(); g.arc(lx, ly, 25, 0, Math.PI * 2); g.fill();
       g.fillStyle = pal[0];
@@ -1451,14 +1455,14 @@ export function createSignAtlas() {
       g.font = `900 ${name.length > 16 ? 23 : 27}px "Arial Black", Impact, sans-serif`;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.fillText(name, cx + 78, cy + ch * 0.44, cw - 92);
+      g.fillText(name, 78, H * 0.44, W - 92);
       g.shadowBlur = 0;
       // sous-ligne décorative
       g.fillStyle = pal[1];
-      g.fillRect(cx + 78, cy + ch * 0.7, Math.min(cw - 100, 30 + r() * 120), 4);
+      g.fillRect(78, H * 0.7, Math.min(W - 100, 30 + r() * 120), 4);
       g.fillStyle = 'rgba(255,255,255,0.6)';
       g.font = '700 12px Arial, sans-serif';
-      g.fillText('OUVERT · NOVA CITY', cx + 78, cy + ch * 0.83, cw - 92);
+      g.fillText('OUVERT · NOVA CITY', 78, H * 0.83, W - 92);
       g.restore();
     }
   }, { repeat: false });
