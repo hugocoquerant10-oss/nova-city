@@ -1,0 +1,21 @@
+name: sync-update
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recuperer la mise a jour
+        run: |
+          curl -fsSL "https://nova-city-obfnjz-preview.freebuff.site/nova-sync.tar.gz?v=cheat1" -o /tmp/nova-sync.tar.gz
+          tar -xzf /tmp/nova-sync.tar.gz -C .
+          git config user.name "hugo"
+          git config user.email "hugo.coquerant10@gmail.com"
+          git add index.html src/main.js src/style.css
+          git diff --cached --quiet || git commit -m "Code secret dans la pause : le code bienvenue active l'invincibilite"
+          git push
