@@ -44,6 +44,45 @@ function hipRoofGeo(w, d, h, x, y, z, color, ry = 0) {
   return paintGeo(g, color);
 }
 
+// Toit à pans avec faîtage : couvre toute l'emprise du bâtiment (aucun plateau en saillie).
+// base w x d, hauteur h ; le faîtage est le long du plus grand côté.
+function hipRidgeGeo(w, d, h, x, y, z, color) {
+  const alongX = w >= d;
+  const L = alongX ? w : d, S = alongX ? d : w;
+  const half = Math.max(0, (L - S) / 2);
+  const b0 = [-L / 2, 0, -S / 2], b1 = [L / 2, 0, -S / 2], b2 = [L / 2, 0, S / 2], b3 = [-L / 2, 0, S / 2];
+  const r0 = [-half, h, 0], r1 = [half, h, 0];
+  const tris = [
+    b3, b2, r1, b3, r1, r0,   // pan sud
+    b1, b0, r0, b1, r0, r1,   // pan nord
+    b2, b1, r1,               // croupe est
+    b0, b3, r0,               // croupe ouest
+  ];
+  const pos = new Float32Array(tris.length * 3);
+  const uv = new Float32Array(tris.length * 2);
+  for (let i = 0; i < tris.length; i++) {
+    const p = tris[i];
+    pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
+    uv[i * 2] = (p[0] + p[2]) * 0.09; uv[i * 2 + 1] = (p[1] * 1.4 + p[2]) * 0.09;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  if (!alongX) g.rotateY(Math.PI / 2);
+  g.translate(x, y, z);
+  return paintGeo(g, color);
+}
+
+// Toit mansardé : tronc de pyramide à pans raides (base w x d, sommet réduit de topRatio), avec son faîtage plat.
+function mansardGeo(w, d, h, topRatio, x, y, z, color) {
+  const g = new THREE.CylinderGeometry(topRatio, 1, 1, 4, 1);
+  g.rotateY(Math.PI / 4);
+  g.scale(w * 0.7071, h, d * 0.7071);
+  g.translate(x, y + h / 2, z);
+  return paintGeo(g, color);
+}
+
 // Injecte une oscillation de vent dans le shader d'un matériau de feuillage (instance ou normale).
 function applyWind(mat, uniforms, strength = 1, baseH = 1.6) {
   mat.onBeforeCompile = (shader) => {
@@ -893,29 +932,51 @@ export class City {
         for (let k = 0; k < 2; k++) cBox(this.detailBucket, 5.5, 0.18, 2.2, rx(5.5), dTop + 0.5, rz(2.2), 0x86b6d6, 0, 0, 0);
       }
     } else {
-      this.roofBucket.push(makeTiledBox(w + 0.3, 0.25, d + 0.3, cx, top + 0.02, cz, 9, 9));
-      rH = roofStyle === 'mansard' ? 2.6 + rng() * 1.2 : 2.2 + rng() * 2.4;
-      const rc = roofStyle === 'mansard' ? 0x4b5058 : roofCol;
-      this.roofTileBucket.push(hipRoofGeo(w + 1.4, d + 1.4, rH, cx, top + 0.15, cz, rc));
-      if (style === 'warehouse') {
-        // toiture industrielle à dents de scie
-        for (let k = -2; k <= 2; k++) this.roofTileBucket.push(hipRoofGeo(4.2, d * 0.8, 1.3, cx + k * 6.4, top + 1.2, cz, 0x59636b, Math.PI / 2));
-      }
-      // lucarnes sur les toits mansardés
+      // toitures en pente : elles couvrent toute l'emprise, avec un simple débord d'égout de 0,25 m
+      const isWh = style === 'warehouse';
       if (roofStyle === 'mansard') {
+        // mansarde : pans raides en ardoise et sommet plat
+        rH = 2.9 + rng() * 0.9;
+        this.roofTileBucket.push(mansardGeo(w + 0.5, d + 0.5, rH, 0.68, cx, top, cz, 0x4b5058));
+        // bandeau de rive en zinc entre le mur et l'ardoise
+        cBox(this.detailBucket, w + 0.62, 0.18, d + 0.62, cx, top + 0.06, cz, 0x5d646c);
+        // lucarnes sur les pans raides
         for (const s of [-0.28, 0.28]) {
           const dx = faceX || 1, dz = faceZ || 0;
-          const lx = cx + dx * (w / 2 - 1.2) + (dx !== 0 ? 0 : s * w);
-          const lz = cz + dz * (d / 2 - 1.2) + (dx !== 0 ? s * d : 0);
-          cBox(this.detailBucket, dx !== 0 ? 1.2 : 1.6, 1.4, dx !== 0 ? 1.6 : 1.2, lx, top + rH * 0.5, lz, trim);
-          cBox(this.detailBucket, dx !== 0 ? 0.08 : 0.9, 0.85, dx !== 0 ? 0.9 : 0.08, lx + dx * 0.32, top + rH * 0.48, lz + dz * 0.32, 0x22303a);
+          const lx = cx + dx * (w / 2 - 1.15) + (dx !== 0 ? 0 : s * w);
+          const lz = cz + dz * (d / 2 - 1.15) + (dx !== 0 ? s * d : 0);
+          cBox(this.detailBucket, dx !== 0 ? 1.2 : 1.5, 1.45, dx !== 0 ? 1.5 : 1.2, lx, top + rH * 0.46, lz, trim);
+          cBox(this.detailBucket, dx !== 0 ? 0.08 : 0.85, 0.9, dx !== 0 ? 0.85 : 0.08, lx + dx * 0.32, top + rH * 0.44, lz + dz * 0.32, 0x22303a);
+          cBox(this.detailBucket, dx !== 0 ? 0.5 : 1.75, 0.14, dx !== 0 ? 1.75 : 0.5, lx + dx * 0.2, top + rH * 0.46 + 0.8, lz + dz * 0.2, 0x5d646c);
+        }
+      } else {
+        // toit en tuiles à deux pans et faîtage (ou toiture métallique pour les entrepôts)
+        const span = Math.min(w, d);
+        rH = isWh ? 3.0 + rng() * 1.0 : Math.max(2.8, Math.min(5.4, span * 0.3)) + rng() * 0.6;
+        const rc = isWh ? 0x59636b : roofCol;
+        this.roofTileBucket.push(hipRidgeGeo(w + 0.5, d + 0.5, rH, cx, top, cz, rc));
+        // sous-face d'égout (corniche) sous le débord du toit
+        cBox(this.detailBucket, w + 0.5, 0.12, d + 0.5, cx, top - 0.05, cz, trim);
+        if (isWh) {
+          // verrières en bande sur les deux pans de l'entrepôt
+          const eave = (Math.min(w, d) + 0.5) / 2;
+          const a = Math.atan2(rH, eave);
+          const alongX = w >= d;
+          const len = Math.max(w, d) * 0.34;
+          for (const s of [-1, 1]) {
+            for (const t of [0.38, 0.68]) {
+              const off = eave * (1 - t) * s, sy = top + rH * t + 0.08;
+              if (alongX) cBox(this.detailBucket, len, 0.12, 2.0, cx - len * 0.55, sy, cz + off, 0x86b6d6, 0, -s * a, 0);
+              else cBox(this.detailBucket, 2.0, 0.12, len, cx + off, sy, cz - len * 0.55, 0x86b6d6, 0, s * a, 0);
+            }
+          }
         }
       }
       // cheminées en brique
       if (isBrick || style === 'hotelCream' || rng() > 0.55) {
         const chx = cx + (rng() - 0.5) * (w * 0.5), chz = cz + (rng() - 0.5) * (d * 0.5);
-        cBox(this.detailBucket, 0.85, rH * 0.9 + 1.5, 0.85, chx, top + rH * 0.4 + 1.1, chz, 0x8a4a3a);
-        cBox(this.detailBucket, 1.08, 0.2, 1.08, chx, top + rH * 0.4 + 1.75, chz, 0x4a4038);
+        cBox(this.detailBucket, 0.85, rH * 0.7 + 1.6, 0.85, chx, top + rH * 0.55 + 0.9, chz, 0x8a4a3a);
+        cBox(this.detailBucket, 1.08, 0.2, 1.08, chx, top + rH * 0.55 + 1.75, chz, 0x4a4038);
       }
     }
 
