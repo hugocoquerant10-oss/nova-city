@@ -700,7 +700,18 @@ function createInitialCars() {
   for (let i = 0; i < 12; i++) spawnTrafficCar(SPAWN.x, SPAWN.z, 55, 150, trng);
 }
 
-const CIV_BLOCKS = [[3, 3], [4, 3], [3, 5], [5, 4], [4, 2], [2, 3], [5, 3], [3, 6], [6, 3], [4, 5], [2, 4], [5, 1], [1, 5], [6, 5]];
+// tous les pâtés de maisons sauf les parcs et le garage : les piétons se répartissent dans toute la ville
+const CIV_BLOCKS = (() => {
+  const out = [];
+  for (let i = 0; i < GRID.CENTERS.length; i++) {
+    for (let j = 0; j < GRID.CENTERS.length; j++) {
+      const key = `${i},${j}`;
+      if (GRID.PARK_BLOCKS.includes(key) || key === GRID.LOT_BLOCK) continue;
+      out.push([i, j]);
+    }
+  }
+  return out;
+})();
 let peds = [];
 let copsFoot = [];
 let boss = null;
@@ -824,16 +835,39 @@ function addSeafrontPair(z, rng, styleA, styleB) {
   peds.push(p1, p2);
   return [p1, p2];
 }
-function randomCivilBlockFar(minDist = 55, rng = Math.random) {
-  for (let k = 0; k < 12; k++) {
-    const [bi, bj] = CIV_BLOCKS[Math.floor(rng() * CIV_BLOCKS.length)];
-    const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
-    if (Math.hypot(cx - player.pos.x, cz - player.pos.z) > minDist) return [bi, bj];
+function civilianCountOnBlock(bi, bj) {
+  let n = 0;
+  for (const p of peds) {
+    if (p.role === 'civil' && p.homeBlock && p.homeBlock[0] === bi && p.homeBlock[1] === bj) n++;
   }
-  return CIV_BLOCKS[Math.floor(rng() * CIV_BLOCKS.length)];
+  return n;
+}
+function randomCivilBlockFar(minDist = 55, rng = Math.random) {
+  // quartier ni trop près du joueur (pour ne pas surgir sous ses yeux) ni trop loin (sinon on le déplacerait en boucle),
+  // et jamais déjà bondé : les piétons restent répartis sur plusieurs trottoirs
+  const maxDist = 132;
+  const good = [], ok = [];
+  for (const [bi, bj] of CIV_BLOCKS) {
+    const crowd = civilianCountOnBlock(bi, bj);
+    if (crowd >= 4) continue;
+    const d = Math.hypot(GRID.CENTERS[bi] - player.pos.x, GRID.CENTERS[bj] - player.pos.z);
+    ok.push([bi, bj]);
+    if (d > minDist && d <= maxDist && crowd < 3) good.push([bi, bj]);
+  }
+  if (!good.length) {
+    for (const [bi, bj] of ok) {
+      const d = Math.hypot(GRID.CENTERS[bi] - player.pos.x, GRID.CENTERS[bj] - player.pos.z);
+      if (d > 25 && d <= maxDist) good.push([bi, bj]);
+    }
+  }
+  const pool = good.length ? good : ok;
+  if (!pool.length) return null;
+  return pool[Math.floor(rng() * pool.length)];
 }
 function relocateCivilian(ped, rng = Math.random) {
-  const [bi, bj] = randomCivilBlockFar(55, rng);
+  const block = randomCivilBlockFar(55, rng);
+  if (!block) return;
+  const [bi, bj] = block;
   const cx = GRID.CENTERS[bi], cz = GRID.CENTERS[bj];
   ped.homeBlock = [bi, bj];
   if (ped.activity === 'chat' && ped.partnerPed) {
@@ -2776,8 +2810,8 @@ function updatePedPopulation() {
     if (ped.role === 'civil') {
       if (ped.deadTimer > 18) {
         removePed(ped);
-        const [bi, bj] = randomCivilBlockFar(45, Math.random);
-        addCivilianToBlock(bi, bj, Math.random);
+        const block = randomCivilBlockFar(45, Math.random);
+        if (block) addCivilianToBlock(block[0], block[1], Math.random);
       }
     } else if (ped.deadTimer > 9) removePed(ped);
   }

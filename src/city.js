@@ -879,17 +879,24 @@ export class City {
         top += t2h; roofW = t2w; roofD = t2d;
       }
     } else if (roofStyle === 'crown') {
-      const cw = w * 0.6, ch = 4 + rng() * 4;
-      this.stoneBucket.push(makeTiledBox(cw, ch, cw, cx, top + ch / 2, cz, 6, 6));
-      const cw2 = w * 0.38, ch2 = 3 + rng() * 4;
-      this.stoneBucket.push(makeTiledBox(cw2, ch2, cw2, cx, top + ch + ch2 / 2, cz, 6, 6));
+      // art déco : terrasse périphérique encaissée derrière le parapet, puis étages de pierre en retrait
+      this.roofBucket.push(makeTiledBox(Math.max(1, w - 0.7), 0.2, Math.max(1, d - 0.7), cx, top + 0.02, cz, 9, 9));
+      addParapet(w, d, top);
+      let baseY = top + 0.1;
+      const cw = w * 0.56, ch = 5 + rng() * 4;
+      this.stoneBucket.push(makeTiledBox(cw, ch, cw, cx, baseY + ch / 2, cz, 6, 6));
+      // bandeau de pierre en couronnement du premier étage
+      cBox(this.detailBucket, cw + 0.24, 0.32, cw + 0.24, cx, baseY + ch - 0.02, cz, 0xb8b0a0);
+      baseY += ch;
+      const cw2 = w * 0.34, ch2 = 4 + rng() * 4;
+      this.stoneBucket.push(makeTiledBox(cw2, ch2, cw2, cx, baseY + ch2 / 2, cz, 6, 6));
       // couronnement en pierre de la lanterne (débord classique de 20 cm)
-      this.stoneBucket.push(makeTiledBox(cw2 + 0.4, 0.3, cw2 + 0.4, cx, top + ch + ch2 + 0.1, cz, 6, 6));
+      this.stoneBucket.push(makeTiledBox(cw2 + 0.4, 0.3, cw2 + 0.4, cx, baseY + ch2 + 0.15, cz, 6, 6));
       const sh = 6 + rng() * 9;
-      const spire = new THREE.CylinderGeometry(0.1, 0.32, sh, 6);
-      spire.translate(cx, top + ch + ch2 + 0.25 + sh / 2, cz);
+      const spire = new THREE.CylinderGeometry(0.08, 0.3, sh, 8);
+      spire.translate(cx, baseY + ch2 + 0.3 + sh / 2, cz);
       this.roofPropBucket.push(spire);
-      top += ch + ch2; roofW = cw2; roofD = cw2;
+      top = baseY + ch2; roofW = cw2; roofD = cw2;
     }
 
     const flatRoof = roofStyle !== 'pitched' && roofStyle !== 'mansard' && roofStyle !== 'crown';
@@ -931,7 +938,7 @@ export class City {
       if ((style === 'warehouse' || style === 'redBrickLoft') && innerW > 10 && innerD > 6) {
         for (let k = 0; k < 2; k++) cBox(this.detailBucket, 5.5, 0.18, 2.2, rx(5.5), dTop + 0.5, rz(2.2), 0x86b6d6, 0, 0, 0);
       }
-    } else {
+    } else if (roofStyle === 'pitched' || roofStyle === 'mansard') {
       // toitures en pente : elles couvrent toute l'emprise, avec un simple débord d'égout de 0,25 m
       const isWh = style === 'warehouse';
       if (roofStyle === 'mansard') {
