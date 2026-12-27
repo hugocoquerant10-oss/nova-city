@@ -13,6 +13,23 @@
     <div id="vignette"></div>
     <div id="scope"></div>
 
+    <!-- ================= TÉLÉPHONE ================= -->
+    <div id="phone" class="hidden" role="dialog" aria-label="NovaPhone">
+      <div class="phone-shell">
+        <div class="phone-bezel">
+          <div class="phone-speaker"></div>
+          <div class="phone-screen">
+            <div class="phone-status">
+              <span id="phoneClock">17:36</span>
+              <span class="phone-sig"><i></i><i></i><i></i><i></i><b>LTE</b><em>86 %</em><button class="phone-close" id="phoneClose" aria-label="Fermer le téléphone">✕</button></span>
+            </div>
+            <div class="phone-view" id="phoneView"></div>
+            <div class="phone-foot" id="phoneFoot">↑ ↓ choisir · Entrée valider · P ou Échap fermer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= HUD ================= -->
     <div id="hud" class="hidden">
       <div class="mission-card" id="missionCard">
@@ -105,7 +122,7 @@
       </div>
 
       <div class="controls-hint" id="controlsHint">
-        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>H</b> aide / klaxon</span>
+        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>P</b> téléphone</span><span><b>H</b> aide / klaxon</span>
       </div>
       <div class="lock-hint hidden" id="lockHint">Cliquez sur l'écran pour reprendre le contrôle de la caméra</div>
     </div>
@@ -119,6 +136,7 @@
         <button class="tbtn only-foot" data-act="jump" id="tJump">SAUT</button>
         <button class="tbtn only-foot" data-act="reload" id="tReload">RECH.</button>
         <button class="tbtn only-foot" data-act="weapon" id="tWeapon">ARME</button>
+        <button class="tbtn" data-act="phone" id="tPhone">TÉL.</button>
         <button class="tbtn only-car" data-act="gas" id="tGas">GAZ</button>
         <button class="tbtn only-car" data-act="brake" id="tBrake">FREIN</button>
         <button class="tbtn only-car" data-act="handbrake" id="tHand">DÉRAP.</button>
@@ -208,6 +226,7 @@
             <div><kbd>1 à 6</kbd><span>Changer d'arme (aussi molette, X ou clic sur le nom de l'arme)</span></div>
             <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
             <div><kbd>E</kbd><span>Interagir / maintenir</span></div>
+            <div><kbd>P</kbd><span>Téléphone (garage, contacts)</span></div>
           </div>
           <div class="control-group">
             <h3>En véhicule</h3>
@@ -218,6 +237,7 @@
             <div><kbd>C</kbd><span>Changer la caméra</span></div>
             <div><kbd>R</kbd><span>Station radio suivante</span></div>
             <div><kbd>H</kbd><span>Klaxon</span></div>
+            <div><kbd>P</kbd><span>Téléphone (livrer une voiture)</span></div>
             <div class="control-note">Le frein à main bloque l'essieu arrière : tournez et glissez pour drifter. Chaque voiture a sa propre vitesse, son accélération et son adhérence.</div>
           </div>
           <div class="control-group">
@@ -226,10 +246,11 @@
             <div><kbd>Glisser</kbd><span>Tourner la caméra</span></div>
             <div><kbd>TIR</kbd><span>Tirer (à pied)</span></div>
             <div><kbd>ARME</kbd><span>Arme suivante</span></div>
+            <div><kbd>TÉL.</kbd><span>Ouvrir le téléphone (toucher pour choisir)</span></div>
             <div><kbd>ENTRER</kbd><span>Entrer / sortir / interagir</span></div>
             <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
             <div><kbd>GAZ · FREIN · DÉRAP.</kbd><span>Conduite</span></div>
-            <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux.</div>
+            <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux. Au téléphone : flèches ou Z/S pour choisir, Entrée pour valider, Échap ou ✕ pour fermer.</div>
           </div>
         </div>
         <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> pour mettre le jeu en pause à tout moment.</div>

@@ -23,7 +23,8 @@ const els = {
   missionProgress: $('missionProgress'), missionProgressText: $('missionProgressText'), missionProgressValue: $('missionProgressValue'),
   missionProgressBar: $('missionProgressBar'), wantedStars: $('wantedStars'), clock: $('clock'), money: $('money'),
   weaponCard: $('weaponCard'), weaponName: $('weaponName'), ammoCurrent: $('ammoCurrent'), scope: $('scope'),
-  tWeapon: $('tWeapon'),
+  tWeapon: $('tWeapon'), tPhone: $('tPhone'), phone: $('phone'), phoneView: $('phoneView'), phoneClock: $('phoneClock'),
+  phoneFoot: $('phoneFoot'), phoneClose: $('phoneClose'),
   ammoReserve: $('ammoReserve'), reloadLabel: $('reloadLabel'), weaponAmmoRow: document.querySelector('.weapon-ammo'),
   minimap: $('minimap'), zoneName: $('zoneName'), healthBar: $('healthBar'), armorBar: $('armorBar'),
   healthNum: $('healthNum'), armorNum: $('armorNum'), vehicleHud: $('vehicleHud'), speedNum: $('speedNum'),
@@ -492,6 +493,7 @@ let currentCar = null;
 let missionCar = null;
 let malikCar = null;
 let policeParkedCar = null;
+let delivery = null; // véhicule commandé par téléphone : { typeKey, t, total, car }
 let carCamMode = 0, carCamYawOffset = 0, carCamPitch = 0.14, lookIdle = 0;
 let lastExitToast = -10;
 
@@ -510,6 +512,7 @@ function resetCarTo(car, spot) {
 }
 function removeCar(car) {
   if (!car || car === currentCar) return;
+  if (delivery && delivery.car === car) delivery = null;
   const i = cars.indexOf(car); if (i >= 0) cars.splice(i, 1);
   const j = copCars.indexOf(car); if (j >= 0) copCars.splice(j, 1);
   car.dispose();
@@ -697,6 +700,9 @@ const touchState = { x: 0, y: 0, active: false, sprint: false, gas: false, brake
 let fireQueued = false, jumpQueued = false, dragging = false, pointerLocked = false, pointerLockUnavailable = false;
 let lookPointerId = null, lastTX = 0, lastTY = 0, joyPointer = null, joyCX = 0, joyCY = 0;
 let promptContext = null;
+// Téléphone NovaPhone
+let phoneOpen = false, phonePage = 'home', phoneFocus = 0, phoneClosedAt = -10000, phoneDialog = null;
+let phoneHistory = [];
 
 function applyLook(dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
@@ -729,7 +735,7 @@ document.addEventListener('pointerlockchange', () => {
     hideLockHint();
   } else {
     pointerLocked = false;
-    if (mode === 'playing' && !isTouch) pauseGame();
+    if (mode === 'playing' && !isTouch && !phoneOpen && performance.now() - phoneClosedAt > 500) pauseGame();
   }
 });
 document.addEventListener('pointerlockerror', () => {
@@ -752,13 +758,22 @@ window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
+    if (phoneOpen) { closePhone(); return; }
     if (mode === 'playing') pauseGame();
     else if (mode === 'paused') resumeGame(false);
     return;
   }
   if (mode !== 'playing') return;
+  if (phoneOpen) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace'].includes(code)) e.preventDefault();
+    if (e.repeat) return;
+    if (code === 'KeyP') { closePhone(); return; }
+    handlePhoneKey(code);
+    return;
+  }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(code)) e.preventDefault();
   if (e.repeat) return;
+  if (code === 'KeyP') { e.preventDefault(); openPhone(); return; }
   keys.add(code);
   if (code === 'Space') { jumpQueued = true; }
   else if (code === 'KeyF') {
@@ -780,7 +795,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.code); });
 window.addEventListener('wheel', (e) => {
-  if (mode !== 'playing' || currentCar) return;
+  if (mode !== 'playing' || currentCar || phoneOpen) return;
   cycleWeapon(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 
@@ -790,7 +805,7 @@ if (!isTouch) {
     if (pointerLocked || dragging) applyLook(e.movementX || 0, e.movementY || 0);
   });
   canvas.addEventListener('mousedown', (e) => {
-    if (mode !== 'playing') return;
+    if (mode !== 'playing' || phoneOpen) return;
     e.preventDefault();
     if (e.button === 0) {
       mouse.left = true; fireQueued = true; dragging = true;
@@ -810,7 +825,7 @@ if (!isTouch) {
 
 // touch camera drag on the 3D view
 document.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || mode !== 'playing') return;
+  if (e.pointerType !== 'touch' || mode !== 'playing' || phoneOpen) return;
   if (e.target !== canvas) return;
   lookPointerId = e.pointerId; lastTX = e.clientX; lastTY = e.clientY;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -878,7 +893,8 @@ bindTouchButton(els.tSprint, () => { touchState.sprint = true; }, () => { touchS
 bindTouchButton(els.tJump, () => { jumpQueued = true; });
 bindTouchButton(els.tReload, () => { if (!currentCar) startReload(); });
 bindTouchButton(els.tWeapon, () => { if (!currentCar) cycleWeapon(1); });
-els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar) cycleWeapon(1); });
+bindTouchButton(els.tPhone, () => { if (!phoneOpen) openPhone(); });
+els.weaponCard.addEventListener('click', () => { if (mode === 'playing' && !currentCar && !phoneOpen) cycleWeapon(1); });
 bindTouchButton(els.tGas, () => { touchState.gas = true; }, () => { touchState.gas = false; });
 bindTouchButton(els.tBrake, () => { touchState.brake = true; }, () => { touchState.brake = false; });
 bindTouchButton(els.tHand, () => { touchState.handbrake = true; }, () => { touchState.handbrake = false; });
@@ -899,8 +915,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing') pauseGame();
 });
 
-const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>Clic D</b> viser</span><span><b>1-6 / molette</b> arme</span><span><b>R</b> recharger</span><span><b>E</b> interagir</span>';
-const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span>';
+const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>1-6 / molette</b> arme</span><span><b>R</b> recharger</span><span><b>E</b> interagir</span><span><b>P</b> téléphone</span>';
+const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span><span><b>P</b> téléphone</span>';
 let hintDimTimer = 0;
 function updateControlsHint() {
   els.controlsHint.innerHTML = currentCar ? CAR_HINT : FOOT_HINT;
@@ -979,6 +995,226 @@ function updatePlayerOnFoot(dt) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Téléphone NovaPhone                                                 */
+/* ------------------------------------------------------------------ */
+const CAR_ORDER = ['sedan', 'hatch', 'sports', 'muscle', 'super', 'taxi', 'suv', 'offroad', 'van', 'pickup', 'limo', 'police'];
+const PHONE_CAR_TAGS = {
+  sedan: 'Familiale', hatch: 'Compacte', sports: 'Sportive', muscle: 'Muscle', super: 'Supercar', taxi: 'Taxi',
+  suv: '4x4 ville', offroad: 'Tout-terrain', van: 'Utilitaire', pickup: 'Camionnette', limo: 'Limousine', police: 'Police',
+};
+const PHONE_ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.7-4.4A2 2 0 0 1 8.6 5.3h6.8a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11H5zm2.2 0h9.6l-1.2-3.2a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4L7.2 11zM6.8 14.3a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zm10.4 0a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"/></svg>';
+const PHONE_ICON_CONTACT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zm0 2c-4 0-7.4 2.2-7.4 5v1.2c0 .7.6 1.3 1.3 1.3h12.2c.7 0 1.3-.6 1.3-1.3V19c0-2.8-3.4-5-7.4-5z"/></svg>';
+function phoneClockText() { return els.clock.textContent || '17:36'; }
+function phoneFocusables() { return [...els.phoneView.querySelectorAll('[data-act]')]; }
+function applyPhoneFocus() {
+  const items = phoneFocusables();
+  if (!items.length) { phoneFocus = -1; return; }
+  phoneFocus = clamp(phoneFocus, 0, items.length - 1);
+  items.forEach((el, i) => el.classList.toggle('focus', i === phoneFocus));
+}
+function movePhoneFocus(dir) {
+  const items = phoneFocusables();
+  if (!items.length) return;
+  phoneFocus = (phoneFocus + dir + items.length) % items.length;
+  applyPhoneFocus();
+  const el = items[phoneFocus];
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+function renderPhone() {
+  if (!els.phoneView) return;
+  setText(els.phoneClock, phoneClockText());
+  if (els.phoneFoot) setText(els.phoneFoot, isTouch ? 'Touchez un élément · ✕ pour fermer' : '↑ ↓ choisir · Entrée valider · P ou Échap fermer');
+  let html = '';
+  if (phonePage === 'home') {
+    html = `<div class="phone-home">
+      <div class="phone-logo">NOVA<span>PHONE</span></div>
+      <div class="phone-date">NOVA CITY · LUNDI 14 OCTOBRE</div>
+      <div class="phone-bigclock">${phoneClockText()}</div>
+      <div class="phone-apps">
+        <button class="phone-app" data-act="page" data-page="cars">${PHONE_ICON_CAR}<span>Voitures</span></button>
+        <button class="phone-app" data-act="page" data-page="contacts">${PHONE_ICON_CONTACT}<span>Contacts</span></button>
+      </div>
+      <div class="phone-home-note">Garage Nova livre une voiture sur la route, près de vous.</div>
+    </div>`;
+  } else if (phonePage === 'cars') {
+    html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Voitures</b><span class="phone-cash">${formatMoney(money)}</span></div>
+      <p class="phone-sub">Choisissez un modèle. Il arrive sur la route la plus proche.</p>
+      <div class="phone-list">${CAR_ORDER.map((id) => `<button class="phone-item" data-act="car" data-id="${id}"><span>${CAR_TYPES[id].label}</span><small>${PHONE_CAR_TAGS[id] || ''}</small></button>`).join('')}</div>`;
+  } else if (phonePage === 'contacts') {
+    html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Contacts</b></div>
+      <div class="phone-list">
+        <button class="phone-item" data-act="page" data-page="cars"><span>Garage Nova</span><small>Livrer une voiture</small></button>
+        <button class="phone-item" data-act="call" data-id="taxi"><span>Taxi Nova</span><small>Commander un taxi</small></button>
+        <button class="phone-item" data-act="call" data-id="malik"><span>Malik</span><small>Mon contrat</small></button>
+      </div>`;
+  } else if (phonePage === 'delivery') {
+    const d = delivery;
+    if (!d) {
+      html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Livraison</b></div>
+        <div class="phone-deliver"><div class="phone-deliver-icon">${PHONE_ICON_CAR}</div><h3>Aucune commande</h3><p>Commandez une voiture au Garage Nova.</p><button class="phone-item" data-act="page" data-page="cars"><span>Commander une voiture</span><small>Voitures</small></button></div>`;
+    } else {
+      const label = CAR_TYPES[d.typeKey].label;
+      const arrived = !!d.car;
+      const got = arrived && d.car === currentCar;
+      const pct = arrived ? 100 : Math.max(0, Math.min(100, Math.round((1 - d.t / d.total) * 100)));
+      const title = got ? 'Véhicule récupéré' : arrived ? `Votre ${label} est livrée` : 'Livraison en cours';
+      const text = got ? `${label} · bonne route.` : arrived ? 'Suivez le repère « V » sur la carte. Elle est garée sur la route, près de vous.' : `Un chauffeur du Garage Nova apporte votre ${label}. Restez dans le secteur.`;
+      html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>Livraison</b></div>
+        <div class="phone-deliver ${arrived ? 'done' : ''}"><div class="phone-deliver-icon">${PHONE_ICON_CAR}</div><h3>${title}</h3><p>${text}</p><div class="phone-bar-progress"><i style="width:${pct}%"></i></div></div>`;
+    }
+  } else if (phonePage === 'message') {
+    const m = phoneDialog || { from: 'NovaPhone', initial: 'N', time: 'NOVA CITY', title: 'Message', text: '' };
+    html = `<div class="phone-bar"><button class="phone-back" data-act="back" aria-label="Retour">‹</button><b>${m.title}</b></div>
+      <div class="phone-msg"><div class="phone-msg-from"><span class="phone-avatar">${m.initial}</span><div><b>${m.from}</b><span>${m.time}</span></div></div><div class="phone-bubble">${m.text}</div></div>`;
+  }
+  els.phoneView.innerHTML = html;
+  applyPhoneFocus();
+}
+function setPhonePage(page) {
+  if (page === phonePage) { renderPhone(); return; }
+  if (phonePage) phoneHistory.push(phonePage);
+  phonePage = page; phoneFocus = 0;
+  renderPhone();
+  if (els.phoneView) els.phoneView.scrollTop = 0;
+}
+function phoneBack() {
+  if (phonePage === 'home') return;
+  phonePage = phoneHistory.pop() || 'home'; phoneFocus = 0;
+  audio.uiClick();
+  renderPhone();
+}
+function orderCar(id) {
+  if (!CAR_TYPES[id]) return;
+  if (delivery && !delivery.car) { setPhonePage('delivery'); return; }
+  delivery = { typeKey: id, t: 2.4, total: 2.4, car: null };
+  setPhonePage('delivery');
+  toast('NovaPhone : commande envoyée au Garage Nova.', 'info', 2400);
+}
+function callContact(id) {
+  if (id === 'taxi') {
+    if (delivery && !delivery.car) { setPhonePage('delivery'); return; }
+    delivery = { typeKey: 'taxi', t: 2.2, total: 2.2, car: null };
+    setPhonePage('delivery');
+    toast('NovaPhone : un taxi arrive.', 'info', 2400);
+  } else if (id === 'malik') {
+    const title = els.missionTitle.textContent || 'Contrat';
+    const obj = els.missionObjective.textContent || 'Suivez le repère sur la carte.';
+    phoneDialog = { from: 'Malik', initial: 'M', time: 'APPEL · NOVA CITY', title: 'Malik', text: `${title} — ${obj}` };
+    setPhonePage('message');
+  }
+}
+function activatePhoneEl(el) {
+  if (!el) return;
+  audio.uiClick();
+  const act = el.dataset.act;
+  if (act === 'page') setPhonePage(el.dataset.page);
+  else if (act === 'back') phoneBack();
+  else if (act === 'car') orderCar(el.dataset.id);
+  else if (act === 'call') callContact(el.dataset.id);
+}
+function handlePhoneKey(code) {
+  if (code === 'ArrowUp' || code === 'KeyZ' || code === 'KeyW') movePhoneFocus(-1);
+  else if (code === 'ArrowDown' || code === 'KeyS') movePhoneFocus(1);
+  else if (code === 'Backspace' || code === 'ArrowLeft') phoneBack();
+  else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'KeyE') {
+    const el = phoneFocusables()[phoneFocus];
+    if (el) activatePhoneEl(el);
+  }
+}
+// Point de livraison : l'endroit le plus proche sur une voie du quadrillage routier.
+function nearestRoadPose(refX, refZ, minD = 14, maxD = 60) {
+  const { ROADS, LANE } = GRID;
+  const lim = ROADS[ROADS.length - 1] - 12;
+  let best = null, bestD = Infinity;
+  for (const r of ROADS) {
+    for (const dir of [1, -1]) {
+      for (const off of [0, 18, -18, 36, -36, 54, -54, 72, -72]) {
+        const hx = clamp(refX + off, -lim, lim), hz = r + dir * LANE;
+        const hd = Math.hypot(hx - refX, hz - refZ);
+        if (hd >= minD && hd <= maxD && hd < bestD) { bestD = hd; best = { x: hx, z: hz, heading: dir > 0 ? Math.PI / 2 : -Math.PI / 2 }; }
+        const vx = r - dir * LANE, vz = clamp(refZ + off, -lim, lim);
+        const vd = Math.hypot(vx - refX, vz - refZ);
+        if (vd >= minD && vd <= maxD && vd < bestD) { bestD = vd; best = { x: vx, z: vz, heading: dir > 0 ? 0 : Math.PI }; }
+      }
+    }
+  }
+  return best;
+}
+function findDeliveryPose() {
+  for (const [a, b] of [[14, 60], [22, 90], [30, 130], [45, 220]]) {
+    const pose = nearestRoadPose(player.pos.x, player.pos.z, a, b);
+    if (!pose) continue;
+    if (!cars.some((c) => Math.hypot(c.pos.x - pose.x, c.pos.z - pose.z) < 6.5) && world.isFree(pose.x, pose.z, 1.4)) return pose;
+  }
+  const raw = world.randomRoadPose(player.pos.x, player.pos.z, 55, 150, Math.random);
+  return { x: raw.x, z: raw.z, heading: raw.heading };
+}
+function spawnDeliveredCar() {
+  const d = delivery; if (!d) return;
+  const id = CAR_TYPES[d.typeKey] ? d.typeKey : 'sedan';
+  const pose = findDeliveryPose();
+  const color = id === 'taxi' ? 0xf2b21f : id === 'police' ? 0xf1f3f5 : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+  const car = new Car(scene, id, { world, x: pose.x, z: pose.z, heading: pose.heading, color });
+  car.makeParked();
+  cars.push(car);
+  d.car = car;
+  toast(`NovaPhone : ${car.label} livrée sur la route, près de vous.`, 'good', 4200);
+  audio.pickup();
+  if (phoneOpen && phonePage === 'delivery') renderPhone();
+}
+function updatePhone(dt) {
+  if (delivery) {
+    if (delivery.car) {
+      if (delivery.car === currentCar || delivery.car.wrecked || !cars.includes(delivery.car)) {
+        delivery = null;
+        if (phoneOpen && phonePage === 'delivery') renderPhone();
+      }
+    } else {
+      delivery.t -= dt;
+      if (phoneOpen && phonePage === 'delivery') {
+        const bar = els.phoneView.querySelector('.phone-bar-progress i');
+        if (bar) bar.style.width = Math.max(0, Math.min(100, Math.round((1 - delivery.t / delivery.total) * 100))) + '%';
+      }
+      if (delivery.t <= 0) spawnDeliveredCar();
+    }
+  }
+  if (phoneOpen) {
+    setText(els.phoneClock, phoneClockText());
+    const bc = els.phoneView.querySelector('.phone-bigclock');
+    if (bc) setText(bc, phoneClockText());
+  }
+}
+function openPhone() {
+  if (mode !== 'playing' || phoneOpen) return;
+  phoneOpen = true; phonePage = 'home'; phoneHistory = []; phoneFocus = 0; phoneDialog = null;
+  clearInputState(); releasePointer(); hideLockHint();
+  document.body.classList.add('phone-open');
+  document.body.classList.remove('scoped');
+  els.phone.classList.remove('hidden');
+  if (isTouch) els.touch.classList.add('hidden');
+  renderPhone();
+  audio.uiClick();
+}
+function closePhone(relock = true) {
+  if (!phoneOpen) return;
+  phoneOpen = false; phoneClosedAt = performance.now();
+  document.body.classList.remove('phone-open');
+  els.phone.classList.add('hidden');
+  if (isTouch && mode === 'playing') els.touch.classList.remove('hidden');
+  if (relock) requestPointerLockSafe();
+}
+function togglePhone() { if (phoneOpen) closePhone(); else openPhone(); }
+els.phoneView.addEventListener('click', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el) return;
+  const items = phoneFocusables();
+  const idx = items.indexOf(el);
+  if (idx >= 0) { phoneFocus = idx; applyPhoneFocus(); }
+  activatePhoneEl(el);
+});
+els.phoneClose.addEventListener('click', () => { audio.uiClick(); closePhone(); });
+
+/* ------------------------------------------------------------------ */
 /* Weapons                                                             */
 /* ------------------------------------------------------------------ */
 function startReload() {
@@ -1025,7 +1261,7 @@ function updateWeaponTimers(dt) {
     if (Math.abs(recoilReturn.yaw) < 1e-4) recoilReturn.yaw = 0;
   }
   // Lunette du fusil de précision : cache circulaire quand on vise.
-  const scoped = mode === 'playing' && !currentCar && !isTouch && mouse.right && !reload && !recoilLock && (WEAPONS[player.weapon].zoom || 0) > 20;
+  const scoped = mode === 'playing' && !currentCar && !isTouch && !phoneOpen && mouse.right && !reload && !recoilLock && (WEAPONS[player.weapon].zoom || 0) > 20;
   document.body.classList.toggle('scoped', scoped);
   if (hitmarkerTimer > 0) {
     hitmarkerTimer -= dt;
@@ -2032,6 +2268,16 @@ function drawMinimap(dt, force = false) {
   };
   for (const c of copCars) if (!c.wrecked && c !== currentCar && !c.retiring) drawCop(c.pos.x, c.pos.z);
   for (const p of copsFoot) if (!p.isDead && p.retireT === undefined) drawCop(p.pos.x, p.pos.z);
+  // véhicule livré par le téléphone
+  if (delivery && delivery.car && delivery.car !== currentCar && !delivery.car.wrecked) {
+    const dc = delivery.car;
+    const [x0, y0] = posOf(dc.pos.x, dc.pos.z);
+    const [mx, my] = clampEdge(x0, y0);
+    ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fillStyle = '#ffb347'; ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,9,14,.9)'; ctx.stroke();
+    ctx.fillStyle = '#0a0d12'; ctx.font = '900 14px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('V', mx, my + 1);
+  }
   // mission markers
   for (const m of markers.markers) {
     if (m.minimap === false) continue;
@@ -2257,6 +2503,7 @@ function updateGameplay(dt) {
   updatePrompt();
   if (currentCar) updateCarCamera(dt); else updateOnFootCamera(dt);
   markers.update(dt);
+  updatePhone(dt);
   updateHUD(dt);
 }
 
@@ -2266,6 +2513,7 @@ function updateGameplay(dt) {
 let fadeOutActive = false;
 function beginFade(style, kicker, title, sub, duration, cb) {
   mode = 'transition';
+  if (phoneOpen) closePhone(false);
   transitionTimer = duration; transitionCallback = cb; fadeOutActive = false;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
   document.body.classList.remove('scoped');
@@ -2357,6 +2605,8 @@ function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
 
 function startGame(fresh = false) {
   audio.init();
+  if (phoneOpen) closePhone(false);
+  delivery = null;
   if (fresh) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
   } else hasProgress = true;
@@ -2413,6 +2663,8 @@ function gotoMenu() {
   if (mode === 'playing' || mode === 'paused') {
     save.money = money; save.missionIndex = missionIndex; writeSave(); hasProgress = true;
   }
+  if (phoneOpen) closePhone(false);
+  delivery = null;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; holdProgress = 0; transitionCallback = null; fadeOutActive = false; transitionTimer = 0;
@@ -2431,7 +2683,9 @@ function gotoMenu() {
 
 function pauseGame() {
   if (mode !== 'playing' || fadeOutActive) return;
-  mode = 'paused'; clearInputState(); releasePointer(); hideLockHint();
+  mode = 'paused';
+  if (phoneOpen) closePhone(false);
+  clearInputState(); releasePointer(); hideLockHint();
   els.touch.classList.add('hidden'); els.pause.classList.remove('hidden'); updatePauseStats();
   document.body.classList.remove('scoped');
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
@@ -2599,6 +2853,8 @@ window.__nova = {
   setTime(h) { world.setTime(h); },
   giveMoney(n) { addMoney(Number(n) || 0); },
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
+  get phoneOpen() { return phoneOpen; }, get phonePage() { return phonePage; }, get delivery() { return delivery; },
+  openPhone() { openPhone(); }, closePhone() { closePhone(true); }, deliverCar(id) { orderCar(id); },
   get weapon() { return WEAPONS[player.weapon]; }, get weapons() { return WEAPONS; },
   get playerHuman() { return playerHuman; },
   get ammo() { return ammo; }, get reserve() { return reserve; },

@@ -55,6 +55,18 @@ Chaque arme a son propre modèle 3D (fichier `src/weapons.js`), sa puissance, sa
 - **Précision** : moins bonne en courant, meilleure en visant. Les tirs à la tête font plus de dégâts.
 - **Changer d'arme** : touches 1 à 6, molette de la souris, touche X ou T, clic sur le nom de l'arme, ou bouton ARME sur téléphone.
 
+## Le téléphone (NovaPhone)
+
+- **Ouvrir** : touche `P` (ou bouton `TÉL.` sur téléphone). Le jeu continue derrière l'écran.
+- **Accueil** : heure, date, et deux applications : **Voitures** et **Contacts**.
+- **Voitures** (Garage Nova) : choisissez un des 12 modèles. Après 2 à 3 secondes, la voiture est livrée garée sur la route la plus proche du joueur. Un repère orange « V » apparaît sur la mini-carte.
+- **Contacts** :
+  - **Garage Nova** : ouvre la liste des voitures.
+  - **Taxi Nova** : fait venir un taxi.
+  - **Malik** : rappelle le contrat et l'objectif en cours.
+- **Navigation** : flèches ou `Z` / `S` pour choisir, `Entrée` (ou `E`) pour valider, `Retour arrière` pour revenir, `P` ou `Échap` pour fermer. À la souris ou au doigt : cliquez directement sur un élément, ou sur le `✕` pour fermer.
+- Pendant que le téléphone est ouvert, les commandes de déplacement, de tir et de conduite sont bloquées.
+
 ## Comment modifier le jeu depuis un téléphone
 
 1. Ouvre ce dépôt dans Freebuff (il est connecté à ton compte GitHub).
@@ -93,6 +105,7 @@ npm run preview
 | 1 à 6 / molette | Changer d'arme |
 | Clic droit | Viser (zoom et lunette) |
 | R | Recharger |
+| P | Ouvrir ou fermer le téléphone (livrer une voiture) |
 | Échap | Pause, qualité, commandes |
 | Entrée (dans un véhicule) | Démarrer le contrat suivant |
 
