@@ -11,44 +11,6 @@
   <div id="app">
     <canvas id="game"></canvas>
     <div id="vignette"></div>
-    <div id="scope"></div>
-
-    <!-- ================= TÉLÉPHONE ================= -->
-    <div id="phone" class="hidden" role="dialog" aria-label="NovaPhone">
-      <div class="phone-shell">
-        <div class="phone-bezel">
-          <div class="phone-speaker"></div>
-          <div class="phone-screen">
-            <div class="phone-status">
-              <span id="phoneClock">17:36</span>
-              <span class="phone-sig"><i></i><i></i><i></i><i></i><b>LTE</b><em>86 %</em><button class="phone-close" id="phoneClose" aria-label="Fermer le téléphone">✕</button></span>
-            </div>
-            <div class="phone-view" id="phoneView"></div>
-            <div class="phone-foot" id="phoneFoot">↑ ↓ choisir · Entrée valider · P ou Échap fermer</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ================= COMPTOIR (boutiques et services) ================= -->
-    <div id="shop" class="hidden" role="dialog" aria-label="Comptoir">
-      <div class="shop-shell">
-        <div class="shop-head">
-          <div>
-            <div class="shop-kicker" id="shopKicker">COMPTOIR</div>
-            <div class="shop-title" id="shopTitle">—</div>
-          </div>
-          <div class="shop-right">
-            <span class="shop-cash" id="shopCash">$0</span>
-            <button class="shop-close" id="shopClose" aria-label="Fermer">✕</button>
-          </div>
-        </div>
-        <div class="shop-sub" id="shopSub"></div>
-        <div class="shop-body" id="shopBody"></div>
-        <div class="shop-result" id="shopResult"></div>
-        <div class="shop-foot">Cliquez sur un article · Échap ou E pour fermer</div>
-      </div>
-    </div>
 
     <!-- ================= HUD ================= -->
     <div id="hud" class="hidden">
@@ -67,7 +29,6 @@
           <div class="wanted" id="wantedStars" aria-label="Niveau de recherche">
             <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
           </div>
-          <div class="cheat-badge hidden" id="cheatBadge">MODE TRICHE</div>
           <div class="evade hidden" id="evadeWrap"><span>ÉVASION</span><div class="evade-bar"><i id="evadeBar"></i></div></div>
         </div>
         <div class="cash-pill">
@@ -101,7 +62,7 @@
 
       <div class="weapon-card" id="weaponCard">
         <div class="weapon-meta">
-          <span class="weapon-name" id="weaponName" title="Cliquer pour changer d'arme">Pistolet 9 mm</span>
+          <span class="weapon-name" id="weaponName">Pistolet 9 mm</span>
           <div class="weapon-ammo"><b id="ammoCurrent">12</b><span>/</span><span id="ammoReserve">48</span></div>
         </div>
         <em id="reloadLabel"></em>
@@ -143,7 +104,7 @@
       </div>
 
       <div class="controls-hint" id="controlsHint">
-        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>C</b> caméra 1re / 3e</span><span><b>P</b> téléphone</span><span><b>H</b> aide / klaxon</span>
+        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>H</b> aide / klaxon</span>
       </div>
       <div class="lock-hint hidden" id="lockHint">Cliquez sur l'écran pour reprendre le contrôle de la caméra</div>
     </div>
@@ -156,9 +117,6 @@
         <button class="tbtn only-foot" data-act="sprint" id="tSprint">COURIR</button>
         <button class="tbtn only-foot" data-act="jump" id="tJump">SAUT</button>
         <button class="tbtn only-foot" data-act="reload" id="tReload">RECH.</button>
-        <button class="tbtn only-foot" data-act="weapon" id="tWeapon">ARME</button>
-        <button class="tbtn" data-act="phone" id="tPhone">TÉL.</button>
-        <button class="tbtn" data-act="camera" id="tCam">CAM.</button>
         <button class="tbtn only-car" data-act="gas" id="tGas">GAZ</button>
         <button class="tbtn only-car" data-act="brake" id="tBrake">FREIN</button>
         <button class="tbtn only-car" data-act="handbrake" id="tHand">DÉRAP.</button>
@@ -198,10 +156,10 @@
       </div>
 
       <div class="menu-features">
-        <div class="feature"><b>01</b><div><strong>Une ville qui vit</strong><span>Trafic, piétons, néons et cycle jour-nuit.</span></div></div>
-        <div class="feature"><b>02</b><div><strong>Conduite réaliste</strong>            <span>26 véhicules, dérapages au frein à main, poursuites.</span></div></div>
-        <div class="feature"><b>03</b><div><strong>Recherché</strong><span>Cinq niveaux de recherche, police et évasion.</span></div></div>
-        <div class="feature"><b>04</b><div><strong>Quatre contrats</strong><span>Braquage, contre-la-montre, élimination.</span></div></div>
+        <div class="feature"><b>01</b><div><strong>Une île immense</strong><span>Montagnes enneigées, lac, forêt, plage et phare.</span></div></div>
+        <div class="feature"><b>02</b><div><strong>Village, observatoire, éoliennes</strong><span>Chalets au bord du lac, sommet à 158 m, six moulins à vent.</span></div></div>
+        <div class="feature"><b>03</b><div><strong>Rallye & contrats</strong><span>Quatre contrats, livraisons dans l'île, course jusqu'au sommet.</span></div></div>
+        <div class="feature"><b>04</b><div><strong>12 fragments Nova</strong><span>Cristaux cachés sur l'île et niveaux de recherche.</span></div></div>
       </div>
 
       <div class="menu-footer">
@@ -220,14 +178,7 @@
           <div><span>ARGENT</span><b id="pauseMoney">$500</b></div>
           <div><span>CONTRAT</span><b id="pauseMission">01 / 04</b></div>
           <div><span>RECHERCHE</span><b id="pauseWanted">Aucune</b></div>
-        </div>
-        <div class="cheat-box">
-          <label class="cheat-label" for="cheatCode">CODE SECRET</label>
-          <div class="cheat-row">
-            <input id="cheatCode" class="cheat-input" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Entrez un code…" />
-            <button id="cheatApply" class="cheat-btn" type="button">Valider</button>
-          </div>
-          <div id="cheatMsg" class="cheat-msg"></div>
+          <div><span>FRAGMENTS</span><b id="pauseFragments">0 / 12</b></div>
         </div>
         <button id="btnResume" class="btn btn-primary"><span>Reprendre</span><small>Retour dans la ville</small></button>
         <button id="btnRestartMission" class="btn btn-ghost"><span>Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></button>
@@ -251,13 +202,11 @@
             <div><kbd>Maj</kbd><span>Courir</span></div>
             <div><kbd>Espace</kbd><span>Sauter</span></div>
             <div><kbd>Clic gauche</kbd><span>Tirer</span></div>
-            <div><kbd>Clic droit</kbd><span>Viser (précision, lunette du sniper)</span></div>
+            <div><kbd>Clic droit</kbd><span>Viser (précision)</span></div>
             <div><kbd>R</kbd><span>Recharger</span></div>
-            <div><kbd>1 à 6</kbd><span>Changer d'arme (aussi molette, X ou clic sur le nom de l'arme)</span></div>
+            <div><kbd>1 · 2 · 3</kbd><span>Changer d'arme</span></div>
             <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
             <div><kbd>E</kbd><span>Interagir / maintenir</span></div>
-            <div><kbd>C</kbd><span>Caméra : 3e personne / 1re personne</span></div>
-            <div><kbd>P</kbd><span>Téléphone (garage, contacts)</span></div>
           </div>
           <div class="control-group">
             <h3>En véhicule</h3>
@@ -265,24 +214,20 @@
             <div><kbd>Espace</kbd><span>Frein à main / dérapage</span></div>
             <div><kbd>F</kbd><span>Sortir du véhicule</span></div>
             <div><kbd>Souris</kbd><span>Orbiter autour de la voiture</span></div>
-            <div><kbd>C</kbd><span>Caméra : 3e personne proche / loin / 1re personne (cockpit)</span></div>
+            <div><kbd>C</kbd><span>Changer la caméra</span></div>
             <div><kbd>R</kbd><span>Station radio suivante</span></div>
             <div><kbd>H</kbd><span>Klaxon</span></div>
-            <div><kbd>P</kbd><span>Téléphone (livrer une voiture)</span></div>
-            <div class="control-note">Le frein à main bloque l'essieu arrière : tournez et glissez pour drifter. Chaque voiture a sa propre vitesse, son accélération et son adhérence.</div>
+            <div class="control-note">Le frein à main réduit l'adhérence : tournez et glissez pour drifter.</div>
           </div>
           <div class="control-group">
             <h3>Tactile</h3>
             <div><kbd>Joystick</kbd><span>Se déplacer / conduire</span></div>
             <div><kbd>Glisser</kbd><span>Tourner la caméra</span></div>
             <div><kbd>TIR</kbd><span>Tirer (à pied)</span></div>
-            <div><kbd>ARME</kbd><span>Arme suivante</span></div>
-            <div><kbd>TÉL.</kbd><span>Ouvrir le téléphone (toucher pour choisir)</span></div>
-            <div><kbd>CAM.</kbd><span>Changer de caméra (1re / 3e personne)</span></div>
             <div><kbd>ENTRER</kbd><span>Entrer / sortir / interagir</span></div>
             <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
             <div><kbd>GAZ · FREIN · DÉRAP.</kbd><span>Conduite</span></div>
-            <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux. Au téléphone : flèches ou Z/S pour choisir, Entrée pour valider, Échap ou ✕ pour fermer.</div>
+            <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux.</div>
           </div>
         </div>
         <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> pour mettre le jeu en pause à tout moment.</div>
