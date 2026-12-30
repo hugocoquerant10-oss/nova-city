@@ -54,6 +54,11 @@ export const CAR_TYPES = {
     topLen: 1.16, topRatio: 0.74, cabZ: -0.16, roofShift: -0.1, hoodLen: 0.3, trunkLen: 0.1, H: 1.58,
     offroad: true, spoiler: true,
   },
+  hyper: {
+    label: 'Zentoro V12', maxSpeed: 47, accel: 18.5, brake: 30, grip: 8.9, mass: 0.9,
+    L: 4.6, W: 2.04, wheelbase: 2.7, wheelR: 0.34, wheelW: 0.30, bodyH: 0.50, cabH: 0.36, cabLen: 1.6,
+    topLen: 0.72, topRatio: 0.6, cabZ: -0.3, roofShift: -0.28, hoodLen: 0.42, trunkLen: 0.1, H: 1.15, hyper: true,
+  },
 };
 
 const shadowTex = createGlowTexture();

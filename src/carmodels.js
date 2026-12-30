@@ -181,6 +181,11 @@ export function getWheelGeo(typeKey, T) {
   if (g) return g;
   const r = T.wheelR, tw = T.wheelW ?? 0.25, hw = tw / 2;
   const parts = [];
+  // supercar : jantes noires et étrier rouge vif
+  const cLip = T.hyper ? 0x9aa2aa : 0xb9c0c7;
+  const cBarrel = T.hyper ? 0x1d2024 : 0x8f969d;
+  const cSpoke = T.hyper ? 0x34383e : 0xcfd5db;
+  const cHub = T.hyper ? 0x2c3036 : 0xc3c9cf;
   // pneu : profil complet avec sculptures (lathe autour de l'axe Y, puis couché sur X)
   const prof = [
     [r * 0.56, -hw], [r * 0.90, -hw], [r * 0.985, -hw * 0.80], [r, -hw * 0.55],
@@ -193,8 +198,8 @@ export function getWheelGeo(typeKey, T) {
   tint(tire, 0x121317);
   parts.push(tire);
   // flanc / lèvre de jante
-  parts.push(tor(r * 0.64, 0.024, 5, 14, Math.PI * 2, 0xb9c0c7, hw * 0.86, 0, 0, 0, Math.PI / 2, 0));
-  parts.push(cy(r * 0.63, r * 0.63, tw * 0.62, 16, 0x8f969d, hw * 0.25, 0, 0, 0, 0, Math.PI / 2));
+  parts.push(tor(r * 0.64, 0.024, 5, 14, Math.PI * 2, cLip, hw * 0.86, 0, 0, 0, Math.PI / 2, 0));
+  parts.push(cy(r * 0.63, r * 0.63, tw * 0.62, 16, cBarrel, hw * 0.25, 0, 0, 0, 0, Math.PI / 2));
   // disque de frein + étrier
   parts.push(cy(r * 0.48, r * 0.48, 0.035, 16, 0x848b92, hw * 0.12, 0, 0, 0, 0, Math.PI / 2));
   parts.push(bx(0.08, 0.15, 0.11, 0xc23a2c, hw * 0.18, r * 0.36, -r * 0.12));
@@ -206,11 +211,11 @@ export function getWheelGeo(typeKey, T) {
       const a2 = a + off;
       const p0 = new THREE.Vector3(hw * 0.34, Math.sin(a) * r * 0.16, Math.cos(a) * r * 0.16);
       const p1 = new THREE.Vector3(hw * 0.78, Math.sin(a2) * r * 0.60, Math.cos(a2) * r * 0.60);
-      parts.push(strut(p0, p1, 0.062, 0.055, 0xcfd5db));
+      parts.push(strut(p0, p1, T.hyper ? 0.075 : 0.062, 0.055, cSpoke));
     }
   }
   // moyeu + cache central
-  parts.push(cy(r * 0.21, r * 0.24, 0.10, 14, 0xc3c9cf, hw * 0.45, 0, 0, 0, 0, Math.PI / 2));
+  parts.push(cy(r * 0.21, r * 0.24, 0.10, 14, cHub, hw * 0.45, 0, 0, 0, 0, Math.PI / 2));
   parts.push(cy(r * 0.10, r * 0.10, 0.05, 12, 0x23272c, hw * 0.70, 0, 0, 0, 0, Math.PI / 2));
   g = mergeGeometries(parts, false);
   g.userData.sharedGeo = true;
@@ -229,6 +234,11 @@ const NOSE_DROP = { sedan: 0.11, sports: 0.17, taxi: 0.11, suv: 0.14, van: 0.09,
 export function getCarModel(typeKey, T) {
   let M = modelCache.get(typeKey);
   if (M) return M;
+  if (typeKey === 'hyper') {
+    M = buildHyper(T);
+    modelCache.set(typeKey, M);
+    return M;
+  }
   const L = T.L, W = T.W, r = T.wheelR;
   const base = r * 0.82 - 0.02;
   const belt = r * 0.82 + T.bodyH;
@@ -549,8 +559,8 @@ export function getCarModel(typeKey, T) {
 
   M = {
     paint: paintGeo, details: detailsGeo, glass: glassGeo, head: headGeo, tail: tailGeo,
-    plateFront: { y: yFB + Hf * 0.30, z: zop - 0.005 },
-    plateRear: { y: yRT - 0.27, z: zip + 0.002 },
+    plateFront: { y: yFB + Hf * 0.30, z: zop + 0.012 },
+    plateRear: { y: yRT - 0.27, z: zip - 0.048 },
     decal: { y: base + T.bodyH * 0.60, z: cabZ - 0.06, x: W / 2 + 0.006 },
     siren: { y: roofY + 0.185, z: cabZ + T.roofShift },
     roofY, belt, base, hoodStart, trunkStart, cabZ, zR, zF,
@@ -561,6 +571,155 @@ export function getCarModel(typeKey, T) {
 
 function stripColor(g) {
   if (g.attributes.color) g.deleteAttribute('color');
+}
+
+/* ------------------------------------------------------------------ */
+/* Supercar « Zentoro V12 » : silhouette en coin inspirée de la Zentorno */
+/* ------------------------------------------------------------------ */
+
+function keyLerp(keys, z) {
+  if (z <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (z <= keys[i][0]) {
+      const z0 = keys[i - 1][0], v0 = keys[i - 1][1], z1 = keys[i][0], v1 = keys[i][1];
+      return v0 + (v1 - v0) * ((z - z0) / (z1 - z0));
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+function buildHyper(T) {
+  const L = T.L, W = T.W, r = T.wheelR;
+  const base = r * 0.82 - 0.03;
+  const belt = r * 0.82 + T.bodyH;
+  const zip = -L / 2, zop = L / 2;
+  const paint = [], detail = [], glass = [], head = [], tail = [];
+  const WHITE = 0xffffff, CARBON = 0x15181c, INTAKE = 0x07080a, CHROME = 0xc9ced4, DGR = 0x1b1e22;
+
+  // silhouettes en coin : largeur, hauteur haute et basse le long de la voiture
+  const hwK = [[zip, 0.90], [-2.05, 1.0], [-1.5, 1.02], [-1.0, 0.95], [-0.35, 0.90], [0.35, 0.90], [0.95, 0.98], [1.35, 1.02], [1.85, 0.95], [2.15, 0.84], [zop, 0.70]];
+  const topK = [[zip, belt - 0.02], [-2.05, belt + 0.02], [-1.65, belt + 0.09], [-1.30, belt + 0.12], [-1.0, belt + 0.06], [-0.7, belt + 0.01], [0.4, belt - 0.01], [0.95, belt + 0.02], [1.35, belt + 0.05], [1.75, belt], [2.05, belt - 0.07], [2.2, belt - 0.115], [zop, belt - 0.145]];
+  const botK = [[zip, base + 0.16], [-2.05, base + 0.02], [-1.6, base], [1.5, base], [1.95, base + 0.03], [2.15, base + 0.06], [zop, base + 0.11]];
+
+  // 1) carrosserie : peau facettée (super-ellipse peu arrondie) sur les stations clés
+  const zsSet = new Set();
+  for (const k of hwK) zsSet.add(+k[0].toFixed(3));
+  for (let i = 0; i <= 26; i++) zsSet.add(+(zip + (zop - zip) * i / 26).toFixed(3));
+  const zs = [...zsSet].sort((a, b) => a - b);
+  const bodySt = zs.map((z) => ({ z, w: keyLerp(hwK, z), yb: keyLerp(botK, z), yt: keyLerp(topK, z), n: 3.0 }));
+  paint.push(tint(loft(bodySt, 12, true), WHITE));
+
+  // 2) habitacle : bulle sombre très basse, pavillon carbone
+  const zR = -1.10, zF = 0.50, zTR = -0.86, zTF = -0.14;
+  const wB = 0.78, wT = 0.44, roofY = belt + T.cabH;
+  glass.push(loft([
+    { z: zR, w: wB, wTop: wB * 0.95, yb: belt - 0.03, yt: belt + 0.05, n: 2.5 },
+    { z: zTR, w: wB, wTop: wT, yb: belt - 0.03, yt: roofY, n: 2.5 },
+    { z: zTF, w: wB * 0.99, wTop: wT * 0.99, yb: belt - 0.03, yt: roofY + 0.03, n: 2.5 },
+    { z: zF, w: wB, wTop: wB * 0.95, yb: belt - 0.03, yt: belt + 0.05, n: 2.5 },
+  ], 12, true));
+  detail.push(tint(loft([
+    { z: zTR - 0.03, w: wT + 0.02, yb: roofY - 0.02, yt: roofY + 0.012, n: 2.5 },
+    { z: zTR + 0.07, w: wT + 0.025, yb: roofY - 0.02, yt: roofY + 0.04, n: 2.5 },
+    { z: zTF - 0.07, w: wT + 0.025, yb: roofY - 0.02, yt: roofY + 0.045, n: 2.5 },
+    { z: zTF + 0.03, w: wT + 0.02, yb: roofY - 0.02, yt: roofY + 0.012, n: 2.5 },
+  ], 12, true), CARBON));
+
+  // 3) soubassement, passages de roues et ailes
+  detail.push(bx(W * 0.92, 0.06, L * 0.9, 0x08090b, 0, base + 0.03, 0));
+  const zW = T.wheelbase / 2;
+  for (const [sx, zc] of [[-1, zW], [1, zW], [-1, -zW], [1, -zW]]) {
+    paint.push(tor(r + 0.05, 0.036, 6, 14, Math.PI, WHITE, sx * (W / 2 - 0.04), r, zc, 0, Math.PI / 2, 0));
+    detail.push(cy(r + 0.045, r + 0.045, 0.10, 14, 0x0a0b0d, sx * (W / 2 - 0.16), r, zc, 0, 0, Math.PI / 2));
+  }
+
+  // 4) intérieur (baquets, planche de bord, volant)
+  detail.push(bx(W * 0.6, 0.05, 1.35, 0x0c0e10, 0, belt - 0.06, -0.3));
+  detail.push(bx(1.24, 0.12, 0.28, 0x14171b, 0, belt + 0.01, 0.20));
+  for (const sx of [-0.31, 0.31]) {
+    detail.push(bx(0.40, 0.10, 0.44, 0x23272d, sx, belt - 0.01, -0.38));
+    detail.push(bx(0.38, 0.28, 0.10, 0x23272d, sx, belt + 0.15, -0.62, -0.16));
+    detail.push(bx(0.19, 0.07, 0.07, 0x23272d, sx, belt + 0.30, -0.665, -0.16));
+  }
+  detail.push(tor(0.14, 0.02, 5, 12, Math.PI * 2, 0x17191d, 0.32, belt + 0.09, 0.06, -1.0, 0, 0));
+  detail.push(cy(0.028, 0.028, 0.18, 6, 0x17191d, 0.32, belt + 0.055, 0.12, -1.0, 0, 0));
+
+  // 5) face avant : lame carbone, grandes prises d'air, fente centrale, dérives
+  const yFT = keyLerp(topK, zop), yFB = keyLerp(botK, zop);
+  detail.push(bx(W * 0.9, 0.035, 0.46, CARBON, 0, yFB + 0.005, zop - 0.04));
+  detail.push(bx(W * 0.4, 0.026, 0.14, CARBON, 0, yFB - 0.012, zop + 0.03));
+  for (const sx of [-1, 1]) {
+    detail.push(bx(0.48, 0.20, 0.12, INTAKE, sx * 0.50, yFB + 0.17, zop - 0.08, 0, -sx * 0.32, 0));
+    paint.push(bx(0.03, 0.18, 0.14, WHITE, sx * 0.30, yFB + 0.17, zop - 0.03, 0, -sx * 0.26, 0));
+    detail.push(bx(0.24, 0.018, 0.14, CARBON, sx * (keyLerp(hwK, 2.05) - 0.15), base + 0.10, 2.02, 0.10, -sx * 0.25, 0));
+    // phares LED en flèche (branche principale + branche en Y)
+    const hx = sx * 0.66, hy = yFT + 0.075, hz = 2.02;
+    const h1 = new THREE.BoxGeometry(0.28, 0.026, 0.075); h1.rotateY(-sx * 0.45); h1.translate(hx, hy, hz); head.push(tint(h1, WHITE));
+    const h2 = new THREE.BoxGeometry(0.17, 0.024, 0.06); h2.rotateY(-sx * 1.0); h2.translate(hx - sx * 0.10, hy + 0.006, hz + 0.055); head.push(tint(h2, WHITE));
+    detail.push(bx(0.32, 0.06, 0.11, INTAKE, hx, hy - 0.024, hz, 0, -sx * 0.45, 0));
+    // veilleuse latérale
+    detail.push(bx(0.026, 0.05, 0.2, DGR, sx * (keyLerp(hwK, 1.80) + 0.004), hy - 0.075, 1.86, 0, -sx * 0.35, 0));
+  }
+  // ouïes de capot et arête centrale
+  for (const sx of [-1, 1]) detail.push(bx(0.24, 0.022, 0.34, INTAKE, sx * 0.36, keyLerp(topK, 1.62) + 0.016, 1.62, 0.12, 0, 0));
+  paint.push(bx(0.055, 0.02, 0.72, WHITE, 0, keyLerp(topK, 1.62) + 0.014, 1.62, 0.12, 0, 0));
+
+  // 6) flancs : bas de caisse, écopes, poignées, rétroviseurs
+  for (const sx of [-1, 1]) {
+    detail.push(bx(0.08, 0.05, 2.0, CARBON, sx * (keyLerp(hwK, 0) + 0.002), base + 0.02, 0.0));
+    const hs = keyLerp(hwK, -0.80);
+    detail.push(bx(0.08, 0.25, 0.56, INTAKE, sx * (hs - 0.035), base + 0.42, -0.82, 0, sx * 0.12, sx * 0.10));
+    paint.push(bx(0.09, 0.05, 0.62, WHITE, sx * (hs - 0.02), base + 0.57, -0.82, 0, sx * 0.12, 0));
+    detail.push(bx(0.024, 0.028, 0.14, CHROME, sx * (keyLerp(hwK, 0.02) + 0.008), belt - 0.14, 0.02));
+    // rétroviseur fin sur tige
+    paint.push(bx(0.14, 0.05, 0.09, WHITE, sx * 0.945, belt + 0.11, 0.38));
+    detail.push(bx(0.09, 0.02, 0.04, CARBON, sx * 0.895, belt + 0.09, 0.38));
+    detail.push(bx(0.018, 0.042, 0.08, 0x9fb2c4, sx * 1.02, belt + 0.11, 0.38));
+  }
+
+  // 7) capot moteur, aileron en V, dérives, nageoires
+  const yRT = keyLerp(topK, zip), yRB = keyLerp(botK, zip);
+  detail.push(bx(0.66, 0.03, 0.60, 0x101216, 0, keyLerp(topK, -1.55) + 0.016, -1.55, 0.05, 0, 0));
+  for (let k = 0; k < 4; k++) detail.push(bx(0.56, 0.02, 0.05, INTAKE, 0, keyLerp(topK, -1.32 - k * 0.13) + 0.045, -1.32 - k * 0.13, 0.2, 0, 0));
+  for (const sx of [-1, 1]) {
+    paint.push(bx(0.94, 0.032, 0.30, WHITE, sx * 0.50, belt + 0.17, zip + 0.34, 0, 0, sx * 0.05));
+    paint.push(bx(0.035, 0.19, 0.34, WHITE, sx * 0.985, belt + 0.165, zip + 0.34));
+    paint.push(bx(0.05, 0.18, 0.18, WHITE, sx * 0.60, belt + 0.07, zip + 0.31));
+    paint.push(bx(0.04, 0.16, 0.60, WHITE, sx * 0.28, belt + 0.095, -1.55, 0.05, 0, 0));
+  }
+  paint.push(bx(0.06, 0.12, 0.26, WHITE, 0, belt + 0.12, zip + 0.32));
+
+  // 8) face arrière : grille noire, diffuseur à ailettes, échappements centraux, feux LED
+  detail.push(bx(W * 0.78, 0.22, 0.06, INTAKE, 0, yRT - 0.15, zip - 0.005));
+  detail.push(bx(W * 0.9, 0.16, 0.28, 0x0c0e10, 0, yRB + 0.09, zip - 0.02));
+  for (const fx of [-0.66, -0.40, -0.15, 0.15, 0.40, 0.66]) detail.push(bx(0.03, 0.20, 0.32, INTAKE, fx, yRB + 0.09, zip - 0.04));
+  for (const sx of [-1, 1]) {
+    const ex = new THREE.CylinderGeometry(0.06, 0.066, 0.12, 12); ex.rotateX(Math.PI / 2); ex.translate(sx * 0.105, yRB + 0.16, zip - 0.05); detail.push(tint(ex, CHROME));
+    const exi = new THREE.CylinderGeometry(0.045, 0.045, 0.05, 10); exi.rotateX(Math.PI / 2); exi.translate(sx * 0.105, yRB + 0.16, zip - 0.09); detail.push(tint(exi, 0x07080a));
+    // feux en flèche (3 segments)
+    const tx = sx * 0.60, ty = yRT - 0.055, tz = zip - 0.016;
+    const t1 = new THREE.BoxGeometry(0.38, 0.022, 0.03); t1.rotateY(sx * 0.30); t1.translate(tx, ty + 0.05, tz); tail.push(tint(t1, WHITE));
+    const t2 = new THREE.BoxGeometry(0.24, 0.022, 0.03); t2.rotateY(-sx * 0.45); t2.translate(tx - sx * 0.07, ty - 0.005, tz); tail.push(tint(t2, WHITE));
+    const t3 = new THREE.BoxGeometry(0.11, 0.02, 0.03); t3.rotateY(sx * 0.7); t3.translate(tx - sx * 0.03, ty - 0.065, tz); tail.push(tint(t3, WHITE));
+  }
+
+  const paintGeo = mergeGeometries(paint, false);
+  stripColor(paintGeo);
+  const detailsGeo = mergeGeometries(detail, false);
+  const glassGeo = mergeGeometries(glass, false);
+  const headGeo = mergeGeometries(head, false);
+  stripColor(headGeo);
+  const tailGeo = mergeGeometries(tail, false);
+  stripColor(tailGeo);
+  for (const g of [paintGeo, detailsGeo, glassGeo, headGeo, tailGeo]) g.userData.sharedGeo = true;
+  return {
+    paint: paintGeo, details: detailsGeo, glass: glassGeo, head: headGeo, tail: tailGeo,
+    plateFront: { y: yFB + 0.13, z: zop + 0.012 },
+    plateRear: { y: yRT - 0.11, z: zip - 0.043 },
+    decal: { y: base + 0.3, z: 0, x: 2 },
+    siren: { y: roofY + 0.18, z: 0 },
+    roofY, belt, base, hoodStart: zop - L * T.hoodLen, trunkStart: zip + L * T.trunkLen, cabZ: T.cabZ, zR, zF,
+  };
 }
 
 export { mergeGeometries };

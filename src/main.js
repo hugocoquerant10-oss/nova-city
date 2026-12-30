@@ -577,9 +577,9 @@ function spawnTrafficCar(refX, refZ, minD = 58, maxD = 145, rng = Math.random) {
     pose = world.randomRoadPose(refX, refZ, minD, maxD, rng);
   }
   if (cars.some((c) => Math.hypot(c.pos.x - pose.x, c.pos.z - pose.z) < 5.5)) return null;
-  const types = ['sedan', 'sedan', 'taxi', 'suv', 'sports', 'van', 'pickup', 'sedan', 'taxi', 'suv', 'sports'];
+  const types = ['sedan', 'sedan', 'taxi', 'suv', 'sports', 'van', 'pickup', 'hyper', 'taxi', 'suv', 'sports'];
   const type = types[Math.floor(rng() * types.length)];
-  const car = new Car(scene, type, { world, x: pose.x, z: pose.z, heading: pose.heading, color: type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
+  const car = new Car(scene, type, { world, x: pose.x, z: pose.z, heading: pose.heading, color: type === 'hyper' ? 0xd21f24 : type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
   car.initTrafficAI(pose);
   cars.push(car);
   return car;
@@ -597,6 +597,7 @@ function createInitialCars() {
   cars.push(policeParkedCar);
   // véhicules garés dans l'île : départ du rallye, parking du sommet, village, plage
   const scenic = [
+    ['hyper', 48.5, 296.35, Math.PI / 2, 0xd21f24],
     ['rally', 382, 30, -1.05, 0xd9482b],
     ['suv', 243, -744, 3.14, 0x2f6fb5],
     ['sedan', 214, -742, 3.14, 0xe8e9ea],
@@ -613,7 +614,7 @@ function createInitialCars() {
 
   const rng = makeRng(20261);
   const placed = [{ x: SPOTS.carStart.x, z: SPOTS.carStart.z }, { x: SPOTS.malikCar.x, z: SPOTS.malikCar.z }, { x: SPOTS.policeCar.x, z: SPOTS.policeCar.z }, { x: SPAWN.x, z: SPAWN.z }];
-  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'sedan', 'sports', 'suv', 'sedan', 'pickup', 'van'];
+  const types = ['sedan', 'suv', 'pickup', 'taxi', 'van', 'sedan', 'sports', 'suv', 'hyper', 'pickup', 'van'];
   let placedCount = 0, attempts = 0;
   while (placedCount < 11 && attempts < 400) {
     attempts++;
@@ -628,7 +629,7 @@ function createInitialCars() {
     if (placed.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue;
     if (Math.hypot(x - SPOTS.carStart.x, z - SPOTS.carStart.z) < 14) continue;
     const type = types[placedCount % types.length];
-    const car = new Car(scene, type, { world, x, z, heading, color: type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
+    const car = new Car(scene, type, { world, x, z, heading, color: type === 'hyper' ? 0xd21f24 : type === 'taxi' ? 0xf2b21f : trafficColor(rng) });
     car.makeParked();
     cars.push(car);
     placed.push({ x, z });
