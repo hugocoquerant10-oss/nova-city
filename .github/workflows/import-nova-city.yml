@@ -1,0 +1,29 @@
+name: Import Nova City
+on:
+  push:
+    paths:
+      - .github/workflows/import-nova-city.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download archive
+        run: |
+          curl -fsSL "https://tmpfiles.org/dl/1798668924.f2d49578c99e446f/wfe7wHCcmq7q/nova-city-source.zip" -o /tmp/nova.zip
+          echo "dab99cc68df9cc24fcba1a350df5c776e2f9cf9f3c8f76cf39424e044423627a  /tmp/nova.zip" | sha256sum -c -
+          rm -rf src
+          unzip -o -q /tmp/nova.zip -d .
+      - name: Commit
+        run: |
+          git config user.name "Nova Import"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q .github/workflows/import-nova-city.yml
+          git add -A
+          git commit -m "Publie la refonte du jeu (météo, atelier, NOS, style, radars)"
+          git push
