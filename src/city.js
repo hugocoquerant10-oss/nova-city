@@ -201,6 +201,10 @@ export class City {
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.moonDir = new THREE.Vector3(-0.4, 0.78, 0.48).normalize();
     this._tmpColor = new THREE.Color();
+    // météo (rempli par WeatherSystem via setWeather)
+    this.weather = { cloud: 0, rain: 0, wet: 0, storm: 0, flash: 0 };
+    this.weatherWet = 0;
+    this.groundMat = null;
     this._buildMaterials();
     this._buildSkyAndLights();
     this._buildGround();
@@ -420,6 +424,7 @@ export class City {
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
+    this.groundMat = groundMat;
 
     const ocean = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), this.mat.ocean);
     ocean.rotation.x = -Math.PI / 2;
@@ -1041,6 +1046,15 @@ export class City {
   /* Environment update                                                  */
   /* ------------------------------------------------------------------ */
 
+  /** Reçoit l'état météo lissé de WeatherSystem (0..1 pour chaque composante). */
+  setWeather(w = {}) {
+    const c = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+    this.weather = { cloud: c(w.cloud), rain: c(w.rain), wet: c(w.wet), storm: c(w.storm), flash: c(w.flash) };
+    this.weatherWet = this.weather.wet;
+    // applique tout de suite (utile quand la météo change après l'update de la ville)
+    this.setTime(this.time);
+  }
+
   setTime(hours) {
     this.time = ((hours % 24) + 24) % 24;
     const frames = ENV_FRAMES;
@@ -1076,7 +1090,38 @@ export class City {
       this.sunDir.set(Math.cos(theta) * 0.82, Math.sin(theta), 0.36).normalize();
     }
     const elev = this.sunDir.y;
-    const night = smoothstep(0.22, -0.04, elev);
+    const astroNight = smoothstep(0.22, -0.04, elev);
+
+    // ---- météo : nuages, pluie, orage, éclairs, routes mouillées ----
+    const W = this.weather || { cloud: 0, rain: 0, wet: 0, storm: 0, flash: 0 };
+    const wc = smoothstep(0, 1, W.cloud), wr = W.rain, ww = W.wet, ws = W.storm, wf = W.flash;
+    const overcast = Math.max(wc * 0.72, wr * 0.94);
+    const coverW = Math.min(1, cover + (1 - cover) * wc * 0.88 + wr * 0.12);
+    const grey = this._wGrey || (this._wGrey = new THREE.Color(0.52, 0.57, 0.64));
+    const greyDark = this._wGreyDark || (this._wGreyDark = new THREE.Color(0.34, 0.38, 0.45));
+    const white = this._wWhite || (this._wWhite = new THREE.Color(1, 1, 1));
+    if (overcast > 0.0005) {
+      top.lerp(greyDark, overcast * 0.78);
+      horizon.lerp(grey, overcast * 0.72);
+      fog.lerp(grey, overcast * 0.8);
+      sunCol.lerp(grey, overcast * 0.65);
+      cloud.lerp(greyDark, overcast * 0.8);
+      hemiSky.lerp(grey, overcast * 0.55);
+      hemiGround.lerp(greyDark, overcast * 0.4);
+    }
+    const sunW = sunI * (1 - 0.7 * overcast) * (1 - ws * 0.18);
+    const moonW = moonI * (1 - 0.5 * overcast);
+    const hemiW = hemiI * (1 - 0.26 * overcast) * (1 - 0.1 * ws);
+    const envW = env * (1 - 0.32 * overcast);
+    let exposureW = exposure * (1 - 0.08 * overcast);
+    if (wf > 0.001) {
+      const f = Math.min(1, wf);
+      top.lerp(white, f * 0.8); horizon.lerp(white, f * 0.8); cloud.lerp(white, f * 0.85);
+      fog.lerp(white, f * 0.55); hemiSky.lerp(white, f * 0.75);
+      exposureW += f * 0.22;
+    }
+    // la pénombre arrive plus tôt sous la pluie : fenêtres, enseignes et lampadaires s'allument
+    const night = Math.min(1, Math.max(astroNight, wr * 0.35 + ws * 0.12));
     this.night = night;
 
     const u = this.skyMat.uniforms;
@@ -1087,36 +1132,40 @@ export class City {
     u.cloudColor.value.copy(cloud);
     u.sunDir.value.copy(this.sunDir);
     u.moonDir.value.copy(this.moonDir);
-    u.uNight.value = night;
-    u.uCloudCover.value = cover;
+    u.uNight.value = astroNight;
+    u.uCloudCover.value = coverW;
 
     this.scene.fog.color.copy(fog);
-    this.scene.fog.near = 95;
-    this.scene.fog.far = 1500 - night * 260;
+    this.scene.fog.near = Math.max(22, 95 - overcast * 48 - wr * 12);
+    this.scene.fog.far = Math.max(130, 1500 - astroNight * 260 - overcast * 520 - wr * 360 - ws * 140);
     this.scene.background.copy(fog);
 
     this.hemi.color.copy(hemiSky);
     this.hemi.groundColor.copy(hemiGround);
-    this.hemi.intensity = hemiI;
+    this.hemi.intensity = hemiW + wf * 1.4;
 
     // directional light: sun during the day, moon at night
     let lightDir, lightInt;
     if (elev > 0.015) {
       lightDir = this.sunDir;
-      lightInt = sunI * smoothstep(0.0, 0.14, elev);
+      lightInt = sunW * smoothstep(0.0, 0.14, elev);
       this.sun.color.copy(sunCol);
     } else {
       lightDir = this.moonDir;
-      lightInt = moonI * smoothstep(0.0, 0.16, -elev);
+      lightInt = moonW * smoothstep(0.0, 0.16, -elev);
       this.sun.color.set(0x9fb8ff);
+    }
+    if (wf > 0.001) {
+      lightInt += wf * (elev > 0.015 ? 4.2 : 3.0);
+      this.sun.color.lerp(white, Math.min(1, wf * 0.85));
     }
     this._lightDir = lightDir;
     this.sun.intensity = lightInt;
     this.sun.userData.dir = lightDir.clone();
     this.sun.shadow.camera.updateProjectionMatrix();
 
-    this.scene.environmentIntensity = env;
-    this.renderer.toneMappingExposure = exposure;
+    this.scene.environmentIntensity = envW;
+    this.renderer.toneMappingExposure = exposureW;
 
     for (const m of this.windowMats) {
       m.emissiveIntensity = night * m.userData.nightEmissive;
@@ -1127,8 +1176,21 @@ export class City {
     // lamp bulbs
     const bulb = 0.32 + night * 1.25;
     this.mat.bulb.color.copy(this._tmpColor.setRGB(1.0, 0.86, 0.62)).multiplyScalar(bulb);
-    // ocean tint
-    this.mat.ocean.color.copy(this._tmpColor.setRGB(0.05 + 0.03 * (1 - night), 0.14 + 0.08 * (1 - night), 0.24 + 0.11 * (1 - night)));
+    // ocean tint (plus sombre sous la pluie)
+    const seaDark = 1 - overcast * 0.28;
+    this.mat.ocean.color.copy(this._tmpColor.setRGB(0.05 + 0.03 * (1 - night), 0.14 + 0.08 * (1 - night), 0.24 + 0.11 * (1 - night))).multiplyScalar(seaDark);
+    // routes mouillées : surface lisse et réfléchissante (valeurs de base à wet = 0)
+    const wetRough = 0.84 - 0.58 * ww;
+    const wetMetal = 0.08 + 0.24 * ww;
+    const wetEnv = 0.35 + 0.8 * ww;
+    this.mat.asphalt.roughness = wetRough;
+    this.mat.asphalt.metalness = wetMetal;
+    this.mat.asphalt.envMapIntensity = wetEnv;
+    if (this.groundMat) {
+      this.groundMat.roughness = wetRough;
+      this.groundMat.metalness = wetMetal;
+      this.groundMat.envMapIntensity = wetEnv;
+    }
   }
 
   update(dt, focus, advanceTime = true) {

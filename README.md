@@ -3,6 +3,16 @@
 Jeu 3D dans le navigateur : ville ouverte et île entière à explorer (montagnes enneigées, lac perché, forêt, village de chalets, observatoire, phare, plage, jetée, parc éolien), voitures, piétons, police, contrats, rallye et 12 fragments cachés.
 Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code.
 
+## Nouveautés : Atelier, NOS, style, météo et radars
+
+- **Météo vivante** : éclaircies, ciel nuageux, pluie et orage se succèdent tout seuls (ou avec `T` / le bouton Météo de la pause). La pluie tombe en 3D, les orages éclairent le ciel et grondent, les routes deviennent lisses et réfléchissantes, et l'adhérence baisse sous la pluie.
+- **Atelier Nova** : au Garage Nova (blip `A` sur la minimap), approchez une voiture à pied et appuyez sur `E`. Repeignez-la (10 teintes, 350 $), réparez la carrosserie, installez jusqu'à 2 niveaux de Moteur, Nitro et Châssis & freins. Les statistiques et le prix s'affichent en direct.
+- **Nitro (NOS)** : maintenez `Maj` en accélérant pour vider la jauge : flammes d'échappement, caméra qui s'élargit, vitesse et accélération en hausse. La jauge se recharge seule au repos ; le niveau Nitro de l'atelier augmente sa taille et sa puissance.
+- **Style Nova** : enchaînez les dérapages au frein à main pour marquer des points avec multiplicateur (×1 à ×8). Un combo réussi est banqué en argent ; un choc le brise. Le record est sauvegardé.
+- **Radars de vitesse** : six portiques « RADAR NOVA » flashent au-dessus de 86 km/h. Chaque flash rapporte de l'argent et un flash lumineux ; les radars sont visibles sur la minimap.
+- **Carabine Nova** : quatrième arme automatique (touche `4` ou molette), avec ses munitions dans les caisses.
+- **Voitures garées** : la Zentoro V12 d'exposition près du départ et la Zentoro cyan de l'Atelier sont maintenant conservées pendant toute la partie.
+
 ## L'île de Nova
 
 - **Nova City** : la ville d'origine (8 x 8 blocs) au centre-nord de l'île.
@@ -43,9 +53,13 @@ npm run preview
 | F | Entrer ou sortir d'un véhicule |
 | Clic gauche | Tirer |
 | E | Parler, interagir, maintenir pour braquer |
-| 1 / 2 / 3 | Changer d'arme |
-| R | Recharger |
-| Échap | Pause, qualité, commandes |
+| 1 / 2 / 3 / 4 | Changer d'arme (pistolet, SMG, fusil à pompe, carabine) |
+| Molette | Arme suivante à pied / station radio suivante en voiture |
+| Maj (en voiture) | Nitro (NOS) |
+| T | Changer la météo (manuel puis auto) |
+| E (au Garage Nova) | Ouvrir l'Atelier Nova près d'une voiture |
+| R | Recharger / station radio suivante |
+| Échap | Pause, qualité, météo, commandes |
 | Entrée (dans un véhicule) | Démarrer le contrat suivant |
 
 ## Où modifier le jeu
@@ -54,9 +68,11 @@ npm run preview
 | --- | --- |
 | `index.html` | Structure des menus, du HUD et des commandes tactiles |
 | `src/style.css` | Apparence des menus et du HUD |
-| `src/main.js` | Règles du jeu : armes (`WEAPONS`, ligne 132), contrats et missions, police, HUD, minimap, sauvegarde, argent de départ (500, ligne 2203), API de test `window.__nova` |
-| `src/city.js` | Ville : grille et taille des blocs (`GRID`, ligne 10), parcs, quartiers, heure, qualité |
-| `src/vehicles.js` | Voitures : statistiques (`CAR_TYPES`, ligne 11), conduite, trafic, collisions |
+| `src/main.js` | Règles du jeu : armes (`WEAPONS`), contrats et missions, police, HUD, minimap, sauvegarde, Atelier Nova, style de conduite, radars, météo, API de test `window.__nova` |
+| `src/city.js` | Ville : grille et taille des blocs (`GRID`), parcs, quartiers, heure, météo (`setWeather`), qualité |
+| `src/weather.js` | Météo : pluie 3D, orages, éclairs, séchage des routes, cycle automatique |
+| `src/extras.js` | Radars de vitesse : portiques 3D et détection au-delà de 86 km/h |
+| `src/vehicles.js` | Voitures : statistiques (`CAR_TYPES`), conduite, NOS, améliorations d'atelier, peinture, pluie, trafic, collisions |
 | `src/characters.js` | Personnages : piétons, policiers, tenues |
 | `src/effects.js` | Effets : particules, impacts, explosions |
 | `src/audio.js` | Sons générés avec Web Audio |
@@ -64,7 +80,7 @@ npm run preview
 | `src/terrain.js` | Relief de l'île, lacs, côtes, routes de campagne, points de contrôle du rallye (calcul pur, sans Three.js) |
 | `src/nature.js` | Décor de l'île : terrain coloré, routes, lac, village, observatoire, phare, éoliennes, plage, jetée, forêt, oiseaux, feux de camp |
 
-La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (argent, progression, qualité, fragments, record du rallye).
+La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (argent, progression, qualité, fragments, record du rallye, record de style, nombre de radars flashés et meilleure vitesse flashée).
 
 ## Qualité et fluidité
 

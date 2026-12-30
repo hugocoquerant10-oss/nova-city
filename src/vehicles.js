@@ -112,6 +112,12 @@ export class Car {
     this.locked = false;
     this.isMission = false;
     this.aiCruise = 1;
+    // atelier / NOS : niveaux 0..2, jauge de nitro 0..1
+    this.tuning = { engine: 0, nitro: 0, grip: 0 };
+    this.nitro = 1;
+    this.boosting = false;
+    this.nitroEmpty = false;
+    this.paintColor = this.color;
     this._buildMesh();
     this.pos.y = this.world ? this.world.surfaceHeight(this.pos.x, this.pos.z) : 0;
     this.groundPitch = 0; this.groundRoll = 0;
@@ -127,6 +133,8 @@ export class Car {
     const paintMat = getPaintMaterial(this.color, T);
 
     const paintMesh = new THREE.Mesh(M.paint, paintMat);
+    this.paintMesh = paintMesh;
+    this.paintMat = paintMat;
     paintMesh.castShadow = true; paintMesh.receiveShadow = true; paintMesh.userData.sharedGeo = true;
     const detailsMesh = new THREE.Mesh(M.details, detailsMaterial);
     detailsMesh.castShadow = true; detailsMesh.userData.sharedGeo = true;
@@ -214,6 +222,23 @@ export class Car {
   get forwardX() { return Math.sin(this.heading); }
   get forwardZ() { return Math.cos(this.heading); }
   get speedKmh() { return Math.abs(this.speed) * 3.6; }
+  // vitesse max actuelle (m/s) : niveau moteur + boost NOS actif
+  get maxSpeedNow() {
+    const engine = (this.tuning && this.tuning.engine) || 0;
+    const nos = (this.tuning && this.tuning.nitro) || 0;
+    let v = this.type.maxSpeed * (1 + 0.06 * engine);
+    if (this.boosting) v *= 1.14 + 0.04 * nos;
+    return v;
+  }
+
+  setPaintColor(color) {
+    if (!this.paintMesh) return;
+    const mat = getPaintMaterial(color, this.type);
+    this.paintMesh.material = mat;
+    this.paintMat = mat;
+    this.color = color;
+    this.paintColor = color;
+  }
 
   /* ---------------- Traffic / police AI setup ---------------- */
 
@@ -420,6 +445,7 @@ export class Car {
 
   drive(dt, input) {
     if (this.wrecked) {
+      this.boosting = false;
       this.vx *= Math.exp(-3 * dt); this.vz *= Math.exp(-3 * dt);
       this._integrateOnly(dt);
       return;
@@ -432,31 +458,61 @@ export class Car {
     this.handbrake = !!input.handbrake;
     const onRoad = this.world ? this.world.isOnRoad(this.pos.x, this.pos.z) : true;
     const offroad = !!T.offroad;
+    const wet = (this.world && this.world.weatherWet) || 0;
+    const tune = this.tuning || { engine: 0, nitro: 0, grip: 0 };
+    const engLv = tune.engine || 0;
+    const nosLv = tune.nitro || 0;
+    const gripLv = tune.grip || 0;
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
     const rx = -fz, rz = fx;
     let vLong = this.vx * fx + this.vz * fz;
     let vLat = this.vx * rx + this.vz * rz;
     const prevLong = vLong;
 
+    // NOS : boost seulement avec du gaz, de la nitro et hors épave
+    const wantBoost = !!input.boost && throttle > 0.05 && this.nitro > 0.015 && !this.nitroEmpty && !this.wrecked;
+    if (wantBoost) {
+      this.boosting = true;
+      this.nitro -= dt * (0.24 - 0.04 * nosLv);
+      if (this.nitro <= 0.015) {
+        this.nitro = 0;
+        this.boosting = false;
+        this.nitroEmpty = true;
+      }
+    } else {
+      this.boosting = false;
+      this.nitro = Math.min(1, this.nitro + dt * (0.055 + 0.035 * nosLv));
+      if (this.nitroEmpty && this.nitro > 0.2) this.nitroEmpty = false;
+    }
+    const engineMul = 1 + 0.14 * engLv;
+    const maxBase = T.maxSpeed * (1 + 0.06 * engLv);
+    const maxEff = this.boosting ? maxBase * (1.14 + 0.04 * nosLv) : maxBase;
+    const accelEff = T.accel * engineMul * (this.boosting ? 1.55 + 0.12 * nosLv : 1);
+    const brakeEff = T.brake * (1 + 0.08 * gripLv) * (1 - 0.12 * wet);
+
     // throttle / brake / reverse
     if (throttle > 0.01) {
-      if (vLong < -0.7) { vLong += T.brake * throttle * dt; this.braking = true; }
+      if (vLong < -0.7) { vLong += brakeEff * throttle * dt; this.braking = true; }
       else {
-        const t = clamp(vLong / T.maxSpeed, 0, 1);
-        const force = T.accel * throttle * (1 - t * t * 0.93);
+        const t = clamp(vLong / maxEff, 0, 1);
+        const force = accelEff * throttle * (1 - t * t * 0.93);
         vLong += force * dt;
       }
     } else if (throttle < -0.01) {
-      if (vLong > 0.7) { vLong -= T.brake * (-throttle) * dt; this.braking = true; }
+      if (vLong > 0.7) { vLong -= brakeEff * (-throttle) * dt; this.braking = true; }
       else {
         const t = clamp(-vLong / 12, 0, 1);
-        vLong += T.accel * 0.62 * throttle * (1 - t * t * 0.9) * dt;
+        vLong += accelEff * 0.62 * throttle * (1 - t * t * 0.9) * dt;
       }
     }
     if (this.handbrake) {
       const dec = 20 * dt;
       if (Math.abs(vLong) <= dec) vLong = 0; else vLong -= Math.sign(vLong) * dec;
       this.braking = true;
+    }
+    // pendant le boost, la vitesse ne dépasse pas la vitesse max effective
+    if (this.boosting && vLong > maxEff) {
+      vLong -= (vLong - maxEff) * Math.min(1, dt * 4.0);
     }
     // pente : la gravité freine en montée et accélère en descente
     if (this.world) {
@@ -468,9 +524,10 @@ export class Car {
     const drag = onRoad ? 0.16 : (offroad ? 0.5 : 0.95);
     vLong *= Math.exp(-drag * dt);
     if (Math.abs(throttle) < 0.02 && Math.abs(vLong) < 0.6) vLong *= Math.exp(-3 * dt);
-    // lateral tyre grip
-    let grip = T.grip * (onRoad ? 1 : (offroad ? 0.86 : 0.6));
-    if (this.handbrake) grip = 1.25;
+    // lateral tyre grip (amélioration adhérence + pluie)
+    let grip = T.grip * (1 + 0.12 * gripLv) * (onRoad ? 1 : (offroad ? 0.86 : 0.6));
+    grip *= (1 - 0.16 * wet);
+    if (this.handbrake) grip = 1.25 * (1 - 0.16 * wet);
     vLat *= Math.exp(-grip * dt);
 
     // steering
@@ -575,6 +632,7 @@ export class Car {
 
   repair() {
     this.health = 100; this.wrecked = false; this.exploded = false;
+    this.nitro = 1; this.boosting = false; this.nitroEmpty = false;
   }
 
   updateVisual(dt, night = 0, time = 0) {

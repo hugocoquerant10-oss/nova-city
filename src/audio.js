@@ -74,6 +74,47 @@ export class AudioManager {
     src.connect(filter).connect(g).connect(this.ambient);
     src.start();
     this.ambientNoise = src;
+    this.ambientFilter = filter;
+  }
+
+  _buildRain() {
+    if (this.rainLoop || !this.ctx) return;
+    const ctx = this.ctx;
+    const src = this._noiseSource(true);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 420;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2400;
+    lp.Q.value = 0.4;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    src.connect(hp).connect(lp).connect(g).connect(this.master);
+    src.start();
+    this.rainLoop = { src, hp, lp, g };
+  }
+
+  /** Bruit de pluie continu (0..1) et ambiance un peu plus sourde sous l'orage. */
+  setWeather(rain = 0, storm = 0) {
+    if (!this.ready || !this.ctx) return;
+    const r = Math.max(0, Math.min(1, Number.isFinite(rain) ? rain : 0));
+    const s = Math.max(0, Math.min(1, Number.isFinite(storm) ? storm : 0));
+    this._buildRain();
+    if (!this.rainLoop) return;
+    const t = this.ctx.currentTime;
+    this.rainLoop.g.gain.setTargetAtTime(r * (0.15 + 0.07 * s), t, 0.45);
+    this.rainLoop.lp.frequency.setTargetAtTime(1300 + r * 900 + s * 500, t, 0.5);
+    if (this.ambient) this.ambient.gain.setTargetAtTime(0.05 - r * 0.018, t, 0.6);
+  }
+
+  /** Grondement de tonnerre, léger délai pour évoquer la distance de l'éclair. */
+  thunder(delay = 0) {
+    if (!this.ready || !this.ctx) return;
+    const d = Math.max(0, Math.min(3, Number.isFinite(delay) ? delay : 0));
+    this.noiseBurst(2.3, 0.55, 'lowpass', 420, 42, d);
+    this.noiseBurst(1.2, 0.24, 'lowpass', 170, 38, d + 0.32);
+    this.tone(58, 1.8, 0.32, 'sine', 26, d);
   }
 
   _buildEngine() {
@@ -297,6 +338,10 @@ export class AudioManager {
     } else if (kind === 'smg') {
       this.noiseBurst(0.09, 0.32, 'bandpass', 2400, 900);
       this.tone(150, 0.08, 0.2, 'square', 55);
+    } else if (kind === 'rifle') {
+      this.noiseBurst(0.14, 0.5, 'bandpass', 3300, 700);
+      this.noiseBurst(0.055, 0.2, 'highpass', 4200, 1500, 0.012);
+      this.tone(168, 0.15, 0.3, 'sawtooth', 52);
     } else {
       this.noiseBurst(0.16, 0.42, 'lowpass', 4200, 500);
       this.tone(130, 0.12, 0.32, 'sine', 48);

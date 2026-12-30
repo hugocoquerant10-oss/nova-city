@@ -11,6 +11,7 @@
   <div id="app">
     <canvas id="game"></canvas>
     <div id="vignette"></div>
+    <div id="radarFlash"></div>
 
     <!-- ================= HUD ================= -->
     <div id="hud" class="hidden">
@@ -32,6 +33,7 @@
           <div class="evade hidden" id="evadeWrap"><span>ÉVASION</span><div class="evade-bar"><i id="evadeBar"></i></div></div>
         </div>
         <div class="cash-pill">
+          <span class="weather-chip" id="weatherChip">☀ Éclaircies</span>
           <span class="clock" id="clock">17:36</span>
           <span class="cash-sep"></span>
           <span class="money" id="money">$500</span>
@@ -75,6 +77,11 @@
           <div class="speed-unit"><b>KM/H</b><span id="vehicleName">Berline</span></div>
         </div>
         <div class="speed-track"><i id="speedBar"></i></div>
+        <div class="nitro-row" id="nitroRow">
+          <span class="nitro-tag">NOS</span>
+          <div class="nitro-track"><i id="nitroBar"></i></div>
+          <em id="nitroHint">MAJ</em>
+        </div>
         <div class="car-meta">
           <div class="car-health"><span>ÉTAT</span><div class="car-health-bar"><i id="vehicleHealthBar"></i></div></div>
           <div class="radio-line"><i class="radio-dot"></i><span id="radioStation">ORBIT FM · 98.6</span></div>
@@ -94,6 +101,12 @@
         </div>
       </div>
 
+      <div class="style-hud" id="styleHud">
+        <div class="style-head"><span class="style-label" id="styleLabel">STYLE NOVA</span><span class="style-mult" id="styleMult">×1</span></div>
+        <div class="style-score" id="styleScore">0</div>
+        <div class="style-track"><i id="styleBar"></i></div>
+      </div>
+
       <div class="toasts" id="toasts"></div>
 
       <div class="banner" id="banner">
@@ -104,7 +117,7 @@
       </div>
 
       <div class="controls-hint" id="controlsHint">
-        <span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> interagir</span><span><b>H</b> aide / klaxon</span>
+        <span><b>ZQSD</b> se déplacer</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>E</b> atelier / interagir</span><span><b>1-4</b> armes</span>
       </div>
       <div class="lock-hint hidden" id="lockHint">Cliquez sur l'écran pour reprendre le contrôle de la caméra</div>
     </div>
@@ -117,9 +130,11 @@
         <button class="tbtn only-foot" data-act="sprint" id="tSprint">COURIR</button>
         <button class="tbtn only-foot" data-act="jump" id="tJump">SAUT</button>
         <button class="tbtn only-foot" data-act="reload" id="tReload">RECH.</button>
+        <button class="tbtn only-foot" data-act="weapon" id="tWeapon">ARME</button>
         <button class="tbtn only-car" data-act="gas" id="tGas">GAZ</button>
         <button class="tbtn only-car" data-act="brake" id="tBrake">FREIN</button>
         <button class="tbtn only-car" data-act="handbrake" id="tHand">DÉRAP.</button>
+        <button class="tbtn only-car" data-act="boost" id="tBoost">NOS</button>
         <button class="tbtn tbtn-action" data-act="enter" id="tEnter">ENTRER</button>
       </div>
     </div>
@@ -157,9 +172,9 @@
 
       <div class="menu-features">
         <div class="feature"><b>01</b><div><strong>Une île immense</strong><span>Montagnes enneigées, lac, forêt, plage et phare.</span></div></div>
-        <div class="feature"><b>02</b><div><strong>Village, observatoire, éoliennes</strong><span>Chalets au bord du lac, sommet à 158 m, six moulins à vent.</span></div></div>
-        <div class="feature"><b>03</b><div><strong>Rallye & contrats</strong><span>Quatre contrats, livraisons dans l'île, course jusqu'au sommet.</span></div></div>
-        <div class="feature"><b>04</b><div><strong>12 fragments Nova</strong><span>Cristaux cachés sur l'île et niveaux de recherche.</span></div></div>
+        <div class="feature"><b>02</b><div><strong>Météo vivante</strong><span>Éclaircies, pluie, orages et routes mouillées. Le ciel change tout seul.</span></div></div>
+        <div class="feature"><b>03</b><div><strong>Atelier Nova & NOS</strong><span>Peignez, réparez et améliorez vos voitures. Style récompensé, radars à flashé.</span></div></div>
+        <div class="feature"><b>04</b><div><strong>Contrats, rallye & 12 fragments</strong><span>Quatre contrats, livraisons dans l'île, course du Mont Nova, cristaux cachés.</span></div></div>
       </div>
 
       <div class="menu-footer">
@@ -179,11 +194,14 @@
           <div><span>CONTRAT</span><b id="pauseMission">01 / 04</b></div>
           <div><span>RECHERCHE</span><b id="pauseWanted">Aucune</b></div>
           <div><span>FRAGMENTS</span><b id="pauseFragments">0 / 12</b></div>
+          <div><span>STYLE</span><b id="pauseStyle">0 pts</b></div>
+          <div><span>MÉTÉO</span><b id="pauseWeather">Auto · Éclaircies</b></div>
         </div>
         <button id="btnResume" class="btn btn-primary"><span>Reprendre</span><small>Retour dans la ville</small></button>
         <button id="btnRestartMission" class="btn btn-ghost"><span>Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></button>
         <button id="btnPauseControls" class="btn btn-ghost"><span>Commandes</span><small>Voir les touches</small></button>
         <button id="btnPauseQuality" class="btn btn-ghost"><span id="pauseQualityLabel">Qualité : Élevée</span><small>Basculer élevée / performance</small></button>
+        <button id="btnPauseWeather" class="btn btn-ghost"><span id="pauseWeatherLabel">Météo : Auto</span><small>Auto, éclaircies, nuageux, pluie ou orage</small></button>
         <button id="btnMenu" class="btn btn-ghost"><span>Retour au menu</span><small>La progression est sauvegardée</small></button>
       </div>
     </div>
@@ -204,9 +222,10 @@
             <div><kbd>Clic gauche</kbd><span>Tirer</span></div>
             <div><kbd>Clic droit</kbd><span>Viser (précision)</span></div>
             <div><kbd>R</kbd><span>Recharger</span></div>
-            <div><kbd>1 · 2 · 3</kbd><span>Changer d'arme</span></div>
+            <div><kbd>1 · 2 · 3 · 4</kbd><span>Changer d'arme (pistolet, SMG, fusil, carabine)</span></div>
+            <div><kbd>Molette</kbd><span>Arme suivante</span></div>
             <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
-            <div><kbd>E</kbd><span>Interagir / maintenir</span></div>
+            <div><kbd>E</kbd><span>Interagir / Atelier Nova (au garage)</span></div>
           </div>
           <div class="control-group">
             <h3>En véhicule</h3>
@@ -214,10 +233,12 @@
             <div><kbd>Espace</kbd><span>Frein à main / dérapage</span></div>
             <div><kbd>F</kbd><span>Sortir du véhicule</span></div>
             <div><kbd>Souris</kbd><span>Orbiter autour de la voiture</span></div>
+            <div><kbd>Maj</kbd><span>Nitro (NOS) — jauge à recharger</span></div>
             <div><kbd>C</kbd><span>Changer la caméra</span></div>
             <div><kbd>R</kbd><span>Station radio suivante</span></div>
+            <div><kbd>T</kbd><span>Changer la météo</span></div>
             <div><kbd>H</kbd><span>Klaxon</span></div>
-            <div class="control-note">Le frein à main réduit l'adhérence : tournez et glissez pour drifter.</div>
+            <div class="control-note">Le frein à main réduit l'adhérence : enchaînez les dérapages pour gagner l'argent du style. La pluie rend la route glissante.</div>
           </div>
           <div class="control-group">
             <h3>Tactile</h3>
@@ -226,11 +247,47 @@
             <div><kbd>TIR</kbd><span>Tirer (à pied)</span></div>
             <div><kbd>ENTRER</kbd><span>Entrer / sortir / interagir</span></div>
             <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
-            <div><kbd>GAZ · FREIN · DÉRAP.</kbd><span>Conduite</span></div>
+            <div><kbd>GAZ · FREIN · DÉRAP. · NOS</kbd><span>Conduite et nitro</span></div>
+            <div><kbd>ARME</kbd><span>Changer d'arme à pied</span></div>
             <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux.</div>
           </div>
         </div>
         <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> pour mettre le jeu en pause à tout moment.</div>
+      </div>
+    </div>
+
+    <!-- ================= ATELIER NOVA ================= -->
+    <div id="atelier" class="modal hidden">
+      <div class="modal-card atelier-card">
+        <button class="modal-close" id="btnCloseAtelier" aria-label="Fermer">✕</button>
+        <div class="kicker"><i></i> GARAGE NOVA · PRÉPARATION</div>
+        <h2>Atelier <span>Nova</span></h2>
+        <div class="atelier-top">
+          <div class="atelier-car"><span>VÉHICULE</span><b id="atelierCarName">Zentoro V12</b><small id="atelierCarSub">Peinture rouge · État 100 %</small></div>
+          <div class="atelier-wallet"><span>ARGENT DISPONIBLE</span><b id="atelierMoney">$500</b></div>
+        </div>
+        <div class="atelier-stats">
+          <div><span>VITESSE MAX</span><div class="atelier-bar"><i id="atelierStatSpeed"></i></div><b id="atelierStatSpeedNum">—</b></div>
+          <div><span>ACCÉLÉRATION</span><div class="atelier-bar"><i id="atelierStatAccel"></i></div><b id="atelierStatAccelNum">—</b></div>
+          <div><span>ADHÉRENCE</span><div class="atelier-bar"><i id="atelierStatGrip"></i></div><b id="atelierStatGripNum">—</b></div>
+        </div>
+        <div class="atelier-grid">
+          <section class="atelier-section">
+            <h3>Peinture <small id="atelierPaintPrice">350 $</small></h3>
+            <div class="swatches" id="atelierSwatches"></div>
+            <p class="atelier-tip">Choisissez une teinte pour repeindre la voiture.</p>
+          </section>
+          <section class="atelier-section">
+            <h3>Préparation <small>2 niveaux par pièce</small></h3>
+            <div class="atelier-upgrades" id="atelierUpgrades"></div>
+          </section>
+        </div>
+        <div class="atelier-foot">
+          <div class="atelier-repair"><span id="atelierRepairInfo">Carrosserie : 100 %</span><button class="at-btn" id="btnAtelierRepair">Réparer</button></div>
+          <button class="at-btn primary" id="btnAtelierClose">Reprendre la route</button>
+        </div>
+        <p class="atelier-msg" id="atelierMsg"></p>
+        <p class="atelier-note">Les améliorations, la peinture et la réparation restent sur la voiture pendant la partie.</p>
       </div>
     </div>
 

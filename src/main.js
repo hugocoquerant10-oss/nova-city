@@ -10,6 +10,8 @@ import { FXManager, MarkerSystem } from './effects.js';
 import { AudioManager } from './audio.js';
 import { makeRng, createGlowTexture } from './textures.js';
 import { WORLD } from './terrain.js';
+import { WeatherSystem, WEATHER_INFO } from './weather.js';
+import { SpeedRadarSystem } from './extras.js';
 
 /* ------------------------------------------------------------------ */
 /* DOM                                                                 */
@@ -38,6 +40,15 @@ const els = {
   pauseQualityLabel: $('pauseQualityLabel'), btnMenu: $('btnMenu'), btnCloseControls: $('btnCloseControls'),
   vignette: $('vignette'), loaderText: $('loaderText'),
   evadeWrap: $('evadeWrap'), evadeBar: $('evadeBar'), reloadBar: $('reloadBar'),
+  weatherChip: $('weatherChip'), nitroRow: $('nitroRow'), nitroBar: $('nitroBar'), nitroHint: $('nitroHint'),
+  styleHud: $('styleHud'), styleLabel: $('styleLabel'), styleMult: $('styleMult'), styleScore: $('styleScore'), styleBar: $('styleBar'),
+  radarFlash: $('radarFlash'), tWeapon: $('tWeapon'), tBoost: $('tBoost'),
+  pauseStyle: $('pauseStyle'), pauseWeather: $('pauseWeather'), btnPauseWeather: $('btnPauseWeather'), pauseWeatherLabel: $('pauseWeatherLabel'),
+  atelier: $('atelier'), btnCloseAtelier: $('btnCloseAtelier'), atelierCarName: $('atelierCarName'), atelierCarSub: $('atelierCarSub'),
+  atelierMoney: $('atelierMoney'), atelierStatSpeed: $('atelierStatSpeed'), atelierStatSpeedNum: $('atelierStatSpeedNum'),
+  atelierStatAccel: $('atelierStatAccel'), atelierStatAccelNum: $('atelierStatAccelNum'), atelierStatGrip: $('atelierStatGrip'),
+  atelierStatGripNum: $('atelierStatGripNum'), atelierSwatches: $('atelierSwatches'), atelierUpgrades: $('atelierUpgrades'),
+  atelierRepairInfo: $('atelierRepairInfo'), btnAtelierRepair: $('btnAtelierRepair'), btnAtelierClose: $('btnAtelierClose'), atelierMsg: $('atelierMsg'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -82,6 +93,9 @@ const fx = new FXManager(scene);
 fx.setFlashLight(world.fxLights[1]); // les explosions réutilisent une lumière de la ville
 const markers = new MarkerSystem(scene);
 const audio = new AudioManager();
+const weather = new WeatherSystem(scene, world, { audio, onChange: onWeatherChange });
+const radars = new SpeedRadarSystem(scene, world);
+let weatherNoticeMode = 'clear';
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -97,7 +111,7 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0 }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0 }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -106,16 +120,19 @@ function loadSave() {
         quality: d.quality === 'perf' ? 'perf' : 'high',
         fragments: Array.isArray(d.fragments) ? d.fragments.filter((i) => Number.isInteger(i) && i >= 0 && i < 12) : [],
         rallyBest: Number.isFinite(+d.rallyBest) ? Math.max(0, +d.rallyBest) : 0,
+        styleBest: Number.isFinite(+d.styleBest) ? Math.max(0, Math.round(+d.styleBest)) : 0,
+        radarCount: clampInt(+d.radarCount, 0, 9999),
+        radarTop: clampInt(+d.radarTop, 0, 999),
       },
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0 }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0 }, stored: false };
   }
 }
 const loadedSave = loadSave();
 const save = loadedSave.save;
-let hasProgress = loadedSave.stored && (save.missionIndex > 0 || save.money > 500 || (save.fragments && save.fragments.length > 0) || (save.rallyBest || 0) > 0);
+let hasProgress = loadedSave.stored && (save.missionIndex > 0 || save.money > 500 || (save.fragments && save.fragments.length > 0) || (save.rallyBest || 0) > 0 || (save.styleBest || 0) > 0 || (save.radarCount || 0) > 0);
 let money = save.money;
 let missionIndex = save.missionIndex;
 let quality = save.quality;
@@ -144,9 +161,10 @@ const WEAPONS = [
   { id: 'pistol', name: 'Pistolet 9 mm', icon: '✦', mag: 12, dmg: 34, rate: 0.24, auto: false, spread: 0.011, pellets: 1, range: 95, reload: 1.05, kick: 0.015, sound: 'pistol' },
   { id: 'smg', name: 'SMG Vector', icon: '⌁', mag: 30, dmg: 17, rate: 0.078, auto: true, spread: 0.023, pellets: 1, range: 78, reload: 1.35, kick: 0.008, sound: 'smg' },
   { id: 'shotgun', name: 'Fusil à pompe', icon: '✹', mag: 6, dmg: 12, rate: 0.8, auto: false, spread: 0.06, pellets: 8, range: 34, reload: 1.75, kick: 0.035, sound: 'shotgun' },
+  { id: 'rifle', name: 'Carabine Nova', icon: '✚', mag: 24, dmg: 27, rate: 0.105, auto: true, spread: 0.013, pellets: 1, range: 120, reload: 1.5, kick: 0.012, sound: 'rifle' },
 ];
-let ammo = [12, 30, 6];
-let reserve = [72, 120, 36];
+let ammo = [12, 30, 6, 24];
+let reserve = [72, 120, 36, 96];
 let reload = null;
 let fireCooldown = 0;
 let aimTimer = 0;
@@ -254,6 +272,310 @@ function showLockHint(message, autoHide = 7000) {
 function hideLockHint() { clearTimeout(showLockHint._t); els.lockHint.classList.add('hidden'); }
 
 /* ------------------------------------------------------------------ */
+/* Météo dynamique                                                     */
+/* ------------------------------------------------------------------ */
+function updateWeatherUI() {
+  const info = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
+  setText(els.weatherChip, `${info.icon} ${info.label}`);
+  setText(els.pauseWeather, `${weather.auto ? 'Auto · ' : ''}${info.label}`);
+  setText(els.pauseWeatherLabel, weather.auto ? 'Météo : Auto' : `Météo : ${info.label}`);
+}
+function onWeatherChange(mode, info, auto) {
+  updateWeatherUI();
+  if (mode === weatherNoticeMode) {
+    if (auto) toast('Météo automatique réactivée.', 'info', 2200);
+    return;
+  }
+  weatherNoticeMode = mode;
+  if (mode === 'storm') toast('Orage sur Nova City — la route est glissante !', 'info', 3400);
+  else if (mode === 'rain') toast('La pluie arrive sur Nova City — prudence au volant.', 'info', 3000);
+  else if (mode === 'cloudy') toast('Le ciel se couvre sur Nova City.', 'info', 2400);
+  else toast('Le ciel se dégage sur Nova City.', 'good', 2400);
+  if (mode === 'storm' || mode === 'rain') audio.radioBlip();
+}
+function cycleWeatherSetting() {
+  if (!weather.auto && weather.mode === 'storm') { weather.setAuto(true); return; }
+  weather.cycle(1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Style de conduite : dérapages récompensés                           */
+/* ------------------------------------------------------------------ */
+const style = { active: false, time: 0, score: 0, mult: 1, idle: 0, showT: 0, bankedT: 0, banked: 0, smokeT: 0, best: save.styleBest || 0, total: 0, warnT: 0 };
+function updateStyleHud(dt) {
+  if (style.showT > 0) style.showT = Math.max(0, style.showT - dt);
+  const visible = !!(currentCar && (style.active || style.showT > 0));
+  els.styleHud.classList.toggle('show', visible);
+  els.styleHud.classList.toggle('banked', !style.active && style.showT > 0);
+  if (!visible) return;
+  setText(els.styleScore, String(Math.round(style.score)));
+  setText(els.styleMult, '×' + style.mult);
+  setText(els.styleLabel, style.active ? 'STYLE NOVA' : 'STYLE BANKÉ');
+  const frac = style.active ? (style.mult >= 8 ? 1 : (style.time % 1.1) / 1.1) : 1;
+  setWidth(els.styleBar, frac * 100);
+}
+function resetStyleCombo() {
+  style.active = false; style.time = 0; style.score = 0; style.mult = 1; style.idle = 0; style.showT = 0; style.warnT = 0;
+}
+function bankStyle() {
+  if (!style.active) { style.score = 0; style.time = 0; style.mult = 1; style.idle = 0; return; }
+  const pts = Math.round(style.score);
+  style.active = false; style.idle = 0; style.time = 0; style.mult = 1;
+  if (pts >= 120) {
+    const reward = Math.min(4000, Math.round(pts / 12));
+    style.banked = reward; style.total += reward;
+    if (pts > style.best) { style.best = pts; save.styleBest = pts; }
+    addMoney(reward, true);
+    audio.pickup(); audio.radioBlip();
+    toast(`Style Nova : ${pts} pts · + ${formatMoney(reward)}`, 'money', 3000);
+    style.score = pts; style.showT = 2.4;
+  } else {
+    style.score = 0; style.showT = 0;
+  }
+}
+function breakStyle() {
+  if (!style.active) return;
+  const lost = Math.round(style.score);
+  style.active = false; style.time = 0; style.score = 0; style.mult = 1; style.idle = 0; style.showT = 0;
+  if (lost >= 200 && style.warnT <= 0) { style.warnT = 1.5; toast('Combo brisé !', 'bad', 1600); }
+}
+function updateStyle(dt) {
+  if (style.warnT > 0) style.warnT -= dt;
+  const car = currentCar;
+  if (!car || car.wrecked) {
+    if (style.active) bankStyle();
+    updateStyleHud(dt);
+    return;
+  }
+  const spd = Math.abs(car.speed);
+  const slip = Math.abs(car.vLat || 0);
+  const drifting = !car.wrecked && spd > 7.5 && slip > 3.0;
+  if (drifting) {
+    if (!style.active) { style.active = true; style.time = 0; style.score = 0; style.mult = 1; style.idle = 0; style.showT = 0.6; }
+    style.idle = 0;
+    style.time += dt;
+    style.mult = clamp(1 + Math.floor(style.time / 1.1), 1, 8);
+    style.score += (slip * 9 + spd * 2.2) * style.mult * dt;
+    const fxw = Math.sin(car.heading), fzw = Math.cos(car.heading), rx = Math.cos(car.heading), rz = -Math.sin(car.heading);
+    style.smokeT -= dt;
+    if (style.smokeT <= 0) {
+      style.smokeT = 0.06;
+      for (const sd of [-1, 1]) {
+        const bx = car.pos.x - fxw * car.length * 0.32 + rx * sd * car.width * 0.38;
+        const bz = car.pos.z - fzw * car.length * 0.32 + rz * sd * car.width * 0.38;
+        fx.smoke(bx, car.pos.y + 0.25, bz, {
+          vx: -fxw * 1.2 + (Math.random() - 0.5), vy: 0.7 + Math.random() * 0.6, vz: -fzw * 1.2 + (Math.random() - 0.5),
+          size: 0.55, endSize: 2.2, life: 0.8 + Math.random() * 0.4, opacity: 0.3, color: 0xc9ccd1, gravity: 0.1, drag: 0.8,
+        });
+      }
+    }
+  } else if (style.active) {
+    style.idle += dt;
+    if (style.idle > 1.35) bankStyle();
+  }
+  updateStyleHud(dt);
+}
+
+/* ------------------------------------------------------------------ */
+/* Nitro : flammes d'échappement                                        */
+/* ------------------------------------------------------------------ */
+let nitroFxT = 0;
+function updateNitroFx(dt) {
+  const car = currentCar;
+  if (!car || !car.boosting || car.wrecked) { nitroFxT = 0; return; }
+  shake = Math.max(shake, 0.016);
+  nitroFxT -= dt;
+  if (nitroFxT > 0) return;
+  nitroFxT = 0.028;
+  const fxw = Math.sin(car.heading), fzw = Math.cos(car.heading), rx = Math.cos(car.heading), rz = -Math.sin(car.heading);
+  const lvl = (car.tuning && car.tuning.nitro) || 0;
+  const color = lvl >= 2 ? 0x58dcff : lvl === 1 ? 0xffb347 : 0xff8a3d;
+  for (const sd of [-1, 1]) {
+    const ox = car.pos.x - fxw * (car.length * 0.5 + 0.06) + rx * sd * car.width * 0.24;
+    const oz = car.pos.z - fzw * (car.length * 0.5 + 0.06) + rz * sd * car.width * 0.24;
+    fx.glow(ox, car.pos.y + 0.42, oz, {
+      vx: -fxw * (4.5 + Math.random() * 2) + car.vx * 0.55 + (Math.random() - 0.5) * 0.7,
+      vy: 0.25 + Math.random() * 0.6,
+      vz: -fzw * (4.5 + Math.random() * 2) + car.vz * 0.55 + (Math.random() - 0.5) * 0.7,
+      size: 0.42 + Math.random() * 0.15, endSize: 0.05, life: 0.2 + Math.random() * 0.08, opacity: 0.95,
+      color: Math.random() > 0.35 ? color : 0xffffff, drag: 0.9, gravity: 0.6,
+    });
+  }
+  if (Math.random() < 0.22) fx.flash(car.pos.x - fxw * (car.length * 0.5 + 0.2), car.pos.y + 0.45, car.pos.z - fzw * (car.length * 0.5 + 0.2), 0.7, color);
+}
+
+/* ------------------------------------------------------------------ */
+/* Radars de vitesse Nova                                              */
+/* ------------------------------------------------------------------ */
+const radarStats = { count: save.radarCount || 0, top: save.radarTop || 0 };
+function pulseRadarFlash() {
+  els.radarFlash.classList.remove('flash');
+  void els.radarFlash.offsetWidth;
+  els.radarFlash.classList.add('flash');
+}
+function onRadarHit(hit) {
+  const reward = clamp(Math.round(90 + (hit.speedKmh - 86) * 2.2), 100, 420);
+  radarStats.count++; radarStats.top = Math.max(radarStats.top, hit.speedKmh);
+  save.radarCount = radarStats.count; save.radarTop = radarStats.top;
+  addMoney(reward, true);
+  pulseRadarFlash();
+  audio.pickup(); audio.radioBlip();
+  const r = hit.radar;
+  fx.flash(r.x, 6.1, r.z, 3.4, 0xfff1c4);
+  fx.pickupBurst(player.pos.x, player.pos.y + 1.2, player.pos.z, 0xffb347);
+  if (currentCar) shake = Math.max(shake, 0.12);
+  toast(`Radar Nova flashé : ${hit.speedKmh} km/h · + ${formatMoney(reward)}`, 'money', 3000);
+  if (radarStats.count === 1) showBanner('RADAR NOVA', `${hit.speedKmh} km/h`, `Flashé ! + ${formatMoney(reward)} · Six radars veillent sur la ville.`, 'gold', 2800);
+  updatePauseStats();
+}
+
+/* ------------------------------------------------------------------ */
+/* Atelier Nova : peinture, améliorations, réparation                  */
+/* ------------------------------------------------------------------ */
+const ATELIER_COLORS = [
+  { name: 'Rouge Nova', hex: 0xd21f24 }, { name: 'Orange flamme', hex: 0xff5a1f }, { name: 'Or Sprint', hex: 0xffc21a },
+  { name: 'Vert émeraude', hex: 0x1f9d63 }, { name: 'Cyan Nova', hex: 0x24d3e6 }, { name: 'Bleu Orbit', hex: 0x1f5fd6 },
+  { name: 'Violet néon', hex: 0x7a45e6 }, { name: 'Blanc perle', hex: 0xeef0f2 }, { name: 'Gris titane', hex: 0x7d8792 },
+  { name: 'Noir onyx', hex: 0x15181d },
+];
+const ATELIER_PAINT_PRICE = 350;
+const ATELIER_UPGRADES = {
+  engine: { label: 'Moteur', desc: 'Vitesse max et accélération', prices: [1400, 3200] },
+  nitro: { label: 'Nitro (NOS)', desc: 'Jauge plus grande, boost plus fort', prices: [900, 2200] },
+  grip: { label: 'Châssis & freins', desc: 'Adhérence et freinage', prices: [800, 1900] },
+};
+const workshop = { open: false, car: null, msgT: null };
+const paintHex = (c) => '#' + c.toString(16).padStart(6, '0');
+function atelierMsg(text, kind = 'good') {
+  clearTimeout(workshop.msgT);
+  els.atelierMsg.textContent = text;
+  els.atelierMsg.className = 'atelier-msg' + (kind === 'bad' ? ' bad' : '');
+  workshop.msgT = setTimeout(() => { if (els.atelierMsg) els.atelierMsg.textContent = ''; }, 2800);
+}
+function buildAtelierUI() {
+  els.atelierSwatches.innerHTML = '';
+  for (const c of ATELIER_COLORS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch'; b.title = c.name; b.dataset.hex = String(c.hex);
+    b.style.background = paintHex(c.hex);
+    b.addEventListener('click', () => buyPaint(c));
+    els.atelierSwatches.appendChild(b);
+  }
+  els.btnAtelierRepair.addEventListener('click', buyRepair);
+  els.btnAtelierClose.addEventListener('click', closeAtelier);
+  els.btnCloseAtelier.addEventListener('click', closeAtelier);
+  els.atelier.addEventListener('pointerdown', (e) => { if (e.target === els.atelier) closeAtelier(); });
+}
+function renderAtelier() {
+  const car = workshop.car;
+  if (!car) return;
+  const T = car.type, tune = car.tuning || { engine: 0, nitro: 0, grip: 0 };
+  const colorInfo = ATELIER_COLORS.find((c) => c.hex === car.paintColor);
+  setText(els.atelierCarName, car.label);
+  setText(els.atelierCarSub, `${colorInfo ? colorInfo.name : 'Peinture personnalisée'} · État ${Math.round(car.health)} % · Préparation ${tune.engine + tune.nitro + tune.grip}/6`);
+  setText(els.atelierMoney, formatMoney(money));
+  const maxKmh = T.maxSpeed * 3.6 * (1 + 0.06 * tune.engine);
+  const accel = T.accel * (1 + 0.14 * tune.engine);
+  const grip = T.grip * (1 + 0.12 * tune.grip);
+  setWidth(els.atelierStatSpeed, clamp(maxKmh / 200, 0, 1) * 100); setText(els.atelierStatSpeedNum, `${Math.round(maxKmh)} km/h`);
+  setWidth(els.atelierStatAccel, clamp(accel / 24, 0, 1) * 100); setText(els.atelierStatAccelNum, accel.toFixed(1));
+  setWidth(els.atelierStatGrip, clamp(grip / 12, 0, 1) * 100); setText(els.atelierStatGripNum, grip.toFixed(1));
+  for (const b of els.atelierSwatches.children) b.classList.toggle('active', Number(b.dataset.hex) === car.paintColor);
+  els.atelierUpgrades.innerHTML = '';
+  for (const kind of Object.keys(ATELIER_UPGRADES)) {
+    const cfg = ATELIER_UPGRADES[kind];
+    const lv = tune[kind] || 0, maxed = lv >= 2;
+    const price = maxed ? 0 : cfg.prices[lv];
+    const row = document.createElement('div'); row.className = 'up-row';
+    const info = document.createElement('div'); info.className = 'up-info';
+    const name = document.createElement('b'); name.textContent = cfg.label;
+    const desc = document.createElement('small'); desc.textContent = cfg.desc;
+    info.append(name, desc);
+    const pips = document.createElement('div'); pips.className = 'up-pips';
+    for (let i = 0; i < 2; i++) { const p = document.createElement('i'); if (i < lv) p.className = 'on'; pips.appendChild(p); }
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.className = 'at-btn' + (maxed ? ' maxed' : '') + (!maxed && money < price ? ' locked' : '');
+    btn.innerHTML = maxed ? 'Niveau max ✓' : `Améliorer <b>${formatMoney(price)}</b>`;
+    btn.disabled = maxed;
+    if (!maxed) btn.addEventListener('click', () => buyUpgrade(kind));
+    row.append(info, pips, btn);
+    els.atelierUpgrades.appendChild(row);
+  }
+  const repairCost = Math.max(60, Math.round((100 - car.health) * 5));
+  const clean = car.health >= 99.5;
+  setText(els.atelierRepairInfo, `Carrosserie : ${Math.round(car.health)} %`);
+  els.btnAtelierRepair.disabled = clean;
+  els.btnAtelierRepair.innerHTML = clean ? 'Comme neuf ✓' : `Réparer <b>${formatMoney(repairCost)}</b>`;
+}
+function buyPaint(c) {
+  const car = workshop.car; if (!car) return;
+  if (car.paintColor === c.hex) { audio.uiClick(); return; }
+  if (money < ATELIER_PAINT_PRICE) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(ATELIER_PAINT_PRICE - money)} pour cette peinture.`, 'bad'); return; }
+  addMoney(-ATELIER_PAINT_PRICE, false);
+  car.setPaintColor(c.hex);
+  audio.pickup();
+  atelierMsg(`Peinture « ${c.name} » appliquée.`);
+  renderAtelier();
+}
+function buyUpgrade(kind) {
+  const car = workshop.car; if (!car) return;
+  const cfg = ATELIER_UPGRADES[kind]; if (!cfg) return;
+  const lv = car.tuning[kind] || 0;
+  if (lv >= 2) return;
+  const price = cfg.prices[lv];
+  if (money < price) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(price - money)} pour améliorer ${cfg.label}.`, 'bad'); return; }
+  addMoney(-price, false);
+  car.tuning[kind] = lv + 1;
+  if (kind === 'nitro') car.nitro = 1;
+  audio.pickup();
+  atelierMsg(`${cfg.label} : niveau ${lv + 1}/2 installé.`);
+  renderAtelier();
+}
+function buyRepair() {
+  const car = workshop.car; if (!car) return;
+  if (car.health >= 99.5) return;
+  const cost = Math.max(60, Math.round((100 - car.health) * 5));
+  if (money < cost) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(cost - money)} pour la réparation.`, 'bad'); return; }
+  addMoney(-cost, false);
+  car.repair();
+  audio.pickup();
+  atelierMsg('Carrosserie réparée, réservoir NOS plein.');
+  renderAtelier();
+}
+function findWorkshopCar() {
+  if (Math.hypot(player.pos.x - SPOTS.garage.x, player.pos.z - SPOTS.garage.z) > 10.5) return null;
+  let best = null, bestD = Infinity;
+  for (const car of cars) {
+    if (car === currentCar || car.wrecked || !car.group.visible || car.isPolice) continue;
+    const d = Math.hypot(car.pos.x - SPOTS.garage.x, car.pos.z - SPOTS.garage.z);
+    if (d < 13.5 && d < bestD) { bestD = d; best = car; }
+  }
+  return best;
+}
+function openAtelier(car) {
+  if (!car || workshop.open) return;
+  workshop.car = car; workshop.open = true;
+  if (els.atelierMsg) els.atelierMsg.textContent = '';
+  document.body.classList.add('atelier-open');
+  clearInputState(); hidePrompt(); promptContext = null;
+  releasePointer();
+  renderAtelier();
+  els.atelier.classList.remove('hidden');
+  audio.uiClick();
+}
+function closeAtelier() {
+  if (!workshop.open) return;
+  workshop.open = false; workshop.car = null;
+  els.atelier.classList.add('hidden');
+  document.body.classList.remove('atelier-open');
+  audio.uiClick();
+  if (mode === 'playing') {
+    updateHUD(0.001); updatePauseStats();
+    requestPointerLockSafe();
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Camera helpers                                                      */
 /* ------------------------------------------------------------------ */
 function rayBoxT(ox, oy, oz, dx, dy, dz, c) {
@@ -351,7 +673,7 @@ function updateCarCamera(dt) {
   camPos.x += (cx - camPos.x) * k; camPos.y += (cy - camPos.y) * k; camPos.z += (cz - camPos.z) * k;
   camera.position.copy(camPos);
   camera.lookAt(camPos.x + look.x * 10, camPos.y + look.y * 10, camPos.z + look.z * 10);
-  const fovTarget = 64 + sf * 10;
+  const fovTarget = 64 + sf * 10 + (car.boosting ? 6.5 : 0);
   smoothFov += (fovTarget - smoothFov) * (1 - Math.exp(-dt * 6));
   if (Math.abs(camera.fov - smoothFov) > 0.02) { camera.fov = smoothFov; camera.updateProjectionMatrix(); }
   applyShakeToCamera(dt, look, yaw);
@@ -404,6 +726,7 @@ const SPOTS = {
   bank: world.freeSpot(11.1, 38, 0.9, true),
   extractionM4: { x: 300, z: 76 },
   garage: GRID.GARAGE,
+  workshopCar: { x: GRID.GARAGE.x + 7.2, z: GRID.GARAGE.z + 3.8, heading: 0 },
   hospital: world.freeSpot(-86.5, 64.5, 0.9, true),
   police: world.freeSpot(64.5, -88.5, 0.9, true),
   policeCar: { x: 83.65, z: -94, heading: Math.PI },
@@ -549,6 +872,7 @@ let currentCar = null;
 let missionCar = null;
 let malikCar = null;
 let policeParkedCar = null;
+let scenicCars = [];
 let carCamMode = 0, carCamYawOffset = 0, carCamPitch = 0.14, lookIdle = 0;
 let lastExitToast = -10;
 
@@ -595,9 +919,11 @@ function createInitialCars() {
   policeParkedCar = new Car(scene, 'police', { world, x: SPOTS.policeCar.x, z: SPOTS.policeCar.z, heading: SPOTS.policeCar.heading, color: 0xf1f3f5 });
   policeParkedCar.makeParked();
   cars.push(policeParkedCar);
-  // véhicules garés dans l'île : départ du rallye, parking du sommet, village, plage
+  // véhicules garés dans l'île : atelier, départ du rallye, parking du sommet, village, plage
+  scenicCars = [];
   const scenic = [
-    ['hyper', 48.5, 296.35, Math.PI / 2, 0xd21f24],
+    ['hyper', SPOTS.workshopCar.x, SPOTS.workshopCar.z, SPOTS.workshopCar.heading, 0x24d3e6],
+    ['hyper', 49.2, 299.9, Math.PI / 2, 0xd21f24],
     ['rally', 382, 30, -1.05, 0xd9482b],
     ['suv', 243, -744, 3.14, 0x2f6fb5],
     ['sedan', 214, -742, 3.14, 0xe8e9ea],
@@ -609,7 +935,10 @@ function createInitialCars() {
   for (const [type, x, z, heading, color] of scenic) {
     const car = new Car(scene, type, { world, x, z, heading, color });
     car.makeParked();
+    car._scenic = true;
+    car._baseColor = color;
     cars.push(car);
+    scenicCars.push({ car, spot: { x, z, heading }, color });
   }
 
   const rng = makeRng(20261);
@@ -754,7 +1083,7 @@ function updatePickups(dt) {
     if (p.type === 'cash') { addMoney(p.value, true); toast(`+ ${formatMoney(p.value)}`, 'money'); }
     else if (p.type === 'health') { player.health = Math.min(player.maxHealth, player.health + 45); toast('+45 vie', 'good'); }
     else if (p.type === 'armor') { player.armor = Math.min(player.maxArmor, player.armor + 50); toast('+50 armure', 'good'); }
-    else if (p.type === 'ammo') { reserve[0] += 24; reserve[1] += 60; reserve[2] += 12; toast('+ munitions', 'good'); }
+    else if (p.type === 'ammo') { reserve[0] += 24; reserve[1] += 60; reserve[2] += 12; reserve[3] += 30; toast('+ munitions', 'good'); }
     fx.pickupBurst(p.x, p.group.position.y, p.z, style.color);
     audio.pickup();
     p.active = false; p.group.visible = false; p.respawn = 45;
@@ -766,7 +1095,7 @@ function updatePickups(dt) {
 /* ------------------------------------------------------------------ */
 const keys = new Set();
 const mouse = { left: false, right: false };
-const touchState = { x: 0, y: 0, active: false, sprint: false, gas: false, brake: false, handbrake: false, interact: false, fireHeld: false };
+const touchState = { x: 0, y: 0, active: false, sprint: false, gas: false, brake: false, handbrake: false, interact: false, fireHeld: false, boost: false };
 let fireQueued = false, jumpQueued = false, dragging = false, pointerLocked = false, pointerLockUnavailable = false;
 let lookPointerId = null, lastTX = 0, lastTY = 0, joyPointer = null, joyCX = 0, joyCY = 0;
 let promptContext = null;
@@ -802,7 +1131,7 @@ document.addEventListener('pointerlockchange', () => {
     hideLockHint();
   } else {
     pointerLocked = false;
-    if (mode === 'playing' && !isTouch) pauseGame();
+    if (mode === 'playing' && !isTouch && !workshop.open) pauseGame();
   }
 });
 document.addEventListener('pointerlockerror', () => {
@@ -815,7 +1144,7 @@ function clearInputState() {
   mouse.left = false; mouse.right = false; dragging = false;
   fireQueued = false; jumpQueued = false;
   touchState.x = 0; touchState.y = 0; touchState.active = false; touchState.sprint = false; touchState.gas = false;
-  touchState.brake = false; touchState.handbrake = false; touchState.interact = false; touchState.fireHeld = false;
+  touchState.brake = false; touchState.handbrake = false; touchState.interact = false; touchState.fireHeld = false; touchState.boost = false;
   lookPointerId = null; joyPointer = null;
   if (els.joyKnob) els.joyKnob.style.transform = 'translate(0px, 0px)';
   if (els.touchBtns) els.touchBtns.querySelectorAll('.tbtn').forEach((b) => b.classList.remove('down'));
@@ -825,11 +1154,13 @@ window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
+    if (workshop.open) { closeAtelier(); return; }
     if (mode === 'playing') pauseGame();
     else if (mode === 'paused') resumeGame(false);
     return;
   }
   if (mode !== 'playing') return;
+  if (workshop.open) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(code)) e.preventDefault();
   if (e.repeat) return;
   keys.add(code);
@@ -845,9 +1176,12 @@ window.addEventListener('keydown', (e) => {
     if (currentCar) { carCamMode = 1 - carCamMode; toast(carCamMode === 0 ? 'Caméra rapprochée' : 'Caméra éloignée', 'info', 1600); }
   } else if (code === 'KeyH') {
     if (currentCar) audio.horn(); else els.controlsHint.classList.toggle('dim');
+  } else if (code === 'KeyT') {
+    cycleWeatherSetting();
   } else if (code === 'Digit1' && !currentCar) switchWeapon(0);
   else if (code === 'Digit2' && !currentCar) switchWeapon(1);
   else if (code === 'Digit3' && !currentCar) switchWeapon(2);
+  else if (code === 'Digit4' && !currentCar) switchWeapon(3);
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.code); });
 
@@ -873,6 +1207,11 @@ if (!isTouch) {
     dragging = mouse.left || mouse.right;
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('wheel', (e) => {
+    if (mode !== 'playing' || workshop.open) return;
+    if (currentCar) nextRadio();
+    else cycleWeapon(e.deltaY > 0 ? 1 : -1);
+  }, { passive: true });
 }
 
 // touch camera drag on the 3D view
@@ -947,11 +1286,13 @@ bindTouchButton(els.tReload, () => { if (!currentCar) startReload(); });
 bindTouchButton(els.tGas, () => { touchState.gas = true; }, () => { touchState.gas = false; });
 bindTouchButton(els.tBrake, () => { touchState.brake = true; }, () => { touchState.brake = false; });
 bindTouchButton(els.tHand, () => { touchState.handbrake = true; }, () => { touchState.handbrake = false; });
+bindTouchButton(els.tBoost, () => { touchState.boost = true; }, () => { touchState.boost = false; });
+bindTouchButton(els.tWeapon, () => { if (!currentCar) cycleWeapon(1); });
 bindTouchButton(els.tEnter, () => {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || workshop.open) return;
   if (currentCar) { exitCar(); return; }
   touchState.interact = true;
-  if (promptContext && promptContext.type === 'mission') { tryInteract(); return; }
+  if (promptContext && (promptContext.type === 'mission' || promptContext.type === 'atelier')) { tryInteract(); return; }
   if (promptContext && promptContext.type === 'car' && promptContext.car) { enterCar(promptContext.car); return; }
   if (!tryInteract()) { const car = findNearestCar(); if (car) enterCar(car); }
 }, () => { touchState.interact = false; });
@@ -964,8 +1305,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing') pauseGame();
 });
 
-const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>Clic D</b> viser</span><span><b>E</b> interagir</span><span><b>H</b> aide</span>';
-const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>H</b> klaxon</span>';
+const FOOT_HINT = '<span><b>ZQSD</b> se déplacer</span><span><b>Maj</b> courir</span><span><b>F</b> véhicule</span><span><b>Clic G</b> tirer</span><span><b>1-4</b> armes</span><span><b>E</b> atelier / interagir</span><span><b>T</b> météo</span>';
+const CAR_HINT = '<span><b>ZQSD</b> conduire</span><span><b>Maj</b> NOS</span><span><b>Espace</b> frein à main</span><span><b>F</b> sortir</span><span><b>R</b> radio</span><span><b>C</b> caméra</span><span><b>T</b> météo</span>';
 let hintDimTimer = 0;
 function updateControlsHint() {
   els.controlsHint.innerHTML = currentCar ? CAR_HINT : FOOT_HINT;
@@ -1064,6 +1405,10 @@ function switchWeapon(i) {
   player.weapon = i; reload = null; fireCooldown = Math.max(fireCooldown, 0.18); switchCooldown = 0.25; aimTimer = 0;
   audio.uiClick();
   updateWeaponHUD();
+}
+function cycleWeapon(dir = 1) {
+  if (currentCar) return;
+  switchWeapon((player.weapon + dir + WEAPONS.length) % WEAPONS.length);
 }
 function updateWeaponTimers(dt) {
   if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
@@ -1312,6 +1657,7 @@ function exitCar(force = false) {
   for (const c of cands) if (world.isFree(c.x, c.z, 0.45)) { spot = c; break; }
   if (!spot) spot = world.freeSpot(car.pos.x, car.pos.z, 0.45, false);
   const camYaw = car.heading + carCamYawOffset;
+  bankStyle(); style.showT = 0; updateStyleHud(0);
   car.makeParked();
   currentCar = null;
   player.pos.set(spot.x, world.surfaceHeight(spot.x, spot.z), spot.z);
@@ -1343,7 +1689,12 @@ function nextRadio() {
 /* Interactions & prompts                                              */
 /* ------------------------------------------------------------------ */
 function tryInteract() {
-  if (mode !== 'playing' || currentCar || !activeMission || missionCooldown > 0) return false;
+  if (mode !== 'playing' || currentCar || workshop.open) return false;
+  if (missionCooldown <= 0) {
+    const wc = findWorkshopCar();
+    if (wc) { openAtelier(wc); return true; }
+  }
+  if (!activeMission || missionCooldown > 0) return false;
   if (!rally.active && nearRallyStart()) { startRally(); return true; }
   const m = activeMission;
   const dm = Math.hypot(player.pos.x - SPOTS.malik.x, player.pos.z - SPOTS.malik.z);
@@ -1378,6 +1729,10 @@ function updatePrompt() {
     else if (m.id === 2 && m.step === 'approach' && Math.hypot(player.pos.x - SPOTS.startM3.x, player.pos.z - SPOTS.startM3.z) < 4.6) prompt = { type: 'mission', key: 'E', text: 'Parler à Malik — Lancer le nettoyage' };
     else if (m.id === 3 && m.step === 'approach' && Math.hypot(player.pos.x - SPOTS.bank.x, player.pos.z - SPOTS.bank.z) < 4.8) prompt = { type: 'mission', key: 'E', text: 'Maintenir pour forcer le coffre', hold: true };
     else if (m.id === 4 && m.step === 'approach' && dm < 4.4) prompt = { type: 'mission', key: 'E', text: 'Parler à Malik — Livraison express' };
+  }
+  if (!prompt) {
+    const wc = findWorkshopCar();
+    if (wc) prompt = { type: 'atelier', key: 'E', text: 'Atelier Nova — préparer ' + wc.label };
   }
   if (!prompt) {
     const car = findNearestCar();
@@ -1617,6 +1972,7 @@ function processCarEvents(events = []) {
       audio.crash(clamp(st / 18, 0.25, 1));
       shake = Math.max(shake, Math.min(0.55, st * 0.03));
       fx.impact(midX, 0.8, midZ, 0, 1, 'hard');
+      if (st > 3.4) breakStyle();
       if (st > 4.2 && mode === 'playing' && !currentCar?.wrecked) damagePlayer((st - 3.6) * 1.05, midX, midZ, 'Collision');
     } else if (pd < 28 && st > 5) {
       audio.crash(clamp(st / 26, 0.12, 0.55));
@@ -1632,6 +1988,7 @@ function processCarEvents(events = []) {
       if (car.wrecked) continue;
       audio.crash(clamp(st / 18, 0.25, 1));
       shake = Math.max(shake, Math.min(0.55, st * 0.032));
+      if (st > 3.4) breakStyle();
       fx.impact(car.pos.x + Math.sin(car.heading) * car.length * 0.5, car.pos.y + 0.6, car.pos.z + Math.cos(car.heading) * car.length * 0.5, ev.nx, ev.nz, 'hard');
       if (st > 4.4 && mode === 'playing' && !car.wrecked) damagePlayer((st - 3.8) * 1.0, car.pos.x, car.pos.z, 'Collision');
     } else if (Math.hypot(car.pos.x - player.pos.x, car.pos.z - player.pos.z) < 30 && st > 5) {
@@ -1732,7 +2089,7 @@ function setupMission(idx, announce = true) {
     if (announce) showBanner('CONTRAT 04', 'Le grand braquage', 'Rejoignez la Banque Nationale.');
   } else {
     setPrimaryMarker({ x: SPOTS.malik.x, z: SPOTS.malik.z, icon: 'M', color: '#ffd23f', radius: 2.8, label: 'Contrats de Malik' });
-    setMissionCard('MODE LIBRE', 'Contrats de Malik', "Livraisons dans toute l'île et rallye du Mont Nova : l'atelier au Parc Nova ou l'arche au sud-est de la ville.");
+    setMissionCard('MODE LIBRE', 'Contrats de Malik', "Livraisons dans l'île, rallye du Mont Nova et Atelier Nova au garage. Style, NOS et radars : la ville est à vous.");
     activeMission = { id: 4, step: 'approach' };
     if (announce) showBanner('MODE LIBRE', 'Contrats de Malik', 'Livraisons dans l’île et rallye du Mont Nova.');
   }
@@ -1783,6 +2140,7 @@ function completeMission(idx, reward) {
   if (idx < 4) { missionIndex = idx + 1; save.missionIndex = missionIndex; }
   else { missionIndex = 4; save.missionIndex = 4; }
   writeSave();
+  if (idx === 0) setTimeout(() => { if (mode === 'playing' && !workshop.open) toast('Atelier Nova : approchez une voiture au garage et appuyez sur E.', 'info', 4200); }, 1600);
   activeMission = null; missionCooldown = 3.6; missionCooldownAnnounce = true;
   cleanupMissionEntities(); markers.clear(); hideMissionProgress(); hidePrompt(); promptContext = null;
   if (wanted.stars > 0 || copsFoot.length > 0 || copCars.length > 0) clearWanted(true);
@@ -1952,12 +2310,18 @@ function updateHUD(dt) {
   if (currentCar) {
     const car = currentCar;
     setText(els.speedNum, String(Math.round(Math.abs(car.speed) * 3.6)));
-    setWidth(els.speedBar, clamp(Math.abs(car.speed) / (car.type.maxSpeed * 1.05), 0, 1) * 100);
+    setWidth(els.speedBar, clamp(Math.abs(car.speed) / (Math.max(1, car.maxSpeedNow || car.type.maxSpeed) * 1.01), 0, 1) * 100);
     setText(els.vehicleName, car.label);
     const chp = clamp(car.health, 0, 100);
     setWidth(els.vehicleHealthBar, chp);
     els.vehicleHealthBar.className = chp < 25 ? 'low' : chp < 55 ? 'mid' : '';
+    setWidth(els.nitroBar, clamp(car.nitro, 0, 1) * 100);
+    els.nitroRow.classList.toggle('active', !!car.boosting);
+    els.nitroRow.classList.toggle('empty', !!car.nitroEmpty && !car.boosting);
+    setText(els.nitroHint, car.boosting ? 'EN BOOST' : car.nitroEmpty ? 'RECHARGE' : 'MAJ');
   }
+  const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
+  setText(els.weatherChip, `${winfo.icon} ${winfo.label}`);
   setText(els.zoneName, world.zoneName(player.pos.x, player.pos.z).toUpperCase());
   drawMinimap(dt);
 }
@@ -2104,6 +2468,23 @@ function drawMinimap(dt, force = false) {
     ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
   }
+  // atelier Nova & radars
+  {
+    const [ax, ay] = posOf(SPOTS.garage.x, SPOTS.garage.z);
+    if (ax > 12 && ay > 12 && ax < S - 12 && ay < S - 12) {
+      ctx.beginPath(); ctx.arc(ax, ay, 15, 0, Math.PI * 2);
+      ctx.fillStyle = '#39d5ff'; ctx.fill();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,9,14,.9)'; ctx.stroke();
+      ctx.fillStyle = '#06121d'; ctx.font = '900 20px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('A', ax, ay + 2);
+    }
+    for (const r of radars.radars) {
+      const [rx0, ry0] = posOf(r.x, r.z);
+      if (rx0 < 8 || ry0 < 8 || rx0 > S - 8 || ry0 > S - 8) continue;
+      ctx.fillStyle = '#ffb347'; ctx.strokeStyle = 'rgba(5,9,14,.9)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.rect(rx0 - 5, ry0 - 5, 10, 10); ctx.fill(); ctx.stroke();
+    }
+  }
   // police blips
   const pulse = 0.5 + 0.5 * Math.sin(gameClock * 12);
   const drawCop = (wx, wz) => {
@@ -2244,7 +2625,7 @@ function updateAudioAndRegen(dt) {
   if (gameClock - player.lastDamageTime > 7 && player.health > 0 && player.health < 50) player.health = Math.min(50, player.health + dt * 5);
   if (currentCar) {
     const car = currentCar;
-    const sf = car.speed / (car.type.maxSpeed * 0.8);
+    const sf = car.speed / (car.type.maxSpeed * 0.8) + (car.boosting ? 0.2 : 0);
     const drifting = (car.handbrake && Math.abs(car.speed) > 4) || Math.abs(car.vLat) > 3.5;
     audio.updateEngine(clamp(sf, -0.5, 1), player.throttleInput, drifting, true);
   } else audio.updateEngine(0, 0, false, false);
@@ -2294,11 +2675,13 @@ function updateGameplay(dt) {
     if (touchState.brake) thr = Math.min(thr, -1);
     thr = clamp(thr, -1, 1); st = clamp(st, -1, 1);
     const handbrake = keys.has('Space') || touchState.handbrake;
+    const boostIn = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchState.boost;
     player.throttleInput = thr; player.handbrake = handbrake;
-    car.drive(dt, { throttle: thr, steer: st, handbrake });
+    car.drive(dt, { throttle: thr, steer: st, handbrake, boost: boostIn });
     player.pos.set(car.pos.x, car.pos.y, car.pos.z);
     player.vx = car.vx; player.vz = car.vz; player.speed = Math.abs(car.speed);
     jumpQueued = false;
+    updateNitroFx(dt);
     if (car.wrecked && !car.exploded) handleWreck(car);
   } else {
     player.throttleInput = 0; player.handbrake = false;
@@ -2312,6 +2695,9 @@ function updateGameplay(dt) {
     if (!reload && isTouch && touchState.fireHeld && w.auto && fireCooldown <= 0) tryFire();
   }
   if (mode !== 'playing') return;
+  updateStyle(dt);
+  const radarHit = radars.update(dt, currentCar, gameClock);
+  if (radarHit) onRadarHit(radarHit);
   updateSimulationAI(dt, false);
   if (mode !== 'playing') return;
   updateWanted(dt);
@@ -2383,6 +2769,7 @@ function wasted() {
     if (currentCar) exitCar(true);
     cleanupCops(); cleanupMissionEntities(); markers.clear(); activeMission = null; missionCooldown = 0; holdProgress = 0; promptContext = null; hidePrompt(); hideMissionProgress();
     if (fee > 0) addMoney(-fee, false);
+    resetStyleCombo();
     respawnPlayer(SPOTS.hospital, 0);
     toast('Vous vous réveillez à l’hôpital.', 'info', 2800);
   });
@@ -2394,6 +2781,7 @@ function busted() {
     if (currentCar) exitCar(true);
     cleanupCops(); cleanupMissionEntities(); markers.clear(); activeMission = null; missionCooldown = 0; holdProgress = 0; promptContext = null; hidePrompt(); hideMissionProgress();
     if (fee > 0) addMoney(-fee, false);
+    resetStyleCombo();
     respawnPlayer(SPOTS.police, 50);
     toast('Libéré du commissariat.', 'info', 2800);
   });
@@ -2420,6 +2808,10 @@ function updatePauseStats() {
   setText(els.pauseMission, contractLabel(missionIndex));
   setText(els.pauseWanted, wanted.stars > 0 ? '★'.repeat(wanted.stars) + '☆'.repeat(5 - wanted.stars) : 'Aucune');
   setText(els.pauseFragments, `${fragments.size} / ${FRAG_TOTAL}`);
+  setText(els.pauseStyle, `${(style.best || 0).toLocaleString('fr-FR')} pts`);
+  const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
+  setText(els.pauseWeather, `${weather.auto ? 'Auto · ' : ''}${winfo.label}`);
+  setText(els.pauseWeatherLabel, weather.auto ? 'Météo : Auto' : `Météo : ${winfo.label}`);
 }
 function openControlsModal() { els.controlsModal.classList.remove('hidden'); }
 function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
@@ -2430,15 +2822,24 @@ function startGame(fresh = false) {
     money = 500; missionIndex = 0; save.money = 500; save.missionIndex = 0; writeSave(); hasProgress = true;
     fragments.clear(); save.fragments = [];
     for (const f of fragmentObjs) { f.taken = false; f.group.visible = true; }
-  } else hasProgress = true;
+  }
+  hasProgress = true;
+  if (fresh) {
+    save.styleBest = 0; save.radarCount = 0; save.radarTop = 0;
+    style.best = 0; style.total = 0; radarStats.count = 0; radarStats.top = 0; resetStyleCombo(); writeSave();
+  }
   rally.active = false; rally.cp = 0; rally.cooldown = 0;
   if (currentCar) exitCar(true);
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; missionCooldownAnnounce = true; holdProgress = 0; promptContext = null; hidePrompt(); hideMissionProgress();
   transitionCallback = null; fadeOutActive = false; els.fade.className = '';
   // vehicles
-  for (const car of [...cars]) if (car !== missionCar && car !== malikCar && car !== policeParkedCar) removeCar(car);
+  for (const car of [...cars]) if (car !== missionCar && car !== malikCar && car !== policeParkedCar && !car._scenic) removeCar(car);
   resetCarTo(missionCar, SPOTS.carStart); resetCarTo(malikCar, SPOTS.malikCar); resetCarTo(policeParkedCar, SPOTS.policeCar);
+  for (const s of scenicCars) {
+    resetCarTo(s.car, s.spot);
+    if (fresh) { s.car.tuning = { engine: 0, nitro: 0, grip: 0 }; s.car.nitro = 1; s.car.setPaintColor(s.color); }
+  }
   const trng = makeRng(777 + (fresh ? 0 : Math.floor(Math.random() * 997)));
   for (let i = 0; i < 12; i++) spawnTrafficCar(SPAWN.x, SPAWN.z, 55, 150, trng);
   // pedestrians
@@ -2449,13 +2850,16 @@ function startGame(fresh = false) {
   for (const p of pickups) { p.active = true; p.group.visible = true; p.respawn = 0; }
   // world & clock
   world.setTime(17.6); gameClock = 0; trafficTimer = 0; minimapTimer = 0;
+  weather.setMode('clear', { instant: true, silent: true, auto: true });
+  weather._autoTimer = 65 + Math.random() * 35;
+  weatherNoticeMode = 'clear'; radars.reset(); updateWeatherUI();
   // player
   player.pos.set(SPAWN.x, world.surfaceHeight(SPAWN.x, SPAWN.z), SPAWN.z);
   player.heading = SPAWN.heading; lookYaw = SPAWN.yaw; lookPitch = 0.14;
   player.vx = 0; player.vz = 0; player.vy = 0; player.jumpY = 0; player.onGround = true; player.speed = 0;
   player.health = player.maxHealth; player.armor = 50; player.weapon = 0; player.lastDamageTime = -100;
   player.throttleInput = 0; player.handbrake = false; player.aim = false;
-  ammo = [12, 30, 6]; reserve = [72, 120, 36];
+  ammo = [12, 30, 6, 24]; reserve = [72, 120, 36, 96];
   reload = null; fireCooldown = 0; aimTimer = 0; emptyCooldown = 0; switchCooldown = 0; hitmarkerTimer = 0; zoomCur = 0;
   carCamMode = 0; carCamYawOffset = 0; carCamPitch = 0.14; lookIdle = 0; lastExitToast = -10;
   playerHuman.root.visible = true; playerHuman.setGunVisible(true);
@@ -2473,7 +2877,8 @@ function startGame(fresh = false) {
   playerLight.intensity = 0;
   mode = 'playing';
   setupMission(missionIndex, true);
-  refreshWantedHUD(); updateWeaponHUD(); updateRadioHUD(); updateControlsHint();
+  refreshWantedHUD(); updateWeaponHUD(); updateRadioHUD(); updateControlsHint(); updatePauseStats();
+  setTimeout(() => { if (mode === 'playing' && !workshop.open) toast('Maj = NOS · T = météo · 1-4 = armes · Atelier au Garage Nova', 'info', 3800); }, 2400);
   audio.setRadioActive(false); audio.updateEngine(0, 0, false, false);
   snapActiveCamera(); updateHUD(0); drawMinimap(0, true);
   requestPointerLockSafe();
@@ -2538,6 +2943,7 @@ els.btnContinue.addEventListener('click', () => { audio.init(); audio.uiClick();
 els.btnNew.addEventListener('click', () => { audio.init(); audio.uiClick(); startGame(true); });
 els.btnQuality.addEventListener('click', () => { audio.init(); audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
 els.btnPauseQuality.addEventListener('click', () => { audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
+els.btnPauseWeather.addEventListener('click', () => { audio.uiClick(); cycleWeatherSetting(); });
 els.btnControlsMain.addEventListener('click', () => { audio.init(); audio.uiClick(); openControlsModal(); });
 els.btnPauseControls.addEventListener('click', () => { audio.uiClick(); openControlsModal(); });
 els.btnCloseControls.addEventListener('click', () => { audio.uiClick(); closeControlsModal(); });
@@ -2613,13 +3019,14 @@ function loop(now) {
   }
   if (dt > 0.05) dt = 0.05;
   try {
-    if (mode === 'paused') {
+    if (mode === 'paused' || (workshop.open && mode === 'playing')) {
       // monde figé : on garde la dernière image sans la redessiner
       return;
     } else if (mode === 'playing' && !fadeOutActive) {
       gameClock += dt;
       updateGameplay(dt);
       world.update(dt, player.pos, true);
+      weather.update(dt, player.pos, true);
       setVehicleNight(world.night);
       fx.update(dt);
       updateGovernor(rawMs);
@@ -2627,6 +3034,7 @@ function loop(now) {
       gameClock += dt;
       const isMenu = mode === 'menu';
       world.update(dt, isMenu ? menuFocus : player.pos, true);
+      weather.update(dt, isMenu ? menuFocus : player.pos, !isMenu);
       setVehicleNight(world.night);
       updateSimulationAI(dt, true);
       fx.update(dt);
@@ -2646,6 +3054,8 @@ function loop(now) {
 
 window.__nova = {
   get mode() { return mode; }, get player() { return player; }, get wanted() { return wanted; },
+  get weather() { return weather; }, get radars() { return radars; }, get style() { return style; }, get workshop() { return workshop; },
+  get radarStats() { return { ...radarStats }; },
   get missionIndex() { return missionIndex; }, get money() { return money; }, get currentCar() { return currentCar; },
   get activeMission() { return activeMission; }, get cars() { return cars; }, get peds() { return peds; },
   get world() { return world; }, get audio() { return audio; }, get fps() { return fps; }, get missionCar() { return missionCar; },
@@ -2663,6 +3073,10 @@ window.__nova = {
   setWanted(n) { wanted.stars = clamp(Math.round(n) || 0, 0, 5); wanted.flash = 0; wanted.evade = 0; refreshWantedHUD(); },
   look(yaw, pitch) { lookYaw = Number(yaw) || 0; if (Number.isFinite(pitch)) lookPitch = clamp(pitch, -0.4, 1.0); snapActiveCamera(); },
   setTime(h) { world.setTime(h); },
+  setWeather(mode, instant = true) { weather.setMode(mode, { instant, silent: false }); updateWeatherUI(); },
+  cycleWeather() { cycleWeatherSetting(); },
+  openAtelier(car) { const target = car || findWorkshopCar() || cars.find((c) => c !== currentCar && !c.wrecked && c.group.visible); if (target) openAtelier(target); },
+  closeAtelier() { closeAtelier(); },
   giveMoney(n) { addMoney(Number(n) || 0); },
   setMission(i) { missionCooldown = 0; setupMission(clamp(Math.round(i) || 0, 0, 4), true); },
   pause() { pauseGame(); }, resume(reset = false) { resumeGame(reset); }, menu() { gotoMenu(); },
@@ -2697,13 +3111,16 @@ window.__nova = {
 
 // __BOOT__
 buildBaseMap();
+buildAtelierUI();
 createInitialCars();
 createInitialPeds();
 createPickups();
 applyQuality(quality, false);
 world.setTime(17.6);
 world.update(0, menuFocus, false);
+weather.update(0, menuFocus, false);
 setVehicleNight(world.night);
+updateWeatherUI();
 refreshWantedHUD();
 updateWeaponHUD();
 updateRadioHUD();
