@@ -1,0 +1,27 @@
+name: import-nova-city
+on:
+  push:
+    paths:
+      - '.github/workflows/import-nova-city.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger et verifier
+        run: |
+          curl -fsSL -o /tmp/nova.zip "https://tmpfiles.org/dl/1798660540.8722331ac0c4c925/wfedwZIHJYxM/nova-city-source.zip"
+          echo "7b92a7a936ed9931424a8f2d8667eebed06c5b9ca8f9d98c256b4595f897574a  /tmp/nova.zip" | sha256sum -c -
+          rm -rf src
+          unzip -o -q /tmp/nova.zip -d .
+      - name: Commit
+        run: |
+          git rm -q .github/workflows/import-nova-city.yml
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -q -m "Corrige les arbres, la route du mont, le relief et les textures"
+          git push
