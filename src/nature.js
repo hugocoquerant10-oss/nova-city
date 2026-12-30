@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WORLD, createTerrain, fbm, smoothstep, lerp, islandRadius } from './terrain.js';
-import { createRoadTexture, createBarkTexture, createFoliageTexture, createTerrainDetailTexture } from './textures.js';
+import { createRoadTexture, createBarkTexture, createFoliageTexture, createTerrainDetailTexture, normalMapFromTexture } from './textures.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -121,17 +121,26 @@ export class Nature {
       leaves: createFoliageTexture(23, false),
     };
     tex.bark.repeat.set(2, 2);
+    // cartes de relief (normales) calculées depuis chaque texture
+    tex.detailN = normalMapFromTexture(tex.detail, 3.4);
+    tex.roadN = normalMapFromTexture(tex.road, 2.8);
+    tex.barkN = normalMapFromTexture(tex.bark, 4.0);
+    tex.needlesN = normalMapFromTexture(tex.needles, 3.2);
+    tex.leavesN = normalMapFromTexture(tex.leaves, 3.2);
+    tex.barkN.repeat.set(2, 2);
     m.terrain = new THREE.MeshStandardMaterial({
-      map: tex.detail, bumpMap: tex.detail, bumpScale: 0.55, vertexColors: true, roughness: 0.97, metalness: 0,
+      map: tex.detail, normalMap: tex.detailN, normalScale: new THREE.Vector2(1.15, 1.15), vertexColors: true, roughness: 0.97, metalness: 0,
     });
-    m.road = new THREE.MeshStandardMaterial({ map: tex.road, color: 0xe9ebee, roughness: 0.9, metalness: 0.04 });
+    m.road = new THREE.MeshStandardMaterial({
+      map: tex.road, normalMap: tex.roadN, normalScale: new THREE.Vector2(0.9, 0.9), color: 0xe9ebee, roughness: 0.88, metalness: 0.04,
+    });
     m.dirt = new THREE.MeshStandardMaterial({ map: T.gravel, color: 0x9a7f58, roughness: 0.98 });
     m.shoulder = new THREE.MeshStandardMaterial({ map: T.gravel, color: 0x83745c, roughness: 0.98 });
     m.line = new THREE.MeshStandardMaterial({ color: 0xe9e3cf, roughness: 0.7 });
     m.water = new THREE.MeshStandardMaterial({ color: 0x1d6f93, roughness: 0.07, metalness: 0.5, envMapIntensity: 1.6, transparent: true, opacity: 0.93 });
     m.wood = new THREE.MeshStandardMaterial({ color: 0x6d4a2c, roughness: 0.86 });
     m.woodDark = new THREE.MeshStandardMaterial({ color: 0x47301e, roughness: 0.9 });
-    m.log = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: 0.95 });
+    m.log = new THREE.MeshStandardMaterial({ map: tex.bark, normalMap: tex.barkN, color: 0xa58566, roughness: 0.95 });
     m.roofRed = new THREE.MeshStandardMaterial({ color: 0x8c3a2b, roughness: 0.8 });
     m.roofDark = new THREE.MeshStandardMaterial({ color: 0x383d45, roughness: 0.8 });
     m.stone = new THREE.MeshStandardMaterial({ color: 0xa39d90, roughness: 0.93 });
@@ -146,16 +155,16 @@ export class Nature {
     m.flame = new THREE.MeshBasicMaterial({ color: 0xff9a3c, toneMapped: false });
     m.asphaltHut = this.city.mat.asphalt;
     // forêt : écorce texturée, feuillages texturés et ombrés
-    m.trunk = new THREE.MeshStandardMaterial({ map: tex.bark, color: 0xd8cbb8, roughness: 0.95, metalness: 0 });
+    m.trunk = new THREE.MeshStandardMaterial({ map: tex.bark, normalMap: tex.barkN, normalScale: new THREE.Vector2(1.3, 1.3), color: 0xd8cbb8, roughness: 0.95, metalness: 0 });
     m.pine = new THREE.MeshStandardMaterial({
-      map: tex.needles, bumpMap: tex.needles, bumpScale: 0.8, vertexColors: true, roughness: 0.93, metalness: 0,
+      map: tex.needles, normalMap: tex.needlesN, normalScale: new THREE.Vector2(1.25, 1.25), vertexColors: true, roughness: 0.93, metalness: 0,
     });
     m.leaf = new THREE.MeshStandardMaterial({
-      map: tex.leaves, bumpMap: tex.leaves, bumpScale: 0.9, vertexColors: true, roughness: 0.9, metalness: 0,
+      map: tex.leaves, normalMap: tex.leavesN, normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: true, roughness: 0.9, metalness: 0,
     });
-    m.palm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+    m.palm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, side: THREE.DoubleSide });
     m.bush = new THREE.MeshStandardMaterial({
-      map: tex.leaves, bumpMap: tex.leaves, bumpScale: 0.6, vertexColors: true, roughness: 0.95, metalness: 0,
+      map: tex.leaves, normalMap: tex.leavesN, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: true, roughness: 0.95, metalness: 0,
     });
     m.rock = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
     m.bird = new THREE.MeshBasicMaterial({ color: 0x1d222a, side: THREE.DoubleSide });

@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   makeRng, createAsphaltTexture, createSidewalkTexture, createConcreteTexture, createGrassTexture,
-  createGravelTexture, createFacadeSet, createStorefrontSet, createBillboardTexture,
-  createSignTexture, createGlowTexture, createTerrainDetailTexture,
+  createGravelTexture, createFacadeSet, createStorefrontSet, createBillboardTexture, normalMapFromTexture,
+  createSignTexture, createGlowTexture,
 } from './textures.js';
 import { Nature } from './nature.js';
 
@@ -235,16 +235,21 @@ export class City {
       concrete: aniso(createConcreteTexture()),
       grass: aniso(createGrassTexture()),
       gravel: aniso(createGravelTexture()),
-      detail: aniso(createTerrainDetailTexture()),
     };
+    const T = this.textures;
+    T.asphaltN = aniso(normalMapFromTexture(T.asphalt, 2.6));
+    T.sidewalkN = aniso(normalMapFromTexture(T.sidewalk, 2.8));
+    T.concreteN = aniso(normalMapFromTexture(T.concrete, 2.2));
+    T.grassN = aniso(normalMapFromTexture(T.grass, 3.0));
+    T.gravelN = aniso(normalMapFromTexture(T.gravel, 3.0));
     this.mat = {};
-    this.mat.asphalt = new THREE.MeshStandardMaterial({ map: this.textures.asphalt, color: 0xb9bcc2, roughness: 0.86, metalness: 0.08, envMapIntensity: 0.3 });
-    this.mat.sidewalk = new THREE.MeshStandardMaterial({ map: this.textures.sidewalk, color: 0xd8d5cd, roughness: 0.92, metalness: 0.02 });
-    this.mat.concrete = new THREE.MeshStandardMaterial({ map: this.textures.concrete, color: 0xc6c9cb, roughness: 0.9, metalness: 0.02 });
-    this.mat.roof = new THREE.MeshStandardMaterial({ map: this.textures.concrete, color: 0x686c70, roughness: 0.92, metalness: 0.05 });
+    this.mat.asphalt = new THREE.MeshStandardMaterial({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.85, 0.85), color: 0xb9bcc2, roughness: 0.84, metalness: 0.08, envMapIntensity: 0.35 });
+    this.mat.sidewalk = new THREE.MeshStandardMaterial({ map: T.sidewalk, normalMap: T.sidewalkN, normalScale: new THREE.Vector2(0.9, 0.9), color: 0xd8d5cd, roughness: 0.92, metalness: 0.02 });
+    this.mat.concrete = new THREE.MeshStandardMaterial({ map: T.concrete, normalMap: T.concreteN, normalScale: new THREE.Vector2(0.7, 0.7), color: 0xc6c9cb, roughness: 0.9, metalness: 0.02 });
+    this.mat.roof = new THREE.MeshStandardMaterial({ map: T.concrete, normalMap: T.concreteN, color: 0x686c70, roughness: 0.92, metalness: 0.05 });
     this.mat.roofProp = new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.82, metalness: 0.3 });
-    this.mat.grass = new THREE.MeshStandardMaterial({ map: this.textures.grass, color: 0xc9d8b8, roughness: 0.96, metalness: 0 });
-    this.mat.gravel = new THREE.MeshStandardMaterial({ map: this.textures.gravel, color: 0xe0d2b8, roughness: 0.95, metalness: 0 });
+    this.mat.grass = new THREE.MeshStandardMaterial({ map: T.grass, normalMap: T.grassN, normalScale: new THREE.Vector2(0.8, 0.8), color: 0xc9d8b8, roughness: 0.96, metalness: 0 });
+    this.mat.gravel = new THREE.MeshStandardMaterial({ map: T.gravel, normalMap: T.gravelN, normalScale: new THREE.Vector2(1.0, 1.0), color: 0xe0d2b8, roughness: 0.95, metalness: 0 });
     this.mat.yellow = new THREE.MeshStandardMaterial({ color: 0xe2b23a, roughness: 0.62, metalness: 0.1, emissive: 0x3a2a05, emissiveIntensity: 0.25 });
     this.mat.white = new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.66, metalness: 0.08 });
     this.mat.water = new THREE.MeshStandardMaterial({ color: 0x0e2a3e, roughness: 0.16, metalness: 0.55, envMapIntensity: 1.2 });

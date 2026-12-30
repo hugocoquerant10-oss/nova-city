@@ -39,38 +39,62 @@ function canvasTexture(w, h, draw, opts = {}) {
 export function createAsphaltTexture() {
   return canvasTexture(512, 512, (g, w, h) => {
     const r = makeRng(11);
-    g.fillStyle = '#26292e';
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#292c31'); bg.addColorStop(0.5, '#24272c'); bg.addColorStop(1, '#2a2d33');
+    g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 14000; i++) {
-      const s = r() * 2.2 + 0.4;
-      const v = 24 + r() * 46;
-      g.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.25 + r() * 0.35})`;
+    // poussière fine d'agrégats
+    for (let i = 0; i < 26000; i++) {
+      const s = r() * 1.7 + 0.4;
+      const v = 22 + r() * 46;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${0.25 + r() * 0.35})`;
       g.fillRect(r() * w, r() * h, s, s);
     }
-    // subtle patches and tar lines
-    for (let i = 0; i < 9; i++) {
-      g.strokeStyle = `rgba(12,13,16,${0.12 + r() * 0.15})`;
-      g.lineWidth = 1 + r() * 2.5;
-      g.beginPath();
-      let x = r() * w;
-      let y = r() * h;
-      g.moveTo(x, y);
-      for (let k = 0; k < 5; k++) {
-        x += (r() - 0.5) * 90;
-        y += (r() - 0.5) * 90;
-        g.lineTo(x, y);
-      }
-      g.stroke();
+    // gravillons (formes arrondies) et éclats clairs
+    for (let i = 0; i < 5500; i++) {
+      const v = 46 + r() * 70;
+      const s = 1.2 + r() * 2.6;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${0.2 + r() * 0.32})`;
+      g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.6 + r() * 0.5), r() * 3, 0, Math.PI * 2); g.fill();
     }
-    for (let i = 0; i < 14; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const rad = 30 + r() * 80;
+    for (let i = 0; i < 900; i++) {
+      const v = 120 + r() * 80;
+      const s = 1 + r() * 2.2;
+      g.fillStyle = `rgba(${v | 0},${(v - 4) | 0},${(v - 18) | 0},${0.18 + r() * 0.26})`;
+      g.beginPath(); g.ellipse(r() * w, r() * h, s, s * 0.7, r() * 3, 0, Math.PI * 2); g.fill();
+    }
+    // taches d'usure, d'huile et reprises
+    for (let i = 0; i < 18; i++) {
+      const x = r() * w, y = r() * h, rad = 30 + r() * 120;
       const grd = g.createRadialGradient(x, y, 0, x, y, rad);
-      grd.addColorStop(0, `rgba(${10 + r() * 20},${10 + r() * 18},${12 + r() * 16},0.22)`);
+      grd.addColorStop(0, `rgba(${8 + r() * 16},${9 + r() * 16},${12 + r() * 16},0.2)`);
       grd.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grd;
-      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // fissures fines ramifiées
+    for (let i = 0; i < 8; i++) {
+      let x = r() * w, y = r() * h;
+      const steps = 5 + Math.floor(r() * 7);
+      const dxs = [];
+      for (let k = 0; k < steps; k++) dxs.push((r() - 0.5) * 70);
+      g.strokeStyle = `rgba(8,9,11,${0.3 + r() * 0.3})`;
+      g.lineWidth = 1 + r() * 1.4;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < steps; k++) { x += dxs[k]; y += (r() - 0.5) * 70; g.lineTo(x, y); }
+      g.stroke();
+      g.strokeStyle = 'rgba(150,154,160,0.12)';
+      g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(x + 2, y + 1); g.lineTo(x + 2 + (r() - 0.5) * 40, y + 1 + (r() - 0.5) * 40); g.stroke();
+    }
+    // reprises au goudron (traits sombres brillants)
+    for (let i = 0; i < 8; i++) {
+      let x = r() * w, y = r() * h, a = r() * Math.PI * 2;
+      g.strokeStyle = `rgba(10,11,13,${0.34 + r() * 0.24})`;
+      g.lineWidth = 2 + r() * 4;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * (30 + r() * 50); y += Math.sin(a) * (30 + r() * 50); g.lineTo(x, y); }
+      g.stroke();
     }
   });
 }
@@ -78,38 +102,68 @@ export function createAsphaltTexture() {
 export function createSidewalkTexture() {
   return canvasTexture(512, 512, (g, w, h) => {
     const r = makeRng(22);
-    g.fillStyle = '#9b9890';
+    g.fillStyle = '#9c9991';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
-      const v = 110 + r() * 70;
-      g.fillStyle = `rgba(${v},${v - 2},${v - 8},${0.18 + r() * 0.25})`;
-      const s = r() * 3 + 0.5;
+    const N = 4, cell = w / N;
+    // chaque dalle a sa teinte et ses nuances
+    for (let ix = 0; ix < N; ix++) {
+      for (let iy = 0; iy < N; iy++) {
+        const v = 148 + r() * 22;
+        g.fillStyle = `rgba(${v | 0},${(v - 2) | 0},${(v - 9) | 0},0.5)`;
+        g.fillRect(ix * cell, iy * cell, cell, cell);
+        const grd = g.createLinearGradient(ix * cell, iy * cell, ix * cell + cell, iy * cell + cell);
+        grd.addColorStop(0, 'rgba(255,255,250,0.07)');
+        grd.addColorStop(0.5, 'rgba(255,255,250,0)');
+        grd.addColorStop(1, 'rgba(20,18,16,0.10)');
+        g.fillStyle = grd;
+        g.fillRect(ix * cell, iy * cell, cell, cell);
+      }
+    }
+    // grain fin (sable, micas)
+    for (let i = 0; i < 12000; i++) {
+      const v = 96 + r() * 100;
+      g.fillStyle = `rgba(${v | 0},${(v - 2) | 0},${(v - 9) | 0},${0.12 + r() * 0.22})`;
+      const s = r() * 2.6 + 0.5;
       g.fillRect(r() * w, r() * h, s, s);
     }
-    // slabs, 4 x 4 per tile
-    g.strokeStyle = 'rgba(55,53,50,0.48)';
-    g.lineWidth = 4;
-    for (let i = 0; i <= 4; i++) {
-      const p = (i / 4) * w;
-      g.beginPath();
-      g.moveTo(p, 0);
-      g.lineTo(p, h);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(0, p);
-      g.lineTo(w, p);
-      g.stroke();
+    // joints entre dalles : trait sombre + chanfrein clair + mousse discrète
+    for (let i = 0; i <= N; i++) {
+      const p = (i / N) * w;
+      const seam = (x0, y0, x1, y1, horiz) => {
+        g.strokeStyle = 'rgba(42,41,38,0.72)';
+        g.lineWidth = 6;
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = 'rgba(214,210,200,0.34)';
+        g.lineWidth = 2;
+        g.beginPath();
+        if (horiz) { g.moveTo(x0, y0 + 5); g.lineTo(x1, y1 + 5); } else { g.moveTo(x0 + 5, y0); g.lineTo(x1 + 5, y1); }
+        g.stroke();
+        // petits éclats le long du joint
+        for (let k = 0; k < 26; k++) {
+          const t = r();
+          const ex = x0 + (x1 - x0) * t + (horiz ? 0 : (r() - 0.5) * 12);
+          const ey = y0 + (y1 - y0) * t + (horiz ? (r() - 0.5) * 12 : 0);
+          g.fillStyle = `rgba(${r() < 0.5 ? '70,96,52' : '40,38,34'},${0.16 + r() * 0.22})`;
+          g.beginPath(); g.arc(ex, ey, 1 + r() * 3.4, 0, Math.PI * 2); g.fill();
+        }
+      };
+      seam(p, 0, p, h, false);
+      seam(0, p, w, p, true);
     }
-    // stains
-    for (let i = 0; i < 12; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const rad = 20 + r() * 60;
+    // taches : gomme, eau, feuilles écrasées
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, rad = 8 + r() * 46;
       const grd = g.createRadialGradient(x, y, 0, x, y, rad);
-      grd.addColorStop(0, 'rgba(55,50,44,0.16)');
-      grd.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grd;
-      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      const kind = r();
+      const col = kind < 0.5 ? '48,46,42' : kind < 0.8 ? '40,52,36' : '120,112,100';
+      grd.addColorStop(0, `rgba(${col},${0.08 + r() * 0.14})`);
+      grd.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * w, y = r() * h, rad = 2 + r() * 5;
+      g.fillStyle = `rgba(34,34,34,${0.24 + r() * 0.24})`;
+      g.beginPath(); g.ellipse(x, y, rad, rad * (0.8 + r() * 0.3), r() * 3, 0, Math.PI * 2); g.fill();
     }
   });
 }
@@ -119,17 +173,56 @@ export function createConcreteTexture() {
     const r = makeRng(33);
     g.fillStyle = '#62666b';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 7000; i++) {
-      const v = 70 + r() * 60;
-      g.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.15 + r() * 0.2})`;
-      g.fillRect(r() * w, r() * h, r() * 4 + 1, r() * 4 + 1);
+    // voiles / panneaux de coffrage avec légères nuances
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 4) * (w / 4), y = Math.floor(i / 4) * (h / 4);
+      const v = r();
+      g.fillStyle = v > 0.5 ? `rgba(206,212,218,${0.04 + r() * 0.06})` : `rgba(26,30,34,${0.04 + r() * 0.07})`;
+      g.fillRect(x, y, w / 4, h / 4);
     }
-    g.strokeStyle = 'rgba(20,22,25,0.35)';
-    g.lineWidth = 3;
+    // grain et pores
+    for (let i = 0; i < 10000; i++) {
+      const v = 70 + r() * 70;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${0.12 + r() * 0.2})`;
+      g.fillRect(r() * w, r() * h, r() * 3.4 + 0.8, r() * 3.4 + 0.8);
+    }
+    for (let i = 0; i < 650; i++) {
+      const x = r() * w, y = r() * h, rad = 0.8 + r() * 2.6;
+      g.fillStyle = `rgba(28,30,34,${0.2 + r() * 0.3})`;
+      g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+    }
+    // joints de panneaux
+    g.strokeStyle = 'rgba(20,22,25,0.45)';
+    g.lineWidth = 4;
     for (let i = 0; i <= 2; i++) {
       const p = (i / 2) * w;
       g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke();
       g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+    }
+    g.strokeStyle = 'rgba(210,214,218,0.16)';
+    g.lineWidth = 1.5;
+    for (let i = 0; i <= 2; i++) {
+      const p = (i / 2) * w + 3;
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke();
+      g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+    }
+    // coulures et traces d'humidité
+    for (let i = 0; i < 20; i++) {
+      const x = r() * w, y = r() * h, len = 40 + r() * 180, wd = 4 + r() * 16;
+      const grd = g.createLinearGradient(0, y, 0, y + len);
+      grd.addColorStop(0, `rgba(24,26,28,${0.1 + r() * 0.14})`);
+      grd.addColorStop(1, 'rgba(24,26,28,0)');
+      g.fillStyle = grd;
+      g.fillRect(x, y, wd, len);
+    }
+    // fissures fines
+    for (let i = 0; i < 7; i++) {
+      let x = r() * w, y = r() * h;
+      g.strokeStyle = `rgba(18,20,23,${0.22 + r() * 0.24})`;
+      g.lineWidth = 0.8 + r() * 0.8;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; g.lineTo(x, y); }
+      g.stroke();
     }
   });
 }
@@ -760,180 +853,508 @@ export function createMarkerIconTexture(letter, color) {
   }, { repeat: false });
 }
 
-/* Détail organique du terrain : mottes, touffes et brins d'herbe (tuilable). */
+/* Détail organique du terrain : mottes, touffes et brins d'herbe (tuilable, 1024). */
 export function createTerrainDetailTexture() {
   return canvasTexture(512, 512, (g, w, h) => {
     const r = makeRng(91);
-    g.fillStyle = '#cbcbcb';
+    g.fillStyle = '#c9c9c9';
     g.fillRect(0, 0, w, h);
     const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) fn(ox, oy); };
-    // grandes taches douces (humus, herbe grasse)
-    for (let i = 0; i < 80; i++) {
-      const x = r() * w, y = r() * h, rad = 22 + r() * 78;
-      const dark = r() > 0.42;
-      const col = dark ? '62,72,48' : '246,248,238';
-      const a = 0.05 + r() * 0.1;
+    // grandes taches douces : humus, herbe grasse, mousse, terre sèche
+    const patchCols = ['56,66,42', '246,248,236', '176,192,132', '120,104,72', '222,228,190'];
+    for (let i = 0; i < 90; i++) {
+      const x = r() * w, y = r() * h, rad = 18 + r() * 96;
+      const col = patchCols[Math.floor(r() * patchCols.length)];
+      const a = 0.04 + r() * 0.09;
       wrap((ox, oy) => {
         const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
-        grd.addColorStop(0, `rgba(${col},${a})`); grd.addColorStop(1, `rgba(${col},0)`);
+        grd.addColorStop(0, `rgba(${col},${a})`); grd.addColorStop(0.6, `rgba(${col},${a * 0.45})`); grd.addColorStop(1, `rgba(${col},0)`);
         g.fillStyle = grd; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
       });
     }
-    // mottes plus petites
-    for (let i = 0; i < 240; i++) {
-      const x = r() * w, y = r() * h, rad = 4 + r() * 12;
-      const v = 130 + r() * 110;
-      const a = 0.08 + r() * 0.12;
+    // mottes et petits amas (clair / sombre)
+    for (let i = 0; i < 400; i++) {
+      const x = r() * w, y = r() * h, rad = 5 + r() * 22;
+      const dark = r() < 0.45;
+      const v = dark ? 70 + r() * 50 : 180 + r() * 62;
+      const a = 0.06 + r() * 0.13;
+      const ry = rad * (0.5 + r() * 0.45), rot = r() * 3, t = r();
       wrap((ox, oy) => {
-        g.fillStyle = `rgba(${v | 0},${(v * 0.98) | 0},${(v * 0.82) | 0},${a})`;
-        g.beginPath(); g.ellipse(x + ox, y + oy, rad, rad * (0.55 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill();
+        g.fillStyle = `rgba(${v | 0},${(v * 0.985) | 0},${(v * 0.84) | 0},${a})`;
+        g.beginPath(); g.ellipse(x + ox, y + oy, rad, ry, rot, 0, Math.PI * 2); g.fill();
       });
     }
-    // brins d'herbe courbés, clairs et sombres
-    for (let i = 0; i < 11000; i++) {
-      const x = r() * w, y = r() * h, len = 4 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 1.7;
-      const lw = 0.8 + r() * 0.9;
-      const lum = r() < 0.5 ? 92 + r() * 52 : 208 + r() * 46;
-      const alpha = 0.1 + r() * 0.24;
+    // petits cailloux et grains de terre claire
+    for (let i = 0; i < 190; i++) {
+      const x = r() * w, y = r() * h, rad = 1 + r() * 3.4;
+      const light = r() < 0.55;
+      const col = light ? '226,220,200' : '84,72,52';
+      const a = 0.25 + r() * 0.4;
+      wrap((ox, oy) => { g.fillStyle = `rgba(${col},${a})`; g.beginPath(); g.ellipse(x + ox, y + oy, rad, rad * 0.72, r() * 3, 0, Math.PI * 2); g.fill(); });
+    }
+    // ombres portées sous les brins (donne du relief)
+    for (let i = 0; i < 2300; i++) {
+      const x = r() * w, y = r() * h, len = 7 + r() * 13, ang = -Math.PI / 2 + (r() - 0.5) * 1.9;
       const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
-      const cxp = x + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 3, cyp = y + Math.sin(ang) * len * 0.5 + (r() - 0.5) * 2;
       wrap((ox, oy) => {
-        g.strokeStyle = `rgba(${lum | 0},${(lum * 0.98) | 0},${(lum * 0.86) | 0},${alpha})`;
+        g.strokeStyle = `rgba(22,30,16,${0.12 + r() * 0.16})`;
+        g.lineWidth = 1.4 + r() * 1.6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x + ox + 1.6, y + oy + 2.2); g.lineTo(ex + ox + 1.8, ey + oy + 2.4); g.stroke();
+      });
+    }
+    // brins d'herbe courbés (trois passes de finesse)
+    for (let i = 0; i < 8200; i++) {
+      const x = r() * w, y = r() * h, len = 5 + r() * 13, ang = -Math.PI / 2 + (r() - 0.5) * 1.8;
+      const lw = 0.8 + r() * 1.2;
+      const tone = r();
+      const lum = tone < 0.34 ? 74 + r() * 54 : tone < 0.72 ? 150 + r() * 44 : 218 + r() * 34;
+      const alpha = 0.12 + r() * 0.3;
+      const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+      const cxp = x + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 4, cyp = y + Math.sin(ang) * len * 0.5 + (r() - 0.5) * 2.4;
+      const tintR = (lum * (0.94 + r() * 0.08)) | 0, tintB = (lum * 0.82) | 0;
+      wrap((ox, oy) => {
+        g.strokeStyle = `rgba(${tintR},${lum | 0},${tintB},${alpha})`;
         g.lineWidth = lw; g.lineCap = 'round';
         g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(cxp + ox, cyp + oy, ex + ox, ey + oy); g.stroke();
       });
     }
+    // touffes de trèfle (petites feuilles rondes groupées)
+    for (let i = 0; i < 190; i++) {
+      const x = r() * w, y = r() * h, s = 2 + r() * 2.6;
+      const v = r() < 0.5 ? '132,176,96' : '104,148,74';
+      wrap((ox, oy) => {
+        g.fillStyle = `rgba(${v},${0.2 + r() * 0.2})`;
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.094 + r() * 0.5;
+          g.beginPath(); g.arc(x + ox + Math.cos(a) * s, y + oy + Math.sin(a) * s, s * 0.85, 0, Math.PI * 2); g.fill();
+        }
+      });
+    }
     // minuscules fleurs / pousses claires
-    for (let i = 0; i < 420; i++) {
-      const x = r() * w, y = r() * h, rad = 0.7 + r() * 1.4;
-      const tint = r() < 0.3 ? '250,238,170' : '238,242,226';
-      const a = 0.25 + r() * 0.35;
+    for (let i = 0; i < 340; i++) {
+      const x = r() * w, y = r() * h, rad = 0.8 + r() * 1.8;
+      const t = r();
+      const tint = t < 0.24 ? '250,236,150' : t < 0.42 ? '244,226,232' : t < 0.7 ? '238,242,226' : '214,222,196';
+      const a = 0.25 + r() * 0.4;
       wrap((ox, oy) => { g.fillStyle = `rgba(${tint},${a})`; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); });
+    }
+    // brins secs couchés
+    for (let i = 0; i < 190; i++) {
+      const x = r() * w, y = r() * h, len = 8 + r() * 16, ang = Math.PI * 0.15 + r() * Math.PI * 0.7;
+      wrap((ox, oy) => {
+        g.strokeStyle = `rgba(190,168,102,${0.2 + r() * 0.25})`;
+        g.lineWidth = 0.9 + r() * 0.9;
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(ang) * len, y + oy + Math.sin(ang) * len); g.stroke();
+      });
     }
   });
 }
 
-/* Revêtement des routes de campagne : bitume granuleux, traces de pneus, fissures. */
+
+/* Revêtement des routes de campagne : bitume granuleux, traces de pneus, fissures (1024). */
 export function createRoadTexture() {
   return canvasTexture(512, 512, (g, w, h) => {
     const r = makeRng(313);
-    g.fillStyle = '#5d6269';
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#5a5f66'); bg.addColorStop(0.5, '#555a61'); bg.addColorStop(1, '#5c6168');
+    g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    // granulats
-    for (let i = 0; i < 26000; i++) {
-      const v = 55 + r() * 95;
-      const a = 0.12 + r() * 0.22;
-      const s = 0.8 + r() * 2.2;
-      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${a})`;
-      g.fillRect(r() * w, r() * h, s, s);
-    }
-    // taches d'usure
-    for (let i = 0; i < 26; i++) {
-      const x = r() * w, y = r() * h, rad = 26 + r() * 70;
+    // grandes zones d'usure
+    for (let i = 0; i < 44; i++) {
+      const x = r() * w, y = r() * h, rad = 20 + r() * 84;
+      const dark = r() > 0.45;
       const grd = g.createRadialGradient(x, y, 0, x, y, rad);
-      grd.addColorStop(0, r() > 0.5 ? 'rgba(28,30,34,0.16)' : 'rgba(210,214,220,0.08)');
+      grd.addColorStop(0, dark ? 'rgba(26,28,32,0.14)' : 'rgba(208,212,218,0.08)');
       grd.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
-    // traces de pneus plus sombres (deux voies)
-    for (const cx of [w * 0.27, w * 0.73]) {
-      const grd = g.createLinearGradient(cx - 42, 0, cx + 42, 0);
-      grd.addColorStop(0, 'rgba(20,22,26,0)'); grd.addColorStop(0.5, 'rgba(20,22,26,0.11)'); grd.addColorStop(1, 'rgba(20,22,26,0)');
-      g.fillStyle = grd; g.fillRect(cx - 42, 0, 84, h);
+    // granulats en trois tailles : poussière fine, gravier moyen, cailloux clairs
+    for (let i = 0; i < 20000; i++) {
+      const v = 48 + r() * 70;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${0.12 + r() * 0.2})`;
+      g.fillRect(r() * w, r() * h, 0.8 + r() * 1.4, 0.8 + r() * 1.4);
     }
-    // fines fissures et reprises de goudron discrètes
-    for (let i = 0; i < 5; i++) {
-      g.strokeStyle = `rgba(24,25,28,${0.12 + r() * 0.12})`;
-      g.lineWidth = 0.7 + r() * 0.7;
-      g.beginPath();
+    for (let i = 0; i < 6000; i++) {
+      const v = 70 + r() * 90;
+      const s = 1.4 + r() * 2.4;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 4) | 0},${0.16 + r() * 0.24})`;
+      g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.6 + r() * 0.5), r() * 3, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 1100; i++) {
+      const v = 150 + r() * 70;
+      g.fillStyle = `rgba(${v | 0},${(v - 6) | 0},${(v - 22) | 0},${0.2 + r() * 0.3})`;
+      const s = 1.6 + r() * 3.2;
+      g.beginPath(); g.ellipse(r() * w, r() * h, s, s * 0.72, r() * 3, 0, Math.PI * 2); g.fill();
+    }
+    // bords plus clairs (poussière) et traces de pneus plus sombres sur deux voies
+    for (const [x0, x1] of [[0, w * 0.07], [w * 0.93, w]]) {
+      const grd = g.createLinearGradient(x0, 0, x1, 0);
+      grd.addColorStop(0, 'rgba(186,178,160,0.16)'); grd.addColorStop(1, 'rgba(186,178,160,0)');
+      g.fillStyle = grd; g.fillRect(x0, 0, x1 - x0, h);
+    }
+    for (const cx of [w * 0.27, w * 0.73]) {
+      for (const dx of [-22, 22]) {
+        const grd = g.createLinearGradient(cx + dx - 26, 0, cx + dx + 26, 0);
+        grd.addColorStop(0, 'rgba(18,20,24,0)'); grd.addColorStop(0.5, 'rgba(18,20,24,0.13)'); grd.addColorStop(1, 'rgba(18,20,24,0)');
+        g.fillStyle = grd; g.fillRect(cx + dx - 26, 0, 52, h);
+      }
+    }
+    // fissures ramifiées
+    for (let i = 0; i < 8; i++) {
       let x = r() * w, y = r() * h;
+      const steps = 6 + Math.floor(r() * 8);
+      const dxs = [];
+      for (let k = 0; k < steps; k++) dxs.push((r() - 0.5) * 34);
+      g.strokeStyle = `rgba(18,19,22,${0.2 + r() * 0.26})`;
+      g.lineWidth = 0.7 + r() * 1.1;
+      g.beginPath();
       g.moveTo(x, y);
-      for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 26; y += 10 + r() * 22; g.lineTo(x, y); }
+      for (let k = 0; k < steps; k++) { x += dxs[k]; y += 14 + r() * 30; g.lineTo(x, y); }
+      g.stroke();
+      // ramification
+      g.lineWidth = 0.5 + r() * 0.6;
+      g.beginPath();
+      g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 46, y + 12 + r() * 26);
       g.stroke();
     }
-    for (let i = 0; i < 4; i++) {
-      const x = r() * (w - 120), y = r() * h;
-      g.fillStyle = `rgba(22,24,28,${0.035 + r() * 0.035})`;
-      g.fillRect(x, y, 70 + r() * 90, 40 + r() * 70);
+    // reprises de goudron (bandes sombres brillantes) et taches d'huile
+    for (let i = 0; i < 6; i++) {
+      const x = r() * (w - 160), y = r() * h;
+      g.fillStyle = `rgba(20,22,26,${0.24 + r() * 0.16})`;
+      g.beginPath(); g.roundRect(x, y, 90 + r() * 110, 10 + r() * 16, 6); g.fill();
+      g.fillStyle = 'rgba(140,146,154,0.10)';
+      g.beginPath(); g.roundRect(x + 8, y + 2, 60, 3, 2); g.fill();
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = r() * w, y = r() * h, rad = 8 + r() * 22;
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, 'rgba(10,10,12,0.24)'); grd.addColorStop(1, 'rgba(10,10,12,0)');
+      g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
   });
 }
 
-/* Écorce d'arbre : sillons verticaux et éclats (tuilable). */
+
+/* Écorce d'arbre : plaques, sillons profonds, nœuds et lichen (tuilable, 256 x 512). */
 export function createBarkTexture() {
-  return canvasTexture(128, 256, (g, w, h) => {
+  return canvasTexture(256, 512, (g, w, h) => {
     const r = makeRng(717);
-    g.fillStyle = '#6d4d33';
+    g.fillStyle = '#684831';
     g.fillRect(0, 0, w, h);
-    // plaques d'écorce
-    for (let i = 0; i < 120; i++) {
-      const x = r() * w, y = r() * h, pw = 4 + r() * 10, ph = 12 + r() * 34;
-      const v = r();
-      g.fillStyle = v > 0.5 ? `rgba(140,104,70,${0.16 + r() * 0.2})` : `rgba(38,26,16,${0.16 + r() * 0.24})`;
-      g.fillRect(x, y, pw, ph);
+    const wrapY = (fn) => { for (const ox of [-w, 0, w]) fn(ox); };
+    const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) fn(ox, oy); };
+    // plaques d'écorce claires et sombres (rectangles arrondis irréguliers)
+    for (let i = 0; i < 900; i++) {
+      const x = r() * w, y = r() * h, pw = 3 + r() * 12, ph = 10 + r() * 46;
+      const light = r() > 0.52;
+      const a = light ? 0.14 + r() * 0.22 : 0.16 + r() * 0.26;
+      const col = light ? `${(148 + r() * 40) | 0},${(110 + r() * 30) | 0},${(74 + r() * 22) | 0}` : `${(40 + r() * 26) | 0},${(26 + r() * 18) | 0},${(16 + r() * 12) | 0}`;
+      wrapY((ox) => {
+        g.fillStyle = `rgba(${col},${a})`;
+        g.beginPath(); g.roundRect(x + ox, y, pw, ph, 2); g.fill();
+      });
     }
-    // sillons verticaux ondulés
-    for (let i = 0; i < 46; i++) {
-      const x0 = r() * w, amp = 1.5 + r() * 3, ph = r() * 6;
-      const dark = r() > 0.32;
-      g.strokeStyle = dark ? `rgba(26,17,10,${0.35 + r() * 0.35})` : `rgba(168,132,94,${0.18 + r() * 0.2})`;
-      g.lineWidth = dark ? 1.2 + r() * 2.2 : 0.8 + r() * 1.2;
+    // sillons verticaux profonds avec arête éclairée
+    for (let i = 0; i < 74; i++) {
+      const x0 = r() * w, amp = 1.6 + r() * 4.4, ph = r() * 6;
+      const dark = r();
+      const lw = 1.2 + r() * 3.0;
       for (const ox of [-w, 0, w]) {
-        g.beginPath();
-        for (let y = 0; y <= h; y += 6) {
-          const x = x0 + ox + Math.sin(y * 0.06 + ph) * amp + Math.sin(y * 0.17 + ph * 2) * amp * 0.4;
-          if (y === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        const pts = [];
+        for (let y = 0; y <= h; y += 5) {
+          const x = x0 + ox + Math.sin(y * 0.035 + ph) * amp + Math.sin(y * 0.11 + ph * 2.3) * amp * 0.45;
+          pts.push([x, y]);
         }
+        // arête claire à droite du sillon
+        g.strokeStyle = `rgba(196,158,112,${0.16 + r() * 0.22})`;
+        g.lineWidth = Math.max(1, lw * 0.7);
+        g.beginPath();
+        for (let k = 0; k < pts.length; k++) { const [x, y] = pts[k]; if (k === 0) g.moveTo(x + lw + 1.4, y); else g.lineTo(x + lw + 1.4, y); }
+        g.stroke();
+        g.strokeStyle = dark > 0.25 ? `rgba(22,14,8,${0.4 + r() * 0.4})` : `rgba(58,38,22,${0.3 + r() * 0.3})`;
+        g.lineWidth = lw;
+        g.beginPath();
+        for (let k = 0; k < pts.length; k++) { const [x, y] = pts[k]; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); }
         g.stroke();
       }
     }
-    // mouchetures
-    for (let i = 0; i < 1400; i++) {
-      const v = 40 + r() * 120;
-      g.fillStyle = `rgba(${v | 0},${(v * 0.72) | 0},${(v * 0.48) | 0},${0.1 + r() * 0.2})`;
-      g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 3);
+    // fissures horizontales courtes
+    for (let i = 0; i < 170; i++) {
+      const x = r() * w, y = r() * h, len = 4 + r() * 12;
+      wrapY((ox) => {
+        g.strokeStyle = `rgba(24,15,9,${0.3 + r() * 0.35})`;
+        g.lineWidth = 0.8 + r() * 1.4;
+        g.beginPath(); g.moveTo(x + ox, y); g.lineTo(x + ox + len, y + (r() - 0.5) * 4); g.stroke();
+      });
+    }
+    // nœuds : anneaux concentriques
+    for (let i = 0; i < 5; i++) {
+      const x = r() * w, y = r() * h, rx = 6 + r() * 10, ry = rx * (0.7 + r() * 0.5);
+      wrap((ox, oy) => {
+        for (let k = 3; k >= 1; k--) {
+          g.strokeStyle = `rgba(30,19,11,${0.25 + (3 - k) * 0.1})`;
+          g.lineWidth = 1.4;
+          g.beginPath(); g.ellipse(x + ox, y + oy, rx * k * 0.5, ry * k * 0.5, 0.2, 0, Math.PI * 2); g.stroke();
+        }
+        g.fillStyle = 'rgba(26,16,9,0.55)';
+        g.beginPath(); g.ellipse(x + ox, y + oy, rx * 0.28, ry * 0.28, 0.2, 0, Math.PI * 2); g.fill();
+      });
+    }
+    // lichen et mousse (taches pâles verdâtres)
+    for (let i = 0; i < 34; i++) {
+      const x = r() * w, y = r() * h, rad = 4 + r() * 14;
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, `rgba(168,180,140,${0.12 + r() * 0.16})`); grd.addColorStop(1, 'rgba(168,180,140,0)');
+      g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // mouchetures fines
+    for (let i = 0; i < 4200; i++) {
+      const v = 36 + r() * 140;
+      g.fillStyle = `rgba(${v | 0},${(v * 0.72) | 0},${(v * 0.48) | 0},${0.1 + r() * 0.22})`;
+      g.fillRect(r() * w, r() * h, 0.8 + r() * 2, 0.8 + r() * 2.6);
     }
   });
 }
 
-/* Feuillage : aiguilles / feuilles en amas (luminance, tuilable ; teinté par les couleurs d'instance). */
+
+/* Feuillage détaillé : amas d'aiguilles (conifère) ou feuilles nervurées (feuillu), tuilable. */
 export function createFoliageTexture(seed = 7, needle = true) {
   return canvasTexture(256, 256, (g, w, h) => {
     const r = makeRng(seed);
-    g.fillStyle = '#bdbdbd';
+    g.fillStyle = needle ? '#b2b8ac' : '#b6bcae';
     g.fillRect(0, 0, w, h);
     const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) fn(ox, oy); };
-    // creux sombres entre les amas
+    // creux sombres entre les masses de feuillage
     for (let i = 0; i < 90; i++) {
-      const x = r() * w, y = r() * h, rad = 8 + r() * 26;
-      const a = 0.16 + r() * 0.2;
+      const x = r() * w, y = r() * h, rad = 8 + r() * 36;
+      const a = 0.16 + r() * 0.24;
       wrap((ox, oy) => {
         const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
-        grd.addColorStop(0, `rgba(38,46,30,${a})`); grd.addColorStop(1, 'rgba(38,46,30,0)');
+        grd.addColorStop(0, `rgba(30,40,24,${a})`); grd.addColorStop(1, 'rgba(30,40,24,0)');
         g.fillStyle = grd; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
       });
     }
-    // amas de feuilles / aiguilles
-    const n = needle ? 3000 : 2000;
-    for (let i = 0; i < n; i++) {
-      const x = r() * w, y = r() * h;
-      const len = needle ? 5 + r() * 8 : 4 + r() * 7;
-      const ang = needle ? (r() - 0.5) * 2.6 : r() * Math.PI * 2;
-      const lum = r() < 0.4 ? 96 + r() * 62 : 196 + r() * 58;
-      const alpha = 0.18 + r() * 0.3;
-      const lw = needle ? 0.8 + r() * 0.9 : 1.4 + r() * 2.4;
-      const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+    // masses intermédiaires (volume)
+    for (let i = 0; i < 200; i++) {
+      const x = r() * w, y = r() * h, rx = 5 + r() * 16, ry = rx * (0.5 + r() * 0.5);
+      const dark = r() < 0.5;
+      const v = dark ? 72 + r() * 48 : 156 + r() * 46;
+      const a = 0.12 + r() * 0.16;
       wrap((ox, oy) => {
-        g.strokeStyle = `rgba(${lum | 0},${(lum * 1.02) | 0},${(lum * 0.9) | 0},${alpha})`;
-        g.lineWidth = lw; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(ex + ox, ey + oy); g.stroke();
+        g.fillStyle = `rgba(${(v * 0.96) | 0},${v | 0},${(v * 0.86) | 0},${a})`;
+        g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, r() * 3, 0, Math.PI * 2); g.fill();
       });
     }
-    // reflets clairs
-    for (let i = 0; i < 260; i++) {
-      const x = r() * w, y = r() * h, rad = 1 + r() * 2.2;
-      const a = 0.2 + r() * 0.3;
-      wrap((ox, oy) => { g.fillStyle = `rgba(240,246,224,${a})`; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); });
+    if (needle) {
+      // aiguilles en faisceaux (épines de conifère)
+      for (let i = 0; i < 80; i++) {
+        const bx = r() * w, by = r() * h, base = r() * Math.PI * 2, len = 10 + r() * 12;
+        const lum = r() < 0.4 ? 84 + r() * 60 : 168 + r() * 70;
+        const n = 9 + Math.floor(r() * 8);
+        wrap((ox, oy) => {
+          for (let k = 0; k < n; k++) {
+            const a = base + (k - n / 2) * 0.19 + (r() - 0.5) * 0.1;
+            const l = len * (0.7 + r() * 0.5);
+            g.strokeStyle = `rgba(${lum | 0},${(lum * 1.03) | 0},${(lum * 0.88) | 0},${0.28 + r() * 0.34})`;
+            g.lineWidth = 0.9 + r() * 0.9;
+            g.lineCap = 'round';
+            g.beginPath(); g.moveTo(bx + ox, by + oy); g.lineTo(bx + ox + Math.cos(a) * l, by + oy + Math.sin(a) * l); g.stroke();
+          }
+        });
+      }
+      // aiguilles isolées
+      for (let i = 0; i < 2400; i++) {
+        const x = r() * w, y = r() * h, len = 5 + r() * 10, ang = (r() - 0.5) * 2.9 + (r() < 0.5 ? 0 : Math.PI);
+        const lum = r() < 0.4 ? 86 + r() * 62 : 176 + r() * 72;
+        const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+        wrap((ox, oy) => {
+          g.strokeStyle = `rgba(${lum | 0},${(lum * 1.02) | 0},${(lum * 0.88) | 0},${0.2 + r() * 0.32})`;
+          g.lineWidth = 0.8 + r() * 0.9; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(ex + ox, ey + oy); g.stroke();
+        });
+      }
+    } else {
+      // feuilles : forme ovale, nervure centrale et reflet
+      for (let i = 0; i < 1050; i++) {
+        const x = r() * w, y = r() * h, len = 5 + r() * 8, wid = len * (0.42 + r() * 0.2), ang = r() * Math.PI * 2;
+        const lum = r() < 0.42 ? 86 + r() * 56 : 168 + r() * 74;
+        const a = 0.3 + r() * 0.32;
+        wrap((ox, oy) => {
+          g.save();
+          g.translate(x + ox, y + oy); g.rotate(ang);
+          g.fillStyle = `rgba(${(lum * 0.94) | 0},${lum | 0},${(lum * 0.82) | 0},${a})`;
+          g.beginPath(); g.ellipse(0, 0, len, wid, 0, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = `rgba(${Math.min(255, lum + 40) | 0},${Math.min(255, lum + 48) | 0},${(lum * 0.9) | 0},${a * 0.8})`;
+          g.lineWidth = 0.7;
+          g.beginPath(); g.moveTo(-len * 0.85, 0); g.lineTo(len * 0.85, 0); g.stroke();
+          g.restore();
+        });
+      }
+      // petites feuilles nouvelles et pétioles
+      for (let i = 0; i < 800; i++) {
+        const x = r() * w, y = r() * h, len = 2.5 + r() * 4, ang = r() * Math.PI * 2, lum = 150 + r() * 90;
+        wrap((ox, oy) => {
+          g.strokeStyle = `rgba(${lum | 0},${lum | 0},${(lum * 0.84) | 0},${0.24 + r() * 0.3})`;
+          g.lineWidth = 1.2 + r() * 1.4; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(ang) * len, y + oy + Math.sin(ang) * len); g.stroke();
+        });
+      }
+    }
+    // reflets clairs sur le dessus des feuilles
+    for (let i = 0; i < 320; i++) {
+      const x = r() * w, y = r() * h, rad = 0.9 + r() * 2.4;
+      const a = 0.2 + r() * 0.32;
+      wrap((ox, oy) => { g.fillStyle = `rgba(242,248,224,${a})`; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); });
     }
   });
+}
+
+
+/* Cartes de normales et textures pour les voitures                     */
+/* ------------------------------------------------------------------ */
+
+/* Carte de normales (relief) calculée depuis la luminance d'une texture. */
+export function normalMapFromTexture(tex, strength = 2) {
+  const src = tex.image;
+  const w = src.width, h = src.height;
+  const sd = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const out = g.createImageData(w, h);
+  const lum = (x, y) => {
+    const i = ((((y % h) + h) % h) * w + (((x % w) + w) % w)) * 4;
+    return (sd[i] * 0.299 + sd[i + 1] * 0.587 + sd[i + 2] * 0.114) / 255;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = lum(x - 1, y - 1), tc = lum(x, y - 1), tr = lum(x + 1, y - 1);
+      const ml = lum(x - 1, y), mr = lum(x + 1, y);
+      const bl = lum(x - 1, y + 1), bc = lum(x, y + 1), br = lum(x + 1, y + 1);
+      let nx = (tl + 2 * ml + bl - tr - 2 * mr - br) * strength;
+      let ny = (bl + 2 * bc + br - tl - 2 * tc - tr) * strength;
+      const nz = 1;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l; ny /= l;
+      const i = (y * w + x) * 4;
+      out.data[i] = (nx * 0.5 + 0.5) * 255;
+      out.data[i + 1] = (ny * 0.5 + 0.5) * 255;
+      out.data[i + 2] = (nz / l * 0.5 + 0.5) * 255;
+      out.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/* Ciel et sol simplifiés pour les reflets de la peinture des voitures. */
+export function createCarEnvTexture() {
+  const t = canvasTexture(512, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#12356f');
+    sky.addColorStop(0.28, '#4a82cf');
+    sky.addColorStop(0.46, '#b9d3ee');
+    sky.addColorStop(0.5, '#e8eef4');
+    sky.addColorStop(0.505, '#8d9499');
+    sky.addColorStop(0.62, '#565b61');
+    sky.addColorStop(1, '#1d2024');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+    // bande lumineuse à l'horizon (reflet doux sur les flancs)
+    const hz = g.createLinearGradient(0, h * 0.40, 0, h * 0.56);
+    hz.addColorStop(0, 'rgba(255,255,255,0)');
+    hz.addColorStop(0.55, 'rgba(255,252,240,0.55)');
+    hz.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hz;
+    g.fillRect(0, h * 0.40, w, h * 0.18);
+    // soleil
+    const sun = g.createRadialGradient(w * 0.72, h * 0.22, 0, w * 0.72, h * 0.22, 52);
+    sun.addColorStop(0, 'rgba(255,255,246,1)');
+    sun.addColorStop(0.28, 'rgba(255,250,226,0.55)');
+    sun.addColorStop(1, 'rgba(255,250,226,0)');
+    g.fillStyle = sun;
+    g.fillRect(0, 0, w, h);
+    // nuages
+    const r = makeRng(55);
+    for (let i = 0; i < 30; i++) {
+      const x = r() * w, y = h * (0.12 + r() * 0.28), rad = 16 + r() * 48;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(255,255,255,0.20)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }, { srgb: true, repeat: false });
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  return t;
+}
+
+/* Plaque d'immatriculation de Nova City. */
+export function createPlateTexture() {
+  return canvasTexture(256, 64, (g, w, h) => {
+    g.fillStyle = '#f3f4f0';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#1b1e22';
+    g.lineWidth = 5;
+    g.strokeRect(3, 3, w - 6, h - 6);
+    g.fillStyle = '#1f4fa3';
+    g.fillRect(6, 6, 30, h - 12);
+    g.fillStyle = '#fff';
+    g.font = 'bold 30px Arial';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('N', 21, h / 2 + 2);
+    g.fillStyle = '#15181c';
+    g.font = 'bold 40px Arial';
+    g.fillText('NV ' + (100 + Math.floor(makeRng(77)() * 899)) + ' C', w / 2 + 18, h / 2 + 3);
+    g.font = 'bold 16px Arial';
+    g.fillText('NOVA CITY', w / 2 + 18, 14);
+  }, { repeat: false });
+}
+
+/* Autocollant de portière (POLICE, TAXI, RALLYE). */
+export function createCarDecalTexture(text, fill, bg, stroke) {
+  return canvasTexture(512, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    if (bg) {
+      g.fillStyle = bg;
+      g.beginPath();
+      g.roundRect(10, 14, w - 20, h - 28, 18);
+      g.fill();
+    }
+    g.font = 'italic bold 76px Arial Black, Arial';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (stroke) {
+      g.lineWidth = 8;
+      g.strokeStyle = stroke;
+      g.strokeText(text, w / 2, h / 2 + 4);
+    }
+    g.fillStyle = fill;
+    g.fillText(text, w / 2, h / 2 + 4);
+  }, { repeat: false });
+}
+
+/* Marbrures / micro-reflets de la peinture (relief très léger). */
+export function createPaintNormalTexture() {
+  return canvasTexture(256, 256, (g, w, h) => {
+    const r = makeRng(404);
+    g.fillStyle = '#8080ff';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const x = r() * w, y = r() * h, rad = 6 + r() * 26;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      const dx = (r() - 0.5) * 0.18, dy = (r() - 0.5) * 0.18;
+      gr.addColorStop(0, `rgba(${128 + dx * 255 | 0},${128 + dy * 255 | 0},255,0.10)`);
+      gr.addColorStop(1, 'rgba(128,128,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }, { srgb: false });
 }
