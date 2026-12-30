@@ -29,7 +29,7 @@ export class AudioManager {
     try {
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.7;
+      this.master.gain.value = this.muted ? 0 : 0.7;
       this.master.connect(this.ctx.destination);
       this.sfx = this.ctx.createGain();
       this.sfx.gain.value = 0.85;

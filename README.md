@@ -13,6 +13,15 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 - **Carabine Nova** : quatrième arme automatique (touche `4` ou molette), avec ses munitions dans les caisses.
 - **Voitures garées** : la Zentoro V12 d'exposition près du départ et la Zentoro cyan de l'Atelier sont maintenant conservées pendant toute la partie.
 
+## Écran d'accueil et pause
+
+- **Accueil** : logo et devise, bouton Continuer ou Jouer, confirmation avant d'effacer une sauvegarde, et carte « Votre aventure » avec argent, contrat, fragments, record de style, radars flashés, record du rallye et progression de l'histoire.
+- **Actions rapides** : qualité (Élevée / Fluide), commandes, son et plein écran, directement depuis l'accueil.
+- **Astuce** : un conseil de jeu tourne automatiquement sur l'accueil (NOS, style, atelier, radars, météo, fragments).
+- **Pause** : contexte de la partie (zone, heure, véhicule), six statistiques en direct, raccourcis essentiels, reprise, redémarrage du contrat, commandes, menu principal et réglages (qualité, météo, son, plein écran).
+- **Son** : le bouton Son coupe ou réactive tous les effets, la radio et l'ambiance ; le choix est sauvegardé.
+- **Paysage téléphone** : l'accueil et la pause passent en mise en page compacte pour garder tous les boutons visibles.
+
 ## L'île de Nova
 
 - **Nova City** : la ville d'origine (8 x 8 blocs) au centre-nord de l'île.
@@ -80,7 +89,7 @@ npm run preview
 | `src/terrain.js` | Relief de l'île, lacs, côtes, routes de campagne, points de contrôle du rallye (calcul pur, sans Three.js) |
 | `src/nature.js` | Décor de l'île : terrain coloré, routes, lac, village, observatoire, phare, éoliennes, plage, jetée, forêt, oiseaux, feux de camp |
 
-La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (argent, progression, qualité, fragments, record du rallye, record de style, nombre de radars flashés et meilleure vitesse flashée).
+La sauvegarde est stockée dans le navigateur sous la clé `novacity-save-v1` (argent, progression, qualité, fragments, record du rallye, record de style, nombre de radars flashés, meilleure vitesse flashée et préférence de son).
 
 ## Qualité et fluidité
 

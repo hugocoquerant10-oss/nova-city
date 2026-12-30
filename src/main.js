@@ -37,7 +37,7 @@ const els = {
   qualitySub: $('qualitySub'), btnControlsMain: $('btnControlsMain'), saveInfo: $('saveInfo'), continueInfo: $('continueInfo'),
   pauseMoney: $('pauseMoney'), pauseMission: $('pauseMission'), pauseWanted: $('pauseWanted'), btnResume: $('btnResume'),
   btnRestartMission: $('btnRestartMission'), pauseFragments: $('pauseFragments'), btnPauseControls: $('btnPauseControls'), btnPauseQuality: $('btnPauseQuality'),
-  pauseQualityLabel: $('pauseQualityLabel'), btnMenu: $('btnMenu'), btnCloseControls: $('btnCloseControls'),
+  pauseQualityLabel: $('pauseQualityLabel'), pauseQualitySub: $('pauseQualitySub'), btnMenu: $('btnMenu'), btnCloseControls: $('btnCloseControls'),
   vignette: $('vignette'), loaderText: $('loaderText'),
   evadeWrap: $('evadeWrap'), evadeBar: $('evadeBar'), reloadBar: $('reloadBar'),
   weatherChip: $('weatherChip'), nitroRow: $('nitroRow'), nitroBar: $('nitroBar'), nitroHint: $('nitroHint'),
@@ -49,6 +49,17 @@ const els = {
   atelierStatAccel: $('atelierStatAccel'), atelierStatAccelNum: $('atelierStatAccelNum'), atelierStatGrip: $('atelierStatGrip'),
   atelierStatGripNum: $('atelierStatGripNum'), atelierSwatches: $('atelierSwatches'), atelierUpgrades: $('atelierUpgrades'),
   atelierRepairInfo: $('atelierRepairInfo'), btnAtelierRepair: $('btnAtelierRepair'), btnAtelierClose: $('btnAtelierClose'), atelierMsg: $('atelierMsg'),
+  newGameTitle: $('newGameTitle'), newGameSub: $('newGameSub'),
+  menuProfile: $('menuProfile'), menuProfileTitle: $('menuProfileTitle'), menuProfileBadge: $('menuProfileBadge'),
+  menuSaveMoney: $('menuSaveMoney'), menuSaveContract: $('menuSaveContract'), menuSaveFragments: $('menuSaveFragments'),
+  menuSaveStyle: $('menuSaveStyle'), menuSaveRadars: $('menuSaveRadars'), menuSaveRally: $('menuSaveRally'),
+  menuProgressBar: $('menuProgressBar'), menuProgressText: $('menuProgressText'), menuTip: $('menuTip'),
+  btnSound: $('btnSound'), soundLabel: $('soundLabel'), soundSub: $('soundSub'), btnFullscreen: $('btnFullscreen'),
+  fullscreenLabel: $('fullscreenLabel'), fullscreenSub: $('fullscreenSub'),
+  confirmNew: $('confirmNew'), btnConfirmNewYes: $('btnConfirmNewYes'), btnConfirmNewNo: $('btnConfirmNewNo'),
+  pauseZone: $('pauseZone'), pauseClock: $('pauseClock'), pauseVehicle: $('pauseVehicle'), pauseFragmentsBar: $('pauseFragmentsBar'),
+  pauseMissionSub: $('pauseMissionSub'), pauseFooterState: $('pauseFooterState'),
+  btnPauseSound: $('btnPauseSound'), pauseSoundLabel: $('pauseSoundLabel'), btnPauseFullscreen: $('btnPauseFullscreen'), pauseFullscreenLabel: $('pauseFullscreenLabel'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -111,7 +122,7 @@ function clampInt(v, a, b) { v = Number.isFinite(v) ? Math.round(v) : a; return 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0 }, stored: false };
+    if (!raw) return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0, muted: false }, stored: false };
     const d = JSON.parse(raw);
     return {
       save: {
@@ -123,11 +134,12 @@ function loadSave() {
         styleBest: Number.isFinite(+d.styleBest) ? Math.max(0, Math.round(+d.styleBest)) : 0,
         radarCount: clampInt(+d.radarCount, 0, 9999),
         radarTop: clampInt(+d.radarTop, 0, 999),
+        muted: !!d.muted,
       },
       stored: true,
     };
   } catch (e) {
-    return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0 }, stored: false };
+    return { save: { money: 500, missionIndex: 0, quality: 'perf', fragments: [], rallyBest: 0, styleBest: 0, radarCount: 0, radarTop: 0, muted: false }, stored: false };
   }
 }
 const loadedSave = loadSave();
@@ -136,6 +148,7 @@ let hasProgress = loadedSave.stored && (save.missionIndex > 0 || save.money > 50
 let money = save.money;
 let missionIndex = save.missionIndex;
 let quality = save.quality;
+let soundMuted = !!save.muted;
 function writeSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* stockage indisponible */ }
 }
@@ -203,8 +216,8 @@ scene.add(playerLight.target);
 /* Quality, labels, helpers                                            */
 /* ------------------------------------------------------------------ */
 const QUALITY_TEXT = {
-  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres douces, lampes dynamiques' },
-  perf: { label: 'Qualité : Fluide', sub: 'Sans bloom, ombres rapides, résolution adaptative' },
+  high: { label: 'Qualité : Élevée', sub: 'Bloom, ombres douces, lampes' },
+  perf: { label: 'Qualité : Fluide', sub: 'Sans bloom, ombres rapides, fluide' },
 };
 let useBloom = true;
 let renderScale = 1;          // résolution adaptative : 0.5 à 1
@@ -232,6 +245,7 @@ function applyQuality(q, persist = true) {
   setText(els.qualityLabel, qt.label);
   setText(els.qualitySub, qt.sub);
   setText(els.pauseQualityLabel, qt.label);
+  setText(els.pauseQualitySub, qt.sub);
   if (persist) { save.quality = quality; writeSave(); }
 }
 function pulseClass(el, cls, ms = 450) {
@@ -1153,6 +1167,7 @@ function clearInputState() {
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
+    if (confirmNewOpen) { closeNewConfirm(); return; }
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
     if (workshop.open) { closeAtelier(); return; }
     if (mode === 'playing') pauseGame();
@@ -2790,28 +2805,107 @@ function busted() {
 /* ------------------------------------------------------------------ */
 /* Menu, pause, start / restart                                        */
 /* ------------------------------------------------------------------ */
+const MENU_TIPS = [
+  "Maintenez Maj en voiture pour enclencher le NOS et flambez l'asphalte.",
+  "Frein à main + virage : enchaînez les dérapages, le style rapporte de l'argent.",
+  "Au Garage Nova, approchez une voiture et appuyez sur E pour ouvrir l'Atelier.",
+  "Les 6 radars Nova récompensent les excès au-dessus de 86 km/h. Repérez-les sur la carte.",
+  "La pluie et l'orage rendent la route glissante : levez le pied sous les éclairs.",
+  "Cherchez les 12 fragments de Nova : ils apparaissent sur la carte une fois proches.",
+  "Sous la pluie, les lampes de la ville s'allument plus tôt et les reflets changent.",
+];
+let menuTipIndex = 0, menuTipTimer = null;
+function startMenuTips() {
+  if (menuTipTimer) return;
+  menuTipTimer = setInterval(() => {
+    if (mode !== 'menu' || document.hidden || !els.menuTip) return;
+    menuTipIndex = (menuTipIndex + 1) % MENU_TIPS.length;
+    els.menuTip.classList.add('swap');
+    setTimeout(() => { if (els.menuTip) { els.menuTip.textContent = MENU_TIPS[menuTipIndex]; els.menuTip.classList.remove('swap'); } }, 220);
+  }, 6500);
+}
+function updateSoundUI() {
+  const on = !soundMuted;
+  setText(els.soundLabel, `Son : ${on ? 'Activé' : 'Coupé'}`);
+  setText(els.soundSub, on ? 'Effets, radio et ambiance' : 'Silence complet');
+  setText(els.pauseSoundLabel, `Son : ${on ? 'Activé' : 'Coupé'}`);
+  if (els.btnSound) els.btnSound.classList.toggle('off', !on);
+  if (els.btnPauseSound) els.btnPauseSound.classList.toggle('off', !on);
+}
+function toggleSound(click = true) {
+  soundMuted = !soundMuted;
+  save.muted = soundMuted; writeSave();
+  audio.setMuted(soundMuted);
+  updateSoundUI();
+  if (!soundMuted) { audio.init(); if (click) audio.uiClick(); }
+}
+function updateFullscreenUI() {
+  const on = !!document.fullscreenElement;
+  setText(els.fullscreenLabel, on ? 'Plein écran : Activé' : 'Plein écran');
+  setText(els.fullscreenSub, on ? 'Appuyez pour quitter' : 'Masquer le navigateur');
+  setText(els.pauseFullscreenLabel, on ? 'Plein écran : Activé' : 'Plein écran');
+  if (els.btnFullscreen) els.btnFullscreen.classList.toggle('active', on);
+  if (els.btnPauseFullscreen) els.btnPauseFullscreen.classList.toggle('active', on);
+}
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      const res = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      if (res && res.catch) res.catch(() => {});
+    } else if (document.exitFullscreen) document.exitFullscreen();
+  } catch (e) { /* plein écran indisponible */ }
+}
+let confirmNewOpen = false;
+function openNewConfirm() {
+  if (!hasProgress) { startGame(true); return; }
+  confirmNewOpen = true; els.confirmNew.classList.remove('hidden'); audio.uiClick();
+}
+function closeNewConfirm() { confirmNewOpen = false; els.confirmNew.classList.add('hidden'); }
+
 function refreshMenuUI() {
   const canContinue = !!hasProgress;
   els.btnContinue.classList.toggle('hidden', !canContinue);
   els.btnNew.classList.toggle('btn-primary', !canContinue);
   els.btnNew.classList.toggle('btn-ghost', canContinue);
-  const s1 = els.btnNew.querySelector('span'), s2 = els.btnNew.querySelector('small');
-  if (s1) s1.textContent = canContinue ? 'Nouvelle partie' : 'Jouer';
-  if (s2) s2.textContent = canContinue ? 'Efface la sauvegarde actuelle' : "Lancer l'aventure";
+  setText(els.newGameTitle, canContinue ? 'Nouvelle partie' : 'Jouer');
+  setText(els.newGameSub, canContinue ? 'Efface la sauvegarde actuelle' : "Lancer l'aventure");
   setText(els.continueInfo, `${contractLabel(save.missionIndex)} · ${formatMoney(save.money)}`);
   els.saveInfo.innerHTML = canContinue
     ? `<i></i> Sauvegarde locale · ${contractLabel(save.missionIndex)} · ${formatMoney(save.money)}`
-    : '<i></i> Nouvelle partie · $500';
+    : '<i></i> Nouvelle partie · 500 $';
+  if (els.menuProfile) els.menuProfile.classList.toggle('empty', !hasProgress);
+  setText(els.menuProfileTitle, canContinue ? 'Votre aventure' : 'Nouvelle aventure');
+  setText(els.menuProfileBadge, canContinue ? 'EN COURS' : 'PRÊT À JOUER');
+  setText(els.menuSaveMoney, formatMoney(save.money));
+  setText(els.menuSaveContract, save.missionIndex >= 4 ? 'Mode libre' : `${pad2(save.missionIndex + 1)} / 04`);
+  setText(els.menuSaveFragments, `${(save.fragments || []).length} / ${FRAG_TOTAL}`);
+  setText(els.menuSaveStyle, `${(save.styleBest || 0).toLocaleString('fr-FR')} pts`);
+  setText(els.menuSaveRadars, String(save.radarCount || 0));
+  setText(els.menuSaveRally, save.rallyBest > 0 ? fmtTime(save.rallyBest) : '—');
+  const story = save.missionIndex >= 4 ? 1 : clamp((save.missionIndex + (save.fragments || []).length / FRAG_TOTAL) / 5, 0, 1);
+  setWidth(els.menuProgressBar, story * 100);
+  setText(els.menuProgressText, canContinue
+    ? (save.missionIndex >= 4 ? 'Histoire terminée · mode libre débloqué' : `Histoire : contrat ${pad2(Math.min(4, save.missionIndex + 1))} sur 04`)
+    : 'Lancez une partie pour écrire votre légende');
+  updateSoundUI(); updateFullscreenUI();
 }
 function updatePauseStats() {
   setText(els.pauseMoney, formatMoney(money));
-  setText(els.pauseMission, contractLabel(missionIndex));
+  setText(els.pauseMission, missionIndex >= 4 ? 'Libre' : `${pad2(Math.min(4, missionIndex + 1))} / 04`);
+  setText(els.pauseMissionSub, CONTRACT_TITLES[Math.min(missionIndex, 4)]);
   setText(els.pauseWanted, wanted.stars > 0 ? '★'.repeat(wanted.stars) + '☆'.repeat(5 - wanted.stars) : 'Aucune');
   setText(els.pauseFragments, `${fragments.size} / ${FRAG_TOTAL}`);
+  setWidth(els.pauseFragmentsBar, (fragments.size / FRAG_TOTAL) * 100);
   setText(els.pauseStyle, `${(style.best || 0).toLocaleString('fr-FR')} pts`);
   const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
   setText(els.pauseWeather, `${weather.auto ? 'Auto · ' : ''}${winfo.label}`);
   setText(els.pauseWeatherLabel, weather.auto ? 'Météo : Auto' : `Météo : ${winfo.label}`);
+  setText(els.pauseZone, world.zoneName(player.pos.x, player.pos.z));
+  const totalMin = Math.floor(world.time * 60);
+  setText(els.pauseClock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)}`);
+  setText(els.pauseVehicle, currentCar ? currentCar.label : 'À pied');
+  setText(els.pauseFooterState, `Partie sauvegardée · ${formatMoney(money)}`);
+  updateSoundUI(); updateFullscreenUI();
 }
 function openControlsModal() { els.controlsModal.classList.remove('hidden'); }
 function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
@@ -2866,7 +2960,7 @@ function startGame(fresh = false) {
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   // screens
-  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); hideLockHint();
+  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); confirmNewOpen = false; hideLockHint();
   els.menu.classList.add('leaving');
   setTimeout(() => { if (mode !== 'menu') els.menu.classList.add('hidden'); els.menu.classList.remove('leaving'); }, 620);
   els.controlsHint.classList.remove('dim');
@@ -2893,7 +2987,7 @@ function gotoMenu() {
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; holdProgress = 0; transitionCallback = null; fadeOutActive = false; transitionTimer = 0;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
-  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.touch.classList.add('hidden');
+  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); confirmNewOpen = false; els.touch.classList.add('hidden');
   els.fade.className = ''; els.hud.classList.add('hidden');
   els.menu.classList.remove('hidden', 'leaving');
   playerLight.intensity = 0;
@@ -2940,7 +3034,15 @@ function onResize() {
 window.addEventListener('resize', onResize);
 
 els.btnContinue.addEventListener('click', () => { audio.init(); audio.uiClick(); money = save.money; missionIndex = save.missionIndex; hasProgress = true; startGame(false); });
-els.btnNew.addEventListener('click', () => { audio.init(); audio.uiClick(); startGame(true); });
+els.btnNew.addEventListener('click', () => { audio.init(); audio.uiClick(); if (hasProgress) openNewConfirm(); else startGame(true); });
+els.btnConfirmNewYes.addEventListener('click', () => { if (!confirmNewOpen) return; closeNewConfirm(); audio.uiClick(); startGame(true); });
+els.btnConfirmNewNo.addEventListener('click', () => { closeNewConfirm(); audio.uiClick(); });
+els.confirmNew.addEventListener('pointerdown', (e) => { if (e.target === els.confirmNew) closeNewConfirm(); });
+els.btnSound.addEventListener('click', () => { audio.init(); if (!soundMuted) audio.uiClick(); toggleSound(); });
+els.btnPauseSound.addEventListener('click', () => { if (!soundMuted) audio.uiClick(); toggleSound(); });
+els.btnFullscreen.addEventListener('click', () => { audio.init(); audio.uiClick(); toggleFullscreen(); });
+els.btnPauseFullscreen.addEventListener('click', () => { audio.uiClick(); toggleFullscreen(); });
+document.addEventListener('fullscreenchange', updateFullscreenUI);
 els.btnQuality.addEventListener('click', () => { audio.init(); audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
 els.btnPauseQuality.addEventListener('click', () => { audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
 els.btnPauseWeather.addEventListener('click', () => { audio.uiClick(); cycleWeatherSetting(); });
@@ -3110,6 +3212,12 @@ window.__nova = {
 };
 
 // __BOOT__
+audio.setMuted(soundMuted);
+if (!document.documentElement.requestFullscreen) {
+  els.btnFullscreen.classList.add('hidden');
+  els.btnPauseFullscreen.classList.add('hidden');
+}
+startMenuTips();
 buildBaseMap();
 buildAtelierUI();
 createInitialCars();
@@ -3125,6 +3233,7 @@ refreshWantedHUD();
 updateWeaponHUD();
 updateRadioHUD();
 refreshMenuUI();
+updateFullscreenUI();
 updateControlsHint();
 if (isTouch) document.body.classList.add('touch');
 requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(loop); });

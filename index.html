@@ -146,63 +146,196 @@
       <div class="fade-sub" id="fadeSub"></div>
     </div>
 
-    <!-- ================= MAIN MENU ================= -->
+    <!-- ================= ACCUEIL ================= -->
     <div id="menu" class="screen">
-      <div class="menu-brand">
-        <div class="kicker"><i></i> MONDE OUVERT · ACTION · CONDUITE</div>
-        <h1 class="logo"><span class="logo-top">NOVA</span><span class="logo-bottom">CITY</span></h1>
-        <p class="tagline">Une ville sans limites.<br />Un contrat à la fois.</p>
-      </div>
+      <div class="menu-shell">
+        <header class="menu-top">
+          <div class="top-brand">
+            <span class="brand-mark">N</span>
+            <div><strong>NOVA CITY</strong><small>Monde ouvert 3D · Jeu original</small></div>
+          </div>
+          <div class="top-chips" aria-label="Contenu du jeu">
+            <span class="chip"><i class="dot"></i> Île de Nova</span>
+            <span class="chip">4 contrats</span>
+            <span class="chip">12 fragments</span>
+            <span class="chip version">v1.4</span>
+          </div>
+        </header>
 
-      <div class="menu-panel">
-        <div class="save-pill" id="saveInfo"><i></i> Nouvelle partie · $500</div>
-        <button id="btnContinue" class="btn btn-primary hidden">
-          <span>Continuer</span><small id="continueInfo">Contrat 02 · $2 500</small>
-        </button>
-        <button id="btnNew" class="btn btn-primary">
-          <span>Jouer</span><small>Lancer l'aventure</small>
-        </button>
-        <button id="btnQuality" class="btn btn-ghost">
-          <span id="qualityLabel">Qualité : Élevée</span><small id="qualitySub">Bloom, ombres 2K, lampes dynamiques</small>
-        </button>
-        <button id="btnControlsMain" class="btn btn-ghost">
-          <span>Commandes</span><small>Clavier, souris et tactile</small>
-        </button>
-      </div>
+        <main class="menu-main">
+          <section class="menu-hero">
+            <div class="kicker"><i></i> MONDE OUVERT · ACTION · CONDUITE</div>
+            <h1 class="logo" aria-label="Nova City"><span class="logo-top">NOVA</span><span class="logo-bottom">CITY</span></h1>
+            <p class="tagline">Une ville sans limites.<br />Un contrat à la fois.</p>
 
-      <div class="menu-features">
-        <div class="feature"><b>01</b><div><strong>Une île immense</strong><span>Montagnes enneigées, lac, forêt, plage et phare.</span></div></div>
-        <div class="feature"><b>02</b><div><strong>Météo vivante</strong><span>Éclaircies, pluie, orages et routes mouillées. Le ciel change tout seul.</span></div></div>
-        <div class="feature"><b>03</b><div><strong>Atelier Nova & NOS</strong><span>Peignez, réparez et améliorez vos voitures. Style récompensé, radars à flashé.</span></div></div>
-        <div class="feature"><b>04</b><div><strong>Contrats, rallye & 12 fragments</strong><span>Quatre contrats, livraisons dans l'île, course du Mont Nova, cristaux cachés.</span></div></div>
-      </div>
+            <div class="menu-panel">
+              <div class="save-pill" id="saveInfo"><i></i> Nouvelle partie · $500</div>
+              <button id="btnContinue" class="btn btn-primary btn-continue hidden">
+                <i class="btn-ico">▶</i>
+                <span class="btn-copy"><span class="btn-title">Continuer</span><small id="continueInfo">Contrat 02 · $2 500</small></span>
+                <em class="btn-arrow">→</em>
+              </button>
+              <button id="btnNew" class="btn btn-primary">
+                <i class="btn-ico">✦</i>
+                <span class="btn-copy"><span class="btn-title" id="newGameTitle">Jouer</span><small id="newGameSub">Lancer l'aventure</small></span>
+                <em class="btn-arrow">→</em>
+              </button>
 
-      <div class="menu-footer">
-        <span>NOVA CITY — jeu original en 3D temps réel</span>
-        <span>Inspiré des classiques du monde ouvert · aucune ressource GTA n'est utilisée</span>
+              <div class="menu-quick">
+                <button id="btnQuality" class="quick-btn">
+                  <i>◈</i>
+                  <span><b id="qualityLabel">Qualité : Élevée</b><small id="qualitySub">Bloom, ombres douces, lampes dynamiques</small></span>
+                </button>
+                <button id="btnControlsMain" class="quick-btn">
+                  <i>⌨</i>
+                  <span><b>Commandes</b><small>Clavier, souris et tactile</small></span>
+                </button>
+                <button id="btnSound" class="quick-btn">
+                  <i>♪</i>
+                  <span><b id="soundLabel">Son : Activé</b><small id="soundSub">Effets, radio et ambiance</small></span>
+                </button>
+                <button id="btnFullscreen" class="quick-btn">
+                  <i>⛶</i>
+                  <span><b id="fullscreenLabel">Plein écran</b><small id="fullscreenSub">Masquer le navigateur</small></span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="menu-side">
+            <section class="profile-card" id="menuProfile" aria-label="Profil de sauvegarde">
+              <div class="profile-head">
+                <div><span class="side-kicker">SAUVEGARDE LOCALE</span><h2 id="menuProfileTitle">Nouvelle aventure</h2></div>
+                <span class="profile-badge" id="menuProfileBadge">PRÊT</span>
+              </div>
+              <div class="profile-hero">
+                <div><span>ARGENT</span><b id="menuSaveMoney">$500</b></div>
+                <div><span>CONTRAT</span><b id="menuSaveContract">01 / 04</b></div>
+              </div>
+              <div class="profile-grid">
+                <div><span>Fragments</span><b id="menuSaveFragments">0 / 12</b></div>
+                <div><span>Record style</span><b id="menuSaveStyle">0 pts</b></div>
+                <div><span>Radars flashés</span><b id="menuSaveRadars">0</b></div>
+                <div><span>Rallye du Mont</span><b id="menuSaveRally">—</b></div>
+              </div>
+              <div class="profile-progress">
+                <div class="profile-bar"><i id="menuProgressBar"></i></div>
+                <small id="menuProgressText">Lancez une partie pour écrire votre légende</small>
+              </div>
+            </section>
+
+            <section class="menu-features" aria-label="Points forts du jeu">
+              <div class="feature"><b>01</b><div><strong>Une île immense</strong><span>Montagnes, lac, forêt, village, observatoire, phare et plage.</span></div></div>
+              <div class="feature"><b>02</b><div><strong>Météo vivante</strong><span>Éclaircies, pluie, orages et routes mouillées, en automatique.</span></div></div>
+              <div class="feature"><b>03</b><div><strong>Atelier Nova &amp; NOS</strong><span>Peignez, réparez, améliorez. Style récompensé, radars à flashé.</span></div></div>
+              <div class="feature"><b>04</b><div><strong>Contrats &amp; rallye</strong><span>Quatre contrats, livraisons, course du Mont Nova et 12 fragments.</span></div></div>
+            </section>
+
+            <div class="menu-tip">
+              <span>ASTUCE</span>
+              <p id="menuTip">Maintenez Maj en voiture pour enclencher le NOS et flambez l'asphalte.</p>
+            </div>
+          </aside>
+        </main>
+
+        <footer class="menu-footer">
+          <span>NOVA CITY · Jeu original en 3D temps réel</span>
+          <span>Inspiré des classiques du monde ouvert · aucune ressource GTA n'est utilisée</span>
+        </footer>
       </div>
       <div class="rotate-hint">Passez en mode paysage pour une meilleure expérience.</div>
     </div>
 
     <!-- ================= PAUSE ================= -->
     <div id="pause" class="screen overlay hidden">
-      <div class="pause-card">
-        <div class="kicker"><i></i> PAUSE</div>
-        <h2>NOVA CITY</h2>
-        <div class="pause-stats">
-          <div><span>ARGENT</span><b id="pauseMoney">$500</b></div>
-          <div><span>CONTRAT</span><b id="pauseMission">01 / 04</b></div>
-          <div><span>RECHERCHE</span><b id="pauseWanted">Aucune</b></div>
-          <div><span>FRAGMENTS</span><b id="pauseFragments">0 / 12</b></div>
-          <div><span>STYLE</span><b id="pauseStyle">0 pts</b></div>
-          <div><span>MÉTÉO</span><b id="pauseWeather">Auto · Éclaircies</b></div>
+      <div class="pause-shell" role="dialog" aria-modal="true" aria-label="Menu de pause">
+        <header class="pause-head">
+          <div class="pause-brand">
+            <div class="kicker"><i></i> JEU EN PAUSE</div>
+            <h2>NOVA <span>CITY</span></h2>
+            <p class="pause-context"><span id="pauseZone">NOVA CITY</span><i></i><span id="pauseClock">17:36</span><i></i><span id="pauseVehicle">À pied</span></p>
+          </div>
+          <button id="btnResume" class="btn btn-primary pause-resume-btn">
+            <i class="btn-ico">▶</i>
+            <span class="btn-copy"><span class="btn-title">Reprendre</span><small>Retour dans la ville · Échap</small></span>
+            <em class="btn-arrow">→</em>
+          </button>
+        </header>
+
+        <div class="pause-body">
+          <section class="pause-col">
+            <div class="pause-section-title"><span>PARTIE EN COURS</span><small id="pauseMissionSub">Le premier contrat</small></div>
+            <div class="pause-stats">
+              <div class="pstat money"><span>ARGENT</span><b id="pauseMoney">$500</b><small>en poche</small></div>
+              <div class="pstat"><span>CONTRAT</span><b id="pauseMission">01 / 04</b><small>Progression</small></div>
+              <div class="pstat"><span>RECHERCHE</span><b id="pauseWanted">Aucune</b><small>Police de Nova City</small></div>
+              <div class="pstat"><span>FRAGMENTS</span><b id="pauseFragments">0 / 12</b><div class="pbar"><i id="pauseFragmentsBar"></i></div></div>
+              <div class="pstat"><span>STYLE</span><b id="pauseStyle">0 pts</b><small>Meilleur combo</small></div>
+              <div class="pstat"><span>MÉTÉO</span><b id="pauseWeather">Auto · Éclaircies</b><small>En direct</small></div>
+            </div>
+
+            <div class="pause-keys" aria-label="Raccourcis essentiels">
+              <span><kbd>ZQSD</kbd> se déplacer</span>
+              <span><kbd>Maj</kbd> NOS / courir</span>
+              <span><kbd>F</kbd> véhicule</span>
+              <span><kbd>E</kbd> atelier</span>
+              <span><kbd>T</kbd> météo</span>
+              <span><kbd>Échap</kbd> reprendre</span>
+            </div>
+          </section>
+
+          <aside class="pause-col">
+            <div class="pause-section-title"><span>ACTIONS</span><small>Sauvegarde automatique</small></div>
+            <div class="pause-actions">
+              <button id="btnRestartMission" class="btn btn-ghost">
+                <i class="btn-ico">↺</i>
+                <span class="btn-copy"><span class="btn-title">Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></span>
+              </button>
+              <button id="btnPauseControls" class="btn btn-ghost">
+                <i class="btn-ico">⌨</i>
+                <span class="btn-copy"><span class="btn-title">Commandes</span><small>Manuel complet des touches</small></span>
+              </button>
+              <button id="btnMenu" class="btn btn-ghost btn-leave">
+                <i class="btn-ico">⌂</i>
+                <span class="btn-copy"><span class="btn-title">Menu principal</span><small>La progression est sauvegardée</small></span>
+              </button>
+            </div>
+
+            <div class="pause-section-title settings"><span>RÉGLAGES</span><small>Appliqués immédiatement</small></div>
+            <div class="pause-settings">
+              <button id="btnPauseQuality" class="setting-btn">
+                <span><b id="pauseQualityLabel">Qualité : Élevée</b><small id="pauseQualitySub">Bloom, ombres douces, lampes</small></span><i>↔</i>
+              </button>
+              <button id="btnPauseWeather" class="setting-btn">
+                <span><b id="pauseWeatherLabel">Météo : Auto</b><small>Auto, éclaircies, nuages, pluie, orage</small></span><i>↔</i>
+              </button>
+              <button id="btnPauseSound" class="setting-btn">
+                <span><b id="pauseSoundLabel">Son : Activé</b><small>Effets, radio et ambiance</small></span><i>↔</i>
+              </button>
+              <button id="btnPauseFullscreen" class="setting-btn">
+                <span><b id="pauseFullscreenLabel">Plein écran</b><small>Masquer le navigateur</small></span><i>↔</i>
+              </button>
+            </div>
+          </aside>
         </div>
-        <button id="btnResume" class="btn btn-primary"><span>Reprendre</span><small>Retour dans la ville</small></button>
-        <button id="btnRestartMission" class="btn btn-ghost"><span>Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></button>
-        <button id="btnPauseControls" class="btn btn-ghost"><span>Commandes</span><small>Voir les touches</small></button>
-        <button id="btnPauseQuality" class="btn btn-ghost"><span id="pauseQualityLabel">Qualité : Élevée</span><small>Basculer élevée / performance</small></button>
-        <button id="btnPauseWeather" class="btn btn-ghost"><span id="pauseWeatherLabel">Météo : Auto</span><small>Auto, éclaircies, nuageux, pluie ou orage</small></button>
-        <button id="btnMenu" class="btn btn-ghost"><span>Retour au menu</span><small>La progression est sauvegardée</small></button>
+
+        <footer class="pause-foot">
+          <span>NOVA CITY · <span id="pauseFooterState">Partie sauvegardée</span></span>
+          <span>Appuyez sur <kbd>Échap</kbd> pour reprendre instantanément</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ================= CONFIRMATION NOUVELLE PARTIE ================= -->
+    <div id="confirmNew" class="modal confirm-modal hidden">
+      <div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmNewTitle">
+        <div class="kicker"><i></i> NOUVELLE PARTIE</div>
+        <h2 id="confirmNewTitle">Effacer la sauvegarde ?</h2>
+        <p>Votre progression actuelle (contrat, argent, fragments, records) sera remplacée par une nouvelle aventure à 500 $.</p>
+        <div class="confirm-actions">
+          <button id="btnConfirmNewNo" class="at-btn">Annuler</button>
+          <button id="btnConfirmNewYes" class="at-btn primary">Effacer et jouer</button>
+        </div>
       </div>
     </div>
 
