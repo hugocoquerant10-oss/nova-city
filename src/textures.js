@@ -760,24 +760,180 @@ export function createMarkerIconTexture(letter, color) {
   }, { repeat: false });
 }
 
-/* Grain fin du terrain (tuilable). */
+/* Détail organique du terrain : mottes, touffes et brins d'herbe (tuilable). */
 export function createTerrainDetailTexture() {
-  return canvasTexture(256, 256, (g, w, h) => {
+  return canvasTexture(512, 512, (g, w, h) => {
     const r = makeRng(91);
-    g.fillStyle = '#c8c8c8';
+    g.fillStyle = '#cbcbcb';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 14000; i++) {
-      const v = 140 + Math.floor(r() * 115);
-      g.fillStyle = `rgba(${v},${v},${v},${0.10 + r() * 0.22})`;
-      const sz = 1 + r() * 2.2;
-      g.fillRect(r() * w, r() * h, sz, sz);
+    const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) fn(ox, oy); };
+    // grandes taches douces (humus, herbe grasse)
+    for (let i = 0; i < 80; i++) {
+      const x = r() * w, y = r() * h, rad = 22 + r() * 78;
+      const dark = r() > 0.42;
+      const col = dark ? '62,72,48' : '246,248,238';
+      const a = 0.05 + r() * 0.1;
+      wrap((ox, oy) => {
+        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        grd.addColorStop(0, `rgba(${col},${a})`); grd.addColorStop(1, `rgba(${col},0)`);
+        g.fillStyle = grd; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      });
     }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * w, y = r() * h, rad = 8 + r() * 26;
+    // mottes plus petites
+    for (let i = 0; i < 240; i++) {
+      const x = r() * w, y = r() * h, rad = 4 + r() * 12;
+      const v = 130 + r() * 110;
+      const a = 0.08 + r() * 0.12;
+      wrap((ox, oy) => {
+        g.fillStyle = `rgba(${v | 0},${(v * 0.98) | 0},${(v * 0.82) | 0},${a})`;
+        g.beginPath(); g.ellipse(x + ox, y + oy, rad, rad * (0.55 + r() * 0.4), r() * 3, 0, Math.PI * 2); g.fill();
+      });
+    }
+    // brins d'herbe courbés, clairs et sombres
+    for (let i = 0; i < 11000; i++) {
+      const x = r() * w, y = r() * h, len = 4 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 1.7;
+      const lw = 0.8 + r() * 0.9;
+      const lum = r() < 0.5 ? 92 + r() * 52 : 208 + r() * 46;
+      const alpha = 0.1 + r() * 0.24;
+      const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+      const cxp = x + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 3, cyp = y + Math.sin(ang) * len * 0.5 + (r() - 0.5) * 2;
+      wrap((ox, oy) => {
+        g.strokeStyle = `rgba(${lum | 0},${(lum * 0.98) | 0},${(lum * 0.86) | 0},${alpha})`;
+        g.lineWidth = lw; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(cxp + ox, cyp + oy, ex + ox, ey + oy); g.stroke();
+      });
+    }
+    // minuscules fleurs / pousses claires
+    for (let i = 0; i < 420; i++) {
+      const x = r() * w, y = r() * h, rad = 0.7 + r() * 1.4;
+      const tint = r() < 0.3 ? '250,238,170' : '238,242,226';
+      const a = 0.25 + r() * 0.35;
+      wrap((ox, oy) => { g.fillStyle = `rgba(${tint},${a})`; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); });
+    }
+  });
+}
+
+/* Revêtement des routes de campagne : bitume granuleux, traces de pneus, fissures. */
+export function createRoadTexture() {
+  return canvasTexture(512, 512, (g, w, h) => {
+    const r = makeRng(313);
+    g.fillStyle = '#5d6269';
+    g.fillRect(0, 0, w, h);
+    // granulats
+    for (let i = 0; i < 26000; i++) {
+      const v = 55 + r() * 95;
+      const a = 0.12 + r() * 0.22;
+      const s = 0.8 + r() * 2.2;
+      g.fillStyle = `rgba(${v | 0},${(v + 2) | 0},${(v + 5) | 0},${a})`;
+      g.fillRect(r() * w, r() * h, s, s);
+    }
+    // taches d'usure
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, rad = 26 + r() * 70;
       const grd = g.createRadialGradient(x, y, 0, x, y, rad);
-      grd.addColorStop(0, r() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)');
+      grd.addColorStop(0, r() > 0.5 ? 'rgba(28,30,34,0.16)' : 'rgba(210,214,220,0.08)');
       grd.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // traces de pneus plus sombres (deux voies)
+    for (const cx of [w * 0.27, w * 0.73]) {
+      const grd = g.createLinearGradient(cx - 42, 0, cx + 42, 0);
+      grd.addColorStop(0, 'rgba(20,22,26,0)'); grd.addColorStop(0.5, 'rgba(20,22,26,0.11)'); grd.addColorStop(1, 'rgba(20,22,26,0)');
+      g.fillStyle = grd; g.fillRect(cx - 42, 0, 84, h);
+    }
+    // fines fissures et reprises de goudron discrètes
+    for (let i = 0; i < 5; i++) {
+      g.strokeStyle = `rgba(24,25,28,${0.12 + r() * 0.12})`;
+      g.lineWidth = 0.7 + r() * 0.7;
+      g.beginPath();
+      let x = r() * w, y = r() * h;
+      g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 26; y += 10 + r() * 22; g.lineTo(x, y); }
+      g.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = r() * (w - 120), y = r() * h;
+      g.fillStyle = `rgba(22,24,28,${0.035 + r() * 0.035})`;
+      g.fillRect(x, y, 70 + r() * 90, 40 + r() * 70);
+    }
+  });
+}
+
+/* Écorce d'arbre : sillons verticaux et éclats (tuilable). */
+export function createBarkTexture() {
+  return canvasTexture(128, 256, (g, w, h) => {
+    const r = makeRng(717);
+    g.fillStyle = '#6d4d33';
+    g.fillRect(0, 0, w, h);
+    // plaques d'écorce
+    for (let i = 0; i < 120; i++) {
+      const x = r() * w, y = r() * h, pw = 4 + r() * 10, ph = 12 + r() * 34;
+      const v = r();
+      g.fillStyle = v > 0.5 ? `rgba(140,104,70,${0.16 + r() * 0.2})` : `rgba(38,26,16,${0.16 + r() * 0.24})`;
+      g.fillRect(x, y, pw, ph);
+    }
+    // sillons verticaux ondulés
+    for (let i = 0; i < 46; i++) {
+      const x0 = r() * w, amp = 1.5 + r() * 3, ph = r() * 6;
+      const dark = r() > 0.32;
+      g.strokeStyle = dark ? `rgba(26,17,10,${0.35 + r() * 0.35})` : `rgba(168,132,94,${0.18 + r() * 0.2})`;
+      g.lineWidth = dark ? 1.2 + r() * 2.2 : 0.8 + r() * 1.2;
+      for (const ox of [-w, 0, w]) {
+        g.beginPath();
+        for (let y = 0; y <= h; y += 6) {
+          const x = x0 + ox + Math.sin(y * 0.06 + ph) * amp + Math.sin(y * 0.17 + ph * 2) * amp * 0.4;
+          if (y === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    }
+    // mouchetures
+    for (let i = 0; i < 1400; i++) {
+      const v = 40 + r() * 120;
+      g.fillStyle = `rgba(${v | 0},${(v * 0.72) | 0},${(v * 0.48) | 0},${0.1 + r() * 0.2})`;
+      g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 3);
+    }
+  });
+}
+
+/* Feuillage : aiguilles / feuilles en amas (luminance, tuilable ; teinté par les couleurs d'instance). */
+export function createFoliageTexture(seed = 7, needle = true) {
+  return canvasTexture(256, 256, (g, w, h) => {
+    const r = makeRng(seed);
+    g.fillStyle = '#bdbdbd';
+    g.fillRect(0, 0, w, h);
+    const wrap = (fn) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) fn(ox, oy); };
+    // creux sombres entre les amas
+    for (let i = 0; i < 90; i++) {
+      const x = r() * w, y = r() * h, rad = 8 + r() * 26;
+      const a = 0.16 + r() * 0.2;
+      wrap((ox, oy) => {
+        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        grd.addColorStop(0, `rgba(38,46,30,${a})`); grd.addColorStop(1, 'rgba(38,46,30,0)');
+        g.fillStyle = grd; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      });
+    }
+    // amas de feuilles / aiguilles
+    const n = needle ? 3000 : 2000;
+    for (let i = 0; i < n; i++) {
+      const x = r() * w, y = r() * h;
+      const len = needle ? 5 + r() * 8 : 4 + r() * 7;
+      const ang = needle ? (r() - 0.5) * 2.6 : r() * Math.PI * 2;
+      const lum = r() < 0.4 ? 96 + r() * 62 : 196 + r() * 58;
+      const alpha = 0.18 + r() * 0.3;
+      const lw = needle ? 0.8 + r() * 0.9 : 1.4 + r() * 2.4;
+      const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+      wrap((ox, oy) => {
+        g.strokeStyle = `rgba(${lum | 0},${(lum * 1.02) | 0},${(lum * 0.9) | 0},${alpha})`;
+        g.lineWidth = lw; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(ex + ox, ey + oy); g.stroke();
+      });
+    }
+    // reflets clairs
+    for (let i = 0; i < 260; i++) {
+      const x = r() * w, y = r() * h, rad = 1 + r() * 2.2;
+      const a = 0.2 + r() * 0.3;
+      wrap((ox, oy) => { g.fillStyle = `rgba(240,246,224,${a})`; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); });
     }
   });
 }

@@ -104,7 +104,9 @@ export function rawHeight(x, z) {
   const dBox = Math.max(Math.abs(x), Math.abs(z));
   const hillMask = smoothstep(360, 560, dBox);
   const southFlat = smoothstep(350, 470, z) * (1 - smoothstep(540, 680, z));
-  const hillAmp = hillMask * (1 - 0.92 * southFlat);
+  // collines estompées autour du sommet du Mont Nova (accès propre à l'observatoire)
+  const summitMask = smoothstep(95, 200, Math.hypot(x - WORLD.SUMMIT.x, z - WORLD.SUMMIT.z));
+  const hillAmp = hillMask * (1 - 0.92 * southFlat) * summitMask;
   h += hillAmp * (2.5 + 23 * Math.pow(fbm(x * 0.0075 + 21.3, z * 0.0075 - 4.7, 4), 1.6));
 
   // 3. montagnes
@@ -118,7 +120,10 @@ export function rawHeight(x, z) {
     mt += pk.h * Math.pow(t, pk.p);
   }
   if (mt > 0) {
-    const ridge = 0.9 + 0.2 * ridged(x * 0.011 + 5.2, z * 0.011 + 1.3, 3);
+    // crête ondulée, lissée au sommet du Mont Nova pour un accès propre à l'observatoire
+    const ds = Math.hypot(x - WORLD.SUMMIT.x, z - WORLD.SUMMIT.z);
+    const amp = 0.2 * smoothstep(60, 150, ds);
+    const ridge = 1 + (ridged(x * 0.011 + 5.2, z * 0.011 + 1.3, 3) - 0.5) * amp;
     h += mt * ridge;
   }
 
@@ -211,28 +216,61 @@ function montControls() {
   const S = WORLD.SUMMIT, P = WORLD.PARKING;
   const pts = [
     [312, 0], [330, 0], [368, -18], [405, -72], [440, -145], [470, -225],
-    [490, -310], [502, -395], [512, -480], [512, -556], [498.6, -608.3],
+    [490, -310], [506, -460], [524, -520], [542, -565], [548, -598], [538, -622],
+    [518, -624], [498, -608],
   ];
-  // lacets sur le flanc sud-est du Mont Nova
-  const n = 11, span = 0.95;
-  let theta = 0.62, side = 1;
-  for (let i = 0; i < n; i++) {
-    const segs = 5;
-    const d0 = 330 - 23.8 * i, d1 = 330 - 23.8 * (i + 1);
-    for (let k = 0; k <= segs; k++) {
-      if (k === 0 && i > 0) continue; // point déjà posé par le lacet précédent
-      if (i === 0 && k === 0) continue; // déjà ajouté
-      const a = theta + side * span * (k / segs);
-      const d = lerp(d0, d1, k / segs);
-      pts.push([S.x + Math.cos(a) * d, S.z + Math.sin(a) * d]);
+  // Serpentin régulier sur le flanc sud-est : 10 traversées en courbe de niveau
+  // (rayon 330 m → 72 m) reliées par 10 lacets arrondis (rayon 12,9 m),
+  // puis une courte approche sur le replat du parking de l'observatoire.
+  const W = 105, FULL = 10, D_REF = 208, V_TOP = 122, V_BOT = -136;
+  const thetaC = 0.62 + W / D_REF;
+  const dv = (V_TOP - V_BOT) / FULL, rho = dv / 2;
+  const polar = (u, v) => {
+    const d = D_REF + v, th = thetaC + u / D_REF;
+    return [S.x + Math.cos(th) * d, S.z + Math.sin(th) * d];
+  };
+  let arcEnd = null;
+  for (let k = 0; k < FULL; k++) {
+    const v = V_TOP - k * dv;
+    const s = k % 2 === 0 ? 1 : -1;
+    const uA = k === 0 ? -W : -s * W, uB = s * W;
+    const sub = 6;
+    for (let i = k === 0 ? 0 : 1; i <= sub; i++) pts.push(polar(lerp(uA, uB, i / sub), v));
+    // lacet demi-circulaire à l'extérieur de la traversée
+    const vc = v - rho, steps = 5;
+    for (let i = 1; i <= steps; i++) {
+      const a = Math.PI / 2 - (i / steps) * Math.PI;
+      const q = polar(uB + s * rho * Math.cos(a), vc + rho * Math.sin(a));
+      pts.push(q);
+      if (k === FULL - 1) arcEnd = q;
     }
-    theta += side * span;
-    // point de virage extérieur (arrondi du lacet)
-    const dTurn = d1 + 9;
-    pts.push([S.x + Math.cos(theta) * dTurn, S.z + Math.sin(theta) * dTurn]);
-    side = -side;
   }
-  pts.push([P.x, P.z]);
+  // approche finale : courbe de Bézier depuis la sortie du dernier lacet
+  if (arcEnd) {
+    const A = arcEnd, C = [A[0] - 7.3, -748], E = [P.x, P.z];
+    for (const t of [0.3, 0.6, 0.85]) {
+      const u = 1 - t;
+      pts.push([u * u * A[0] + 2 * u * t * C[0] + t * t * E[0], u * u * A[1] + 2 * u * t * C[1] + t * t * E[1]]);
+    }
+    pts.push(E);
+  } else pts.push([P.x, P.z]);
+  return pts;
+}
+
+/* Arrondit une polyligne (moyenne locale) pour supprimer les cassures. */
+function smoothSamples(raw, closed = false, passes = 2) {
+  let pts = raw.map(([x, z]) => [x, z]);
+  const n = pts.length;
+  for (let p = 0; p < passes; p++) {
+    const next = pts.map((q) => [q[0], q[1]]);
+    const i0 = closed ? 0 : 1, i1 = closed ? n : n - 1;
+    for (let i = i0; i < i1; i++) {
+      const a = pts[(i - 1 + n) % n], b = pts[i], c = pts[(i + 1) % n];
+      next[i][0] = (a[0] + b[0] * 2 + c[0]) / 4;
+      next[i][1] = (a[1] + b[1] * 2 + c[1]) / 4;
+    }
+    pts = next;
+  }
   return pts;
 }
 
@@ -282,13 +320,13 @@ function buildRoadDefs() {
   ];
 
   return [
-    { name: 'mont', paved: true, hw: 4.4, shoulder: 9, grade: 0.13, samples: catmull(montControls(), 5.5) },
-    { name: 'lacs', paved: true, hw: 4.2, shoulder: 10, grade: 0.11, samples: catmull(lacs, 5.5) },
-    { name: 'lac', paved: true, hw: 4.0, shoulder: 9, grade: 0.12, closed: true, samples: catmull(loop, 5.5, true) },
-    { name: 'phare', paved: true, hw: 4.2, shoulder: 10, grade: 0.11, samples: catmull(phare, 5.5) },
-    { name: 'plage', paved: false, hw: 3.3, shoulder: 8, grade: 0.12, samples: catmull(plage, 5.5) },
-    { name: 'eolienne', paved: false, hw: 3.0, shoulder: 7, grade: 0.14, samples: catmull(eolienne, 5.0) },
-    { name: 'debarcadere', paved: false, hw: 2.7, shoulder: 6, grade: 0.14, samples: catmull(debarcadere, 4.5) },
+    { name: 'mont', paved: true, hw: 4.4, shoulder: 3.2, grade: 0.2, samples: catmull(montControls(), 5.5) },
+    { name: 'lacs', paved: true, hw: 4.2, shoulder: 4, grade: 0.11, samples: catmull(lacs, 5.5) },
+    { name: 'lac', paved: true, hw: 4.0, shoulder: 4, grade: 0.12, closed: true, samples: catmull(loop, 5.5, true) },
+    { name: 'phare', paved: true, hw: 4.2, shoulder: 4, grade: 0.11, samples: catmull(phare, 5.5) },
+    { name: 'plage', paved: false, hw: 3.3, shoulder: 1.2, grade: 0.12, samples: catmull(plage, 5.5) },
+    { name: 'eolienne', paved: false, hw: 3.0, shoulder: 1.2, grade: 0.14, samples: catmull(eolienne, 5.0) },
+    { name: 'debarcadere', paved: false, hw: 2.7, shoulder: 1.2, grade: 0.14, samples: catmull(debarcadere, 4.5) },
   ];
 }
 
@@ -304,7 +342,7 @@ export function createTerrain() {
   const cellKey = (cx, cz) => cx * 4096 + cz;
 
   function buildRoad(def) {
-    const raw = def.samples;
+    const raw = smoothSamples(def.samples, !!def.closed, 3);
     const n = raw.length;
     const pts = raw.map(([x, z]) => ({ x, z, h: 0, d: 0 }));
 
@@ -375,13 +413,31 @@ export function createTerrain() {
       const dBox = Math.max(Math.abs(p.x), Math.abs(p.z));
       if (dBox <= 334) p.h = 0.05;
       else if (dBox < 368) {
-        const nat = rawHeight(p.x, p.z);
         const k = smoothstep(334, 368, dBox);
         p.h = lerp(0.05, p.h, k);
-        void nat;
       }
     }
-    return { ...def, pts, length: pts[n - 1].d };
+    // point d'arrivée posé sur le terrain (parking, village, impasse) : la pente
+    // maximale remonte depuis la fin pour que le profil atteigne le bon niveau
+    if (!closed) {
+      const endH = rawHeight(pts[n - 1].x, pts[n - 1].z);
+      const start = Math.max(1, n - 1 - Math.min(n - 1, 90));
+      for (let pass = 0; pass < 3; pass++) {
+        pts[n - 1].h = endH;
+        for (let i = n - 2; i >= start; i--) {
+          const minH = pts[i + 1].h - def.grade * (pts[i + 1].d - pts[i].d);
+          if (pts[i].h < minH) pts[i].h = minH;
+        }
+        for (let i = start; i < n - 1; i++) {
+          const maxH = pts[i].h + def.grade * (pts[i + 1].d - pts[i].d);
+          if (pts[i + 1].h > maxH) pts[i + 1].h = maxH;
+        }
+        for (let i = start; i < n - 1; i++) pts[i].h = (pts[i - 1].h + pts[i].h * 2 + pts[i + 1].h) / 4;
+      }
+      pts[n - 1].h = endH;
+    }
+    // les pistes en terre creusent plus large pour rester dégagées du maillage
+    return { ...def, carve: def.paved ? def.shoulder : 6.5, pts, length: pts[n - 1].d };
   }
 
   for (const def of buildRoadDefs()) roads.push(buildRoad(def));
@@ -394,10 +450,10 @@ export function createTerrain() {
       const count = road.closed ? pts.length : pts.length - 1;
       for (let i = 0; i < count; i++) {
         const a = pts[i], b = pts[(i + 1) % pts.length];
-        const pad = road.hw + road.shoulder + 2;
+        const pad = road.hw + road.carve + 2;
         const x0 = Math.floor((Math.min(a.x, b.x) - pad) / CELL), x1 = Math.floor((Math.max(a.x, b.x) + pad) / CELL);
         const z0 = Math.floor((Math.min(a.z, b.z) - pad) / CELL), z1 = Math.floor((Math.max(a.z, b.z) + pad) / CELL);
-        const seg = { ax: a.x, az: a.z, ah: a.h, bx: b.x, bz: b.z, bh: b.h, hw: road.hw, shoulder: road.shoulder, paved: road.paved, road: ri, index: i };
+        const seg = { ax: a.x, az: a.z, ah: a.h, bx: b.x, bz: b.z, bh: b.h, hw: road.hw, shoulder: road.carve, paved: road.paved, road: ri, index: i };
         for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
           const key = cellKey(cx, cz);
           let list = grid.get(key);
@@ -446,8 +502,10 @@ export function createTerrain() {
     return Math.abs(x - pier.x) <= pier.halfW && z >= pier.z && z <= pier.z + pier.len;
   }
 
-  /* Hauteur du terrain naturel (ville exclue, routes creusées, débarcadère). */
-  function height(x, z) {
+  /* ------------------------------------------------------------------ */
+  /* Champ de hauteur rendu (même grille que le maillage du terrain)     */
+  /* ------------------------------------------------------------------ */
+  function analyticHeight(x, z) {
     let h = rawHeight(x, z);
     const dBox = Math.max(Math.abs(x), Math.abs(z));
     if (dBox <= 330) return h;
@@ -456,7 +514,48 @@ export function createTerrain() {
       const k = 1 - smoothstep(r.hw + 0.6, r.hw + r.shoulder, r.dist);
       if (k > 0) h = lerp(h, r.h, k);
     }
+    return h;
+  }
+
+  const FIELD = { n: 300, ext: WORLD.EXT, data: null };
+  FIELD.size = FIELD.ext * 2;
+  FIELD.seg = FIELD.size / FIELD.n;
+  FIELD.S = FIELD.n + 1;
+  FIELD.data = new Float32Array(FIELD.S * FIELD.S);
+  for (let j = 0; j < FIELD.S; j++) {
+    const z = -FIELD.ext + j * FIELD.seg;
+    for (let i = 0; i < FIELD.S; i++) FIELD.data[j * FIELD.S + i] = analyticHeight(-FIELD.ext + i * FIELD.seg, z);
+  }
+
+  /* Hauteur exacte du maillage visible : interpolation sur les triangles du terrain. */
+  function gridHeight(x, z) {
+    const F = FIELD, N = F.n;
+    const fx = (x + F.ext) / F.seg, fz = (z + F.ext) / F.seg;
+    let ix = Math.floor(fx), iz = Math.floor(fz);
+    if (ix < 0) ix = 0; else if (ix >= N) ix = N - 1;
+    if (iz < 0) iz = 0; else if (iz >= N) iz = N - 1;
+    const tx = clamp(fx - ix, 0, 1), tz = clamp(fz - iz, 0, 1);
+    const S = F.S, d = F.data;
+    const ha = d[iz * S + ix], hb = d[(iz + 1) * S + ix], hc = d[(iz + 1) * S + ix + 1], hd = d[iz * S + ix + 1];
+    if (tx + tz <= 1) return ha + (hb - ha) * tz + (hd - ha) * tx;
+    return hc + (hb - hc) * (1 - tx) + (hd - hc) * (1 - tz);
+  }
+
+  /* Hauteur du sol visible (routes, ponton) : le personnage et les véhicules
+     restent toujours posés sur le maillage, quel que soit le relief. */
+  function height(x, z) {
     if (onPier(x, z)) return pier.deckY;
+    const inField = Math.abs(x) <= FIELD.ext && Math.abs(z) <= FIELD.ext;
+    let h = inField ? gridHeight(x, z) : analyticHeight(x, z);
+    const dBox = Math.max(Math.abs(x), Math.abs(z));
+    if (dBox <= 330) return h;
+    const r = nearestRoad(x, z);
+    if (r) {
+      // même règle que le tablier rendu : profil de la route, jamais sous le terrain
+      const roadY = inField ? Math.max(r.h + 0.12, h + 0.065) : r.h + 0.12;
+      const k = 1 - smoothstep(r.hw, r.hw + 1.3, r.dist);
+      if (k > 0) h = lerp(h, roadY, k);
+    }
     return h;
   }
 
@@ -476,7 +575,7 @@ export function createTerrain() {
   }
 
   return {
-    roads, height, rawHeight, onRoad, onPier, nearestRoad, roadDistance, rallyCheckpoints,
+    roads, height, rawHeight, gridHeight, analyticHeight, field: FIELD, onRoad, onPier, nearestRoad, roadDistance, rallyCheckpoints,
     montRoad, islandRadius, CELL,
   };
 }
