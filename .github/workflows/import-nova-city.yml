@@ -1,0 +1,27 @@
+name: import-nova-city
+on:
+  push:
+    paths:
+      - '.github/workflows/import-nova-city.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger et verifier
+        run: |
+          curl -fsSL -o /tmp/nova.zip "https://tmpfiles.org/dl/1798663720.4600d780f94a4c82/w4eYwIOvbUnI/nova-city-source.zip"
+          echo "fd714936e5d5db96d6c094c7293ad5271544234f7935a156bbb0f2f6309b3046  /tmp/nova.zip" | sha256sum -c -
+          rm -rf src
+          unzip -o -q /tmp/nova.zip -d .
+      - name: Commit
+        run: |
+          git rm -q .github/workflows/import-nova-city.yml
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -q -m "Voitures 3D détaillées et textures haute définition"
+          git push
