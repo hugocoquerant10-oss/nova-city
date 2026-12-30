@@ -22,6 +22,14 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 - **Son** : le bouton Son coupe ou réactive tous les effets, la radio et l'ambiance ; le choix est sauvegardé.
 - **Paysage téléphone** : l'accueil et la pause passent en mise en page compacte pour garder tous les boutons visibles.
 
+## Mode triche secret
+
+- **Code au clavier** : tapez `NOVATRICHE` (sans espace) sur l'accueil, en pause ou en jeu. Les lettres du code n'activent pas les commandes du jeu.
+- **Tactile** : touchez 7 fois le logo `N` de l'accueil ou le titre `NOVA CITY` de la pause.
+- **Fenêtre Mode triche** : l'interrupteur général active par défaut Argent illimité et Vie illimitée. Chaque option se coche séparément : Argent illimité, Vie illimitée, Munitions illimitées, NOS illimité, Voiture indestructible, Police ignorée, Course éclair, Super saut, Tir rapide.
+- **Session seulement** : les triches ne sont pas écrites dans la sauvegarde. L'argent réel reste intact (les achats sont offerts) et un rechargement de la page désactive le mode.
+- **Fin** : `Échap` ou `Fermer` referme la fenêtre. Si elle a été ouverte en jeu, la partie reprend automatiquement.
+
 ## L'île de Nova
 
 - **Nova City** : la ville d'origine (8 x 8 blocs) au centre-nord de l'île.

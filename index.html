@@ -33,6 +33,7 @@
           <div class="evade hidden" id="evadeWrap"><span>ÉVASION</span><div class="evade-bar"><i id="evadeBar"></i></div></div>
         </div>
         <div class="cash-pill">
+          <span class="cheat-chip hidden" id="cheatChip"><i></i>TRICHE <b id="cheatChipCount">2</b></span>
           <span class="weather-chip" id="weatherChip">☀ Éclaircies</span>
           <span class="clock" id="clock">17:36</span>
           <span class="cash-sep"></span>
@@ -158,6 +159,7 @@
             <span class="chip"><i class="dot"></i> Île de Nova</span>
             <span class="chip">4 contrats</span>
             <span class="chip">12 fragments</span>
+            <span class="chip cheat-menu-chip hidden" id="menuCheatChip"><i class="dot"></i>Mode triche <b id="menuCheatChipCount">2</b></span>
             <span class="chip version">v1.4</span>
           </div>
         </header>
@@ -253,7 +255,7 @@
           <div class="pause-brand">
             <div class="kicker"><i></i> JEU EN PAUSE</div>
             <h2>NOVA <span>CITY</span></h2>
-            <p class="pause-context"><span id="pauseZone">NOVA CITY</span><i></i><span id="pauseClock">17:36</span><i></i><span id="pauseVehicle">À pied</span></p>
+            <p class="pause-context"><span id="pauseZone">NOVA CITY</span><i></i><span id="pauseClock">17:36</span><i></i><span id="pauseVehicle">À pied</span><span id="pauseCheatTag" class="pause-cheat-tag hidden">MODE TRICHE</span></p>
           </div>
           <button id="btnResume" class="btn btn-primary pause-resume-btn">
             <i class="btn-ico">▶</i>
@@ -335,6 +337,78 @@
         <div class="confirm-actions">
           <button id="btnConfirmNewNo" class="at-btn">Annuler</button>
           <button id="btnConfirmNewYes" class="at-btn primary">Effacer et jouer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODE TRICHE (SECRET) ================= -->
+    <div id="cheatModal" class="modal cheat-modal hidden">
+      <div class="modal-card cheat-card" role="dialog" aria-modal="true" aria-labelledby="cheatTitle">
+        <button class="modal-close" id="btnCloseCheats" aria-label="Fermer">✕</button>
+        <div class="cheat-head">
+          <div>
+            <div class="kicker cheat-kicker"><i></i> COMMANDE SECRÈTE ACCEPTÉE</div>
+            <h2 id="cheatTitle">Mode <span>triche</span></h2>
+            <p class="cheat-sub">Choisissez ce que vous voulez activer. Les triches restent pour cette session et ne sont pas enregistrées dans la sauvegarde.</p>
+          </div>
+          <button id="btnCheatMaster" class="cheat-master" type="button" aria-pressed="false">
+            <span class="cheat-switch"><i></i></span>
+            <span class="cheat-master-copy"><b>Mode triche</b><small id="cheatMasterLabel">Désactivé</small></span>
+          </button>
+        </div>
+        <div class="cheat-grid" id="cheatGrid" role="group" aria-label="Options de triche">
+          <button class="cheat-item" type="button" data-cheat="money" aria-pressed="false">
+            <i class="cheat-ico">$</i>
+            <span class="cheat-copy"><b>Argent illimité</b><small>Les achats sont offerts et l'argent ne baisse jamais.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="health" aria-pressed="false">
+            <i class="cheat-ico">♥</i>
+            <span class="cheat-copy"><b>Vie illimitée</b><small>La vie reste toujours à 100 %. Aucun dégât ne passe.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="ammo" aria-pressed="false">
+            <i class="cheat-ico">✚</i>
+            <span class="cheat-copy"><b>Munitions illimitées</b><small>Les chargeurs sont infinis : plus besoin de recharger.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="nitro" aria-pressed="false">
+            <i class="cheat-ico">»</i>
+            <span class="cheat-copy"><b>NOS illimité</b><small>La jauge NOS reste pleine en permanence.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="car" aria-pressed="false">
+            <i class="cheat-ico">◆</i>
+            <span class="cheat-copy"><b>Voiture indestructible</b><small>Le véhicule que vous conduisez garde 100 % de carrosserie.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="police" aria-pressed="false">
+            <i class="cheat-ico">★</i>
+            <span class="cheat-copy"><b>Police ignorée</b><small>La recherche reste à zéro et les poursuites s'arrêtent.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="speed" aria-pressed="false">
+            <i class="cheat-ico">≫</i>
+            <span class="cheat-copy"><b>Course éclair</b><small>Déplacement et course à pied presque deux fois plus rapides.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="jump" aria-pressed="false">
+            <i class="cheat-ico">↑</i>
+            <span class="cheat-copy"><b>Super saut</b><small>Saut à pied environ quatre fois plus haut.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+          <button class="cheat-item" type="button" data-cheat="rapid" aria-pressed="false">
+            <i class="cheat-ico">✹</i>
+            <span class="cheat-copy"><b>Tir rapide</b><small>Cadence de tir ×2,5 et recul divisé par deux.</small></span>
+            <span class="cheat-mark" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="cheat-foot">
+          <span id="cheatSummary">Aucune triche active</span>
+          <div class="cheat-foot-actions">
+            <button id="btnCheatAllOff" class="at-btn" type="button">Tout désactiver</button>
+            <button id="btnCheatClose" class="at-btn primary" type="button">Fermer</button>
+          </div>
         </div>
       </div>
     </div>

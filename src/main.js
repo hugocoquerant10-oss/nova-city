@@ -60,6 +60,11 @@ const els = {
   pauseZone: $('pauseZone'), pauseClock: $('pauseClock'), pauseVehicle: $('pauseVehicle'), pauseFragmentsBar: $('pauseFragmentsBar'),
   pauseMissionSub: $('pauseMissionSub'), pauseFooterState: $('pauseFooterState'),
   btnPauseSound: $('btnPauseSound'), pauseSoundLabel: $('pauseSoundLabel'), btnPauseFullscreen: $('btnPauseFullscreen'), pauseFullscreenLabel: $('pauseFullscreenLabel'),
+  atelierPaintPrice: $('atelierPaintPrice'),
+  cheatModal: $('cheatModal'), btnCloseCheats: $('btnCloseCheats'), btnCheatClose: $('btnCheatClose'), btnCheatMaster: $('btnCheatMaster'),
+  cheatMasterLabel: $('cheatMasterLabel'), cheatGrid: $('cheatGrid'), cheatSummary: $('cheatSummary'), btnCheatAllOff: $('btnCheatAllOff'),
+  cheatChip: $('cheatChip'), cheatChipCount: $('cheatChipCount'), menuCheatChip: $('menuCheatChip'), menuCheatChipCount: $('menuCheatChipCount'),
+  pauseCheatTag: $('pauseCheatTag'),
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -487,7 +492,8 @@ function renderAtelier() {
   const colorInfo = ATELIER_COLORS.find((c) => c.hex === car.paintColor);
   setText(els.atelierCarName, car.label);
   setText(els.atelierCarSub, `${colorInfo ? colorInfo.name : 'Peinture personnalisée'} · État ${Math.round(car.health)} % · Préparation ${tune.engine + tune.nitro + tune.grip}/6`);
-  setText(els.atelierMoney, formatMoney(money));
+  if (els.atelierPaintPrice) setText(els.atelierPaintPrice, cheatActive('money') ? 'Offert' : formatMoney(ATELIER_PAINT_PRICE));
+  setText(els.atelierMoney, moneyText());
   const maxKmh = T.maxSpeed * 3.6 * (1 + 0.06 * tune.engine);
   const accel = T.accel * (1 + 0.14 * tune.engine);
   const grip = T.grip * (1 + 0.12 * tune.grip);
@@ -508,8 +514,8 @@ function renderAtelier() {
     const pips = document.createElement('div'); pips.className = 'up-pips';
     for (let i = 0; i < 2; i++) { const p = document.createElement('i'); if (i < lv) p.className = 'on'; pips.appendChild(p); }
     const btn = document.createElement('button'); btn.type = 'button';
-    btn.className = 'at-btn' + (maxed ? ' maxed' : '') + (!maxed && money < price ? ' locked' : '');
-    btn.innerHTML = maxed ? 'Niveau max ✓' : `Améliorer <b>${formatMoney(price)}</b>`;
+    btn.className = 'at-btn' + (maxed ? ' maxed' : '') + (!maxed && !cheatActive('money') && money < price ? ' locked' : '');
+    btn.innerHTML = maxed ? 'Niveau max ✓' : cheatActive('money') ? 'Améliorer <b>Offert</b>' : `Améliorer <b>${formatMoney(price)}</b>`;
     btn.disabled = maxed;
     if (!maxed) btn.addEventListener('click', () => buyUpgrade(kind));
     row.append(info, pips, btn);
@@ -519,12 +525,12 @@ function renderAtelier() {
   const clean = car.health >= 99.5;
   setText(els.atelierRepairInfo, `Carrosserie : ${Math.round(car.health)} %`);
   els.btnAtelierRepair.disabled = clean;
-  els.btnAtelierRepair.innerHTML = clean ? 'Comme neuf ✓' : `Réparer <b>${formatMoney(repairCost)}</b>`;
+  els.btnAtelierRepair.innerHTML = clean ? 'Comme neuf ✓' : cheatActive('money') ? 'Réparer <b>Offert</b>' : `Réparer <b>${formatMoney(repairCost)}</b>`;
 }
 function buyPaint(c) {
   const car = workshop.car; if (!car) return;
   if (car.paintColor === c.hex) { audio.uiClick(); return; }
-  if (money < ATELIER_PAINT_PRICE) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(ATELIER_PAINT_PRICE - money)} pour cette peinture.`, 'bad'); return; }
+  if (!cheatActive('money') && money < ATELIER_PAINT_PRICE) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(ATELIER_PAINT_PRICE - money)} pour cette peinture.`, 'bad'); return; }
   addMoney(-ATELIER_PAINT_PRICE, false);
   car.setPaintColor(c.hex);
   audio.pickup();
@@ -537,7 +543,7 @@ function buyUpgrade(kind) {
   const lv = car.tuning[kind] || 0;
   if (lv >= 2) return;
   const price = cfg.prices[lv];
-  if (money < price) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(price - money)} pour améliorer ${cfg.label}.`, 'bad'); return; }
+  if (!cheatActive('money') && money < price) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(price - money)} pour améliorer ${cfg.label}.`, 'bad'); return; }
   addMoney(-price, false);
   car.tuning[kind] = lv + 1;
   if (kind === 'nitro') car.nitro = 1;
@@ -549,7 +555,7 @@ function buyRepair() {
   const car = workshop.car; if (!car) return;
   if (car.health >= 99.5) return;
   const cost = Math.max(60, Math.round((100 - car.health) * 5));
-  if (money < cost) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(cost - money)} pour la réparation.`, 'bad'); return; }
+  if (!cheatActive('money') && money < cost) { audio.uiClick(); atelierMsg(`Il manque ${formatMoney(cost - money)} pour la réparation.`, 'bad'); return; }
   addMoney(-cost, false);
   car.repair();
   audio.pickup();
@@ -1076,6 +1082,7 @@ function createPickups() {
   }
 }
 function addMoney(n, bump = true) {
+  if (n < 0 && cheatActive('money')) return;
   money = Math.max(0, money + n);
   save.money = money;
   writeSave();
@@ -1167,6 +1174,7 @@ function clearInputState() {
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
+    if (!els.cheatModal.classList.contains('hidden')) { closeCheatPanel(); return; }
     if (confirmNewOpen) { closeNewConfirm(); return; }
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
     if (workshop.open) { closeAtelier(); return; }
@@ -1348,7 +1356,7 @@ function updatePlayerOnFoot(dt) {
   if (len > 1) { ix /= len; iz /= len; len = 1; }
   const aiming = !isTouch && mouse.right;
   const sprint = (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchState.sprint) && !aiming;
-  const targetSpeed = len < 0.05 ? 0 : aiming ? 2.3 : sprint ? 6.3 : 3.6;
+  const targetSpeed = len < 0.05 ? 0 : (aiming ? 2.3 : sprint ? 6.3 : 3.6) * (cheatActive('speed') ? 1.9 : 1);
   const fX = Math.sin(lookYaw), fZ = Math.cos(lookYaw);
   const rX = -Math.cos(lookYaw), rZ = Math.sin(lookYaw);
   let mx = fX * iz + rX * ix, mz = fZ * iz + rZ * ix;
@@ -1359,7 +1367,7 @@ function updatePlayerOnFoot(dt) {
   player.vz += (mz * targetSpeed - player.vz) * k;
 
   if (jumpQueued) {
-    if (player.onGround) { player.vy = 5.7; player.onGround = false; audio.jump(); }
+    if (player.onGround) { player.vy = 5.7 * (cheatActive('jump') ? 2.05 : 1); player.onGround = false; audio.jump(); }
     jumpQueued = false;
   }
   if (!player.onGround) {
@@ -1405,6 +1413,7 @@ function updatePlayerOnFoot(dt) {
 function startReload() {
   if (currentCar || reload) return;
   const wi = player.weapon, w = WEAPONS[wi];
+  if (cheatActive('ammo')) { ammo[wi] = w.mag; reload = null; updateWeaponHUD(); return; }
   if (ammo[wi] >= w.mag) return;
   if (reserve[wi] <= 0) {
     if (emptyCooldown <= 0) { emptyCooldown = 0.8; toast('Plus de munitions de réserve.', 'bad', 1700); audio.uiClick(); }
@@ -1542,12 +1551,15 @@ function checkFiringNearPolice() {
 function tryFire() {
   if (mode !== 'playing' || currentCar || reload || fireCooldown > 0 || switchCooldown > 0) return;
   const wi = player.weapon, w = WEAPONS[wi];
+  if (ammo[wi] <= 0 && cheatActive('ammo')) ammo[wi] = w.mag;
   if (ammo[wi] <= 0) {
     if (reserve[wi] > 0) startReload();
     else if (emptyCooldown <= 0) { emptyCooldown = 0.8; audio.uiClick(); toast('Plus de munitions pour cette arme.', 'bad', 1700); }
     return;
   }
-  fireCooldown = w.rate; ammo[wi]--; aimTimer = 1.4;
+  fireCooldown = w.rate * (cheatActive('rapid') ? 0.4 : 1);
+  if (!cheatActive('ammo')) ammo[wi]--;
+  aimTimer = 1.4;
   audio.gunshot(w.sound);
   const fwd = computeLookDir(lookYaw, lookPitch, new THREE.Vector3());
   const upW = new THREE.Vector3(0, 1, 0);
@@ -1585,7 +1597,7 @@ function tryFire() {
   }
   fx.muzzle(from.x, from.y, from.z, hx, hz);
   playerHuman.recoil();
-  lookPitch = clamp(lookPitch - w.kick * (aimingNow ? 0.7 : 1), -0.6, 0.95);
+  lookPitch = clamp(lookPitch - w.kick * (aimingNow ? 0.7 : 1) * (cheatActive('rapid') ? 0.5 : 1), -0.6, 0.95);
   shake = Math.max(shake, w.id === 'shotgun' ? 0.22 : w.id === 'smg' ? 0.035 : 0.07);
   pulseClass(els.crosshair, 'firing', 90);
   if (anyHit) showHitmarker(anyKill);
@@ -1598,7 +1610,7 @@ function tryFire() {
 /* Player damage & vehicles                                            */
 /* ------------------------------------------------------------------ */
 function damagePlayer(amount, sourceX, sourceZ, reason = '') {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || cheatActive('health')) return;
   let dmg = amount;
   if (player.armor > 0) { const a = Math.min(player.armor, dmg * 0.7); player.armor -= a; dmg -= a; }
   player.health = Math.max(0, player.health - dmg);
@@ -1766,7 +1778,7 @@ function updatePrompt() {
 /* Wanted level, police, wrecks                                        */
 /* ------------------------------------------------------------------ */
 function addWanted(n, reason) {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || cheatActive('police')) return;
   const prev = wanted.stars;
   wanted.stars = clamp(wanted.stars + n, 0, 5);
   wanted.flash = 1.4; wanted.evade = 0; wanted.spawnTimer = Math.min(wanted.spawnTimer, 0.4);
@@ -1872,6 +1884,7 @@ function copShoot(ped, dist) {
 
 function handleWreck(car) {
   if (!car || car.exploded) return;
+  if (car === currentCar && cheatActive('car')) { car.health = 100; car.wrecked = false; return; }
   const wasPlayerCar = car === currentCar;
   car.exploded = true; car.wrecked = true; car.wreckTimer = 0; car.driver = null; car.passengers = 0; car.retiring = false;
   car.aiMode = 'wreck'; car.ai = null; car.vx *= 0.3; car.vz *= 0.3;
@@ -2291,18 +2304,19 @@ function refreshWantedHUD() {
 }
 function updateWeaponHUD() {
   const wi = player.weapon, w = WEAPONS[wi];
+  const infAmmo = cheatActive('ammo');
   setText(els.weaponName, w.name);
-  setText(els.ammoCurrent, String(ammo[wi]));
-  setText(els.ammoReserve, String(reserve[wi]));
-  els.weaponAmmoRow.classList.toggle('low', ammo[wi] <= Math.max(1, Math.floor(w.mag * 0.25)));
-  setText(els.reloadLabel, reload ? 'RECHARGEMENT' : ammo[wi] === 0 ? 'À RECHARGER' : '');
+  setText(els.ammoCurrent, infAmmo ? '∞' : String(ammo[wi]));
+  setText(els.ammoReserve, infAmmo ? '∞' : String(reserve[wi]));
+  els.weaponAmmoRow.classList.toggle('low', !infAmmo && ammo[wi] <= Math.max(1, Math.floor(w.mag * 0.25)));
+  setText(els.reloadLabel, reload ? 'RECHARGEMENT' : (!infAmmo && ammo[wi] === 0) ? 'À RECHARGER' : '');
   els.weaponCard.classList.toggle('reloading', !!reload);
   setWidth(els.reloadBar, reload ? (1 - reload.t / reload.total) * 100 : 0);
   els.crosshair.classList.toggle('reloading', !!reload);
   els.crosshair.classList.toggle('aiming', !isTouch && mouse.right && !currentCar);
 }
 function updateHUD(dt) {
-  setText(els.money, formatMoney(money));
+  setText(els.money, moneyText());
   const totalMin = Math.floor(world.time * 60);
   setText(els.clock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)}`);
   const hp = clamp(player.health, 0, 100);
@@ -2333,7 +2347,7 @@ function updateHUD(dt) {
     setWidth(els.nitroBar, clamp(car.nitro, 0, 1) * 100);
     els.nitroRow.classList.toggle('active', !!car.boosting);
     els.nitroRow.classList.toggle('empty', !!car.nitroEmpty && !car.boosting);
-    setText(els.nitroHint, car.boosting ? 'EN BOOST' : car.nitroEmpty ? 'RECHARGE' : 'MAJ');
+    setText(els.nitroHint, car.boosting ? 'EN BOOST' : cheatActive('nitro') ? '∞' : car.nitroEmpty ? 'RECHARGE' : 'MAJ');
   }
   const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
   setText(els.weatherChip, `${winfo.icon} ${winfo.label}`);
@@ -2673,6 +2687,7 @@ function updateAudioAndRegen(dt) {
 }
 
 function updateGameplay(dt) {
+  applyCheatEffects();
   updateWeaponTimers(dt);
   if (currentCar) {
     const car = currentCar;
@@ -2714,6 +2729,7 @@ function updateGameplay(dt) {
   const radarHit = radars.update(dt, currentCar, gameClock);
   if (radarHit) onRadarHit(radarHit);
   updateSimulationAI(dt, false);
+  applyCheatEffects();
   if (mode !== 'playing') return;
   updateWanted(dt);
   if (mode !== 'playing') return;
@@ -2739,7 +2755,7 @@ function beginFade(style, kicker, title, sub, duration, cb) {
   mode = 'transition';
   transitionTimer = duration; transitionCallback = cb; fadeOutActive = false;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
-  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.touch.classList.add('hidden');
+  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; els.touch.classList.add('hidden');
   setText(els.fadeKicker, kicker); setText(els.fadeTitle, title); setText(els.fadeSub, sub);
   els.fade.className = style; void els.fade.offsetWidth; els.fade.classList.add('show');
 }
@@ -2800,6 +2816,167 @@ function busted() {
     respawnPlayer(SPOTS.police, 50);
     toast('Libéré du commissariat.', 'info', 2800);
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Mode triche secret : code NOVATRICHE, options sélectionnables       */
+/* ------------------------------------------------------------------ */
+const CHEAT_CODE = 'NOVATRICHE';
+const CHEATS = [
+  { id: 'money', label: 'Argent illimité' },
+  { id: 'health', label: 'Vie illimitée' },
+  { id: 'ammo', label: 'Munitions illimitées' },
+  { id: 'nitro', label: 'NOS illimité' },
+  { id: 'car', label: 'Voiture indestructible' },
+  { id: 'police', label: 'Police ignorée' },
+  { id: 'speed', label: 'Course éclair' },
+  { id: 'jump', label: 'Super saut' },
+  { id: 'rapid', label: 'Tir rapide' },
+];
+const cheat = {
+  enabled: false,
+  options: Object.fromEntries(CHEATS.map((c) => [c.id, false])),
+  buffer: '', lastKey: 0, resumeOnClose: false,
+  tapsBrand: [], tapsPause: [],
+};
+function cheatActive(id) { return cheat.enabled && cheat.options[id] === true; }
+function cheatCount() { return cheat.enabled ? CHEATS.reduce((n, c) => n + (cheat.options[c.id] ? 1 : 0), 0) : 0; }
+function moneyText() { return cheatActive('money') ? '$∞' : formatMoney(money); }
+
+function applyCheatEffects() {
+  if (!cheat.enabled) return;
+  if (cheat.options.health) player.health = player.maxHealth;
+  if (cheat.options.ammo) {
+    for (let i = 0; i < WEAPONS.length; i++) if (ammo[i] <= 0) ammo[i] = WEAPONS[i].mag;
+  }
+  if (cheat.options.nitro && currentCar) { currentCar.nitro = 1; currentCar.nitroEmpty = false; }
+  if (cheat.options.car && currentCar) {
+    if (currentCar.health < 100 || currentCar.wrecked) { currentCar.health = 100; currentCar.wrecked = false; currentCar.exploded = false; }
+  }
+  if (cheat.options.police && wanted.stars > 0) clearWanted(true);
+}
+function applyCheatInstant() {
+  if (cheatActive('health')) player.health = player.maxHealth;
+  if (cheatActive('ammo')) {
+    reload = null;
+    for (let i = 0; i < WEAPONS.length; i++) if (ammo[i] <= 0) ammo[i] = WEAPONS[i].mag;
+  }
+  if (cheatActive('nitro') && currentCar) { currentCar.nitro = 1; currentCar.nitroEmpty = false; }
+  if (cheatActive('car') && currentCar) { currentCar.health = 100; currentCar.wrecked = false; currentCar.exploded = false; }
+  if (cheatActive('police') && (wanted.stars > 0 || copCars.some((c) => c !== currentCar && !c.retiring) || copsFoot.some((p) => p.retireT === undefined))) clearWanted(true);
+  updateWeaponHUD();
+  if (mode === 'playing' || mode === 'paused') { updateHUD(0); updatePauseStats(); }
+  updateCheatUI();
+}
+function updateCheatUI() {
+  if (!els.cheatGrid) return;
+  const count = cheatCount();
+  els.btnCheatMaster.classList.toggle('on', cheat.enabled);
+  els.btnCheatMaster.setAttribute('aria-pressed', cheat.enabled ? 'true' : 'false');
+  setText(els.cheatMasterLabel, cheat.enabled ? `Activé · ${count} option${count > 1 ? 's' : ''}` : 'Désactivé');
+  for (const item of els.cheatGrid.querySelectorAll('.cheat-item')) {
+    const on = cheatActive(item.dataset.cheat);
+    item.classList.toggle('on', on);
+    item.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  setText(els.cheatSummary, cheat.enabled ? `Mode triche actif · ${count} option${count > 1 ? 's' : ''}` : 'Aucune triche active');
+  els.cheatSummary.classList.toggle('off', !cheat.enabled);
+  const show = cheat.enabled;
+  els.cheatChip.classList.toggle('hidden', !show);
+  els.menuCheatChip.classList.toggle('hidden', !show);
+  els.pauseCheatTag.classList.toggle('hidden', !show);
+  setText(els.cheatChipCount, String(count));
+  setText(els.menuCheatChipCount, String(count));
+  els.pauseCheatTag.textContent = `MODE TRICHE · ${count}`;
+  document.body.classList.toggle('cheating', show);
+}
+function setCheatMaster(on) {
+  if (on) {
+    cheat.enabled = true;
+    if (!CHEATS.some((c) => cheat.options[c.id])) { cheat.options.money = true; cheat.options.health = true; }
+  } else {
+    cheat.enabled = false;
+    for (const c of CHEATS) cheat.options[c.id] = false;
+  }
+  applyCheatInstant();
+}
+function toggleCheatOption(id) {
+  if (!CHEATS.some((c) => c.id === id)) return;
+  if (!cheat.enabled) {
+    for (const c of CHEATS) cheat.options[c.id] = false;
+    cheat.enabled = true;
+    cheat.options[id] = true;
+  } else {
+    cheat.options[id] = !cheat.options[id];
+    if (!CHEATS.some((c) => cheat.options[c.id])) cheat.enabled = false;
+  }
+  applyCheatInstant();
+}
+function openCheatPanel() {
+  if (!els.cheatModal.classList.contains('hidden')) return;
+  if (mode === 'playing') {
+    if (fadeOutActive) return;
+    if (workshop.open) closeAtelier();
+    cheat.resumeOnClose = true;
+    pauseGame();
+    if (mode !== 'paused') { cheat.resumeOnClose = false; return; }
+  } else if (mode !== 'paused' && mode !== 'menu') return;
+  if (!els.controlsModal.classList.contains('hidden')) closeControlsModal();
+  if (!els.confirmNew.classList.contains('hidden')) closeNewConfirm();
+  els.cheatModal.classList.remove('hidden');
+  cheat.buffer = '';
+  audio.init();
+  audio.radioBlip();
+  updateCheatUI();
+}
+function closeCheatPanel() {
+  if (els.cheatModal.classList.contains('hidden')) return;
+  els.cheatModal.classList.add('hidden');
+  audio.uiClick();
+  if (cheat.resumeOnClose) {
+    cheat.resumeOnClose = false;
+    if (mode === 'paused') resumeGame(false);
+  }
+}
+function onCheatKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const k = typeof e.key === 'string' ? e.key.toUpperCase() : '';
+  if (k.length !== 1 || k < 'A' || k > 'Z') return;
+  const now = performance.now();
+  if (now - cheat.lastKey > 4000) cheat.buffer = '';
+  cheat.lastKey = now;
+  const next = cheat.buffer + k;
+  if (CHEAT_CODE.startsWith(next)) {
+    cheat.buffer = next;
+    if (next === CHEAT_CODE) {
+      cheat.buffer = '';
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!els.cheatModal.classList.contains('hidden')) closeCheatPanel(); else openCheatPanel();
+    } else if (next.length >= 2) {
+      // Début du code secret en cours : les commandes du jeu ne réagissent pas.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    return;
+  }
+  let suffix = '';
+  for (let i = 1; i < next.length; i++) {
+    const part = next.slice(i);
+    if (CHEAT_CODE.startsWith(part)) { suffix = part; break; }
+  }
+  cheat.buffer = suffix;
+  if (suffix.length >= 2) { e.preventDefault(); e.stopImmediatePropagation(); }
+}
+window.addEventListener('keydown', onCheatKey, true);
+function cheatTap(list) {
+  const now = performance.now();
+  list.push(now);
+  while (list.length && now - list[0] > 5000) list.shift();
+  if (list.length >= 7) {
+    list.length = 0;
+    if (!els.cheatModal.classList.contains('hidden')) closeCheatPanel(); else openCheatPanel();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2887,10 +3064,10 @@ function refreshMenuUI() {
   setText(els.menuProgressText, canContinue
     ? (save.missionIndex >= 4 ? 'Histoire terminée · mode libre débloqué' : `Histoire : contrat ${pad2(Math.min(4, save.missionIndex + 1))} sur 04`)
     : 'Lancez une partie pour écrire votre légende');
-  updateSoundUI(); updateFullscreenUI();
+  updateSoundUI(); updateFullscreenUI(); updateCheatUI();
 }
 function updatePauseStats() {
-  setText(els.pauseMoney, formatMoney(money));
+  setText(els.pauseMoney, moneyText());
   setText(els.pauseMission, missionIndex >= 4 ? 'Libre' : `${pad2(Math.min(4, missionIndex + 1))} / 04`);
   setText(els.pauseMissionSub, CONTRACT_TITLES[Math.min(missionIndex, 4)]);
   setText(els.pauseWanted, wanted.stars > 0 ? '★'.repeat(wanted.stars) + '☆'.repeat(5 - wanted.stars) : 'Aucune');
@@ -2904,8 +3081,8 @@ function updatePauseStats() {
   const totalMin = Math.floor(world.time * 60);
   setText(els.pauseClock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)}`);
   setText(els.pauseVehicle, currentCar ? currentCar.label : 'À pied');
-  setText(els.pauseFooterState, `Partie sauvegardée · ${formatMoney(money)}`);
-  updateSoundUI(); updateFullscreenUI();
+  setText(els.pauseFooterState, `Partie sauvegardée · ${moneyText()}`);
+  updateSoundUI(); updateFullscreenUI(); updateCheatUI();
 }
 function openControlsModal() { els.controlsModal.classList.remove('hidden'); }
 function closeControlsModal() { els.controlsModal.classList.add('hidden'); }
@@ -2960,7 +3137,7 @@ function startGame(fresh = false) {
   playerHuman.root.position.set(player.pos.x, player.pos.y, player.pos.z); playerHuman.root.rotation.set(0, player.heading, 0);
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   // screens
-  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); confirmNewOpen = false; hideLockHint();
+  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; confirmNewOpen = false; hideLockHint();
   els.menu.classList.add('leaving');
   setTimeout(() => { if (mode !== 'menu') els.menu.classList.add('hidden'); els.menu.classList.remove('leaving'); }, 620);
   els.controlsHint.classList.remove('dim');
@@ -2987,7 +3164,7 @@ function gotoMenu() {
   cleanupCops(); cleanupMissionEntities(); markers.clear();
   activeMission = null; missionCooldown = 0; holdProgress = 0; transitionCallback = null; fadeOutActive = false; transitionTimer = 0;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
-  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); confirmNewOpen = false; els.touch.classList.add('hidden');
+  els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; confirmNewOpen = false; els.touch.classList.add('hidden');
   els.fade.className = ''; els.hud.classList.add('hidden');
   els.menu.classList.remove('hidden', 'leaving');
   playerLight.intensity = 0;
@@ -3043,6 +3220,16 @@ els.btnPauseSound.addEventListener('click', () => { if (!soundMuted) audio.uiCli
 els.btnFullscreen.addEventListener('click', () => { audio.init(); audio.uiClick(); toggleFullscreen(); });
 els.btnPauseFullscreen.addEventListener('click', () => { audio.uiClick(); toggleFullscreen(); });
 document.addEventListener('fullscreenchange', updateFullscreenUI);
+els.btnCheatMaster.addEventListener('click', () => { audio.init(); audio.uiClick(); setCheatMaster(!cheat.enabled); });
+for (const item of els.cheatGrid.querySelectorAll('.cheat-item')) item.addEventListener('click', () => { audio.init(); audio.uiClick(); toggleCheatOption(item.dataset.cheat); });
+els.btnCheatAllOff.addEventListener('click', () => { audio.uiClick(); if (cheat.enabled) setCheatMaster(false); });
+els.btnCheatClose.addEventListener('click', closeCheatPanel);
+els.btnCloseCheats.addEventListener('click', closeCheatPanel);
+els.cheatModal.addEventListener('pointerdown', (e) => { if (e.target === els.cheatModal) closeCheatPanel(); });
+const brandMark = els.menu.querySelector('.brand-mark');
+if (brandMark) brandMark.addEventListener('click', () => cheatTap(cheat.tapsBrand));
+const pauseBrandTitle = els.pause.querySelector('.pause-brand h2');
+if (pauseBrandTitle) pauseBrandTitle.addEventListener('click', () => cheatTap(cheat.tapsPause));
 els.btnQuality.addEventListener('click', () => { audio.init(); audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
 els.btnPauseQuality.addEventListener('click', () => { audio.uiClick(); applyQuality(quality === 'high' ? 'perf' : 'high'); });
 els.btnPauseWeather.addEventListener('click', () => { audio.uiClick(); cycleWeatherSetting(); });
@@ -3176,6 +3363,15 @@ window.__nova = {
   look(yaw, pitch) { lookYaw = Number(yaw) || 0; if (Number.isFinite(pitch)) lookPitch = clamp(pitch, -0.4, 1.0); snapActiveCamera(); },
   setTime(h) { world.setTime(h); },
   setWeather(mode, instant = true) { weather.setMode(mode, { instant, silent: false }); updateWeatherUI(); },
+  cheat: {
+    open: openCheatPanel, close: closeCheatPanel,
+    enable(on) { setCheatMaster(!!on); },
+    toggle(id) { toggleCheatOption(id); },
+    active(id) { return cheatActive(id); },
+    get state() {
+      return { enabled: cheat.enabled, count: cheatCount(), options: { ...cheat.options }, money, moneyLabel: moneyText(), health: player.health, armor: player.armor, ammo: [...ammo], reserve: [...reserve], nitro: currentCar ? +currentCar.nitro.toFixed(3) : null, carHealth: currentCar ? currentCar.health : null, wanted: wanted.stars, reloading: !!reload };
+    },
+  },
   cycleWeather() { cycleWeatherSetting(); },
   openAtelier(car) { const target = car || findWorkshopCar() || cars.find((c) => c !== currentCar && !c.wrecked && c.group.visible); if (target) openAtelier(target); },
   closeAtelier() { closeAtelier(); },
@@ -3234,6 +3430,7 @@ updateWeaponHUD();
 updateRadioHUD();
 refreshMenuUI();
 updateFullscreenUI();
+updateCheatUI();
 updateControlsHint();
 if (isTouch) document.body.classList.add('touch');
 requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(loop); });
