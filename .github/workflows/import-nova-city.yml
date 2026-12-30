@@ -1,0 +1,27 @@
+name: import-nova-city
+on:
+  push:
+    paths:
+      - '.github/workflows/import-nova-city.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger et verifier
+        run: |
+          curl -fsSL -o /tmp/nova.zip "https://tmpfiles.org/dl/1798664769.c1cc733184e5452f/wveIwcDAn7Dm/nova-city-source.zip"
+          echo "5bde684e6b6f24ca632fa74d22efb45deb4c5508b5e3b55623fbee1bc88f8e8f  /tmp/nova.zip" | sha256sum -c -
+          rm -rf src
+          unzip -o -q /tmp/nova.zip -d .
+      - name: Commit
+        run: |
+          git rm -q .github/workflows/import-nova-city.yml
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -q -m "Ajoute la supercar Zentoro V12 (modèle 3D original)"
+          git push
