@@ -23,6 +23,7 @@
           <div class="mp-row"><span id="missionProgressText"></span><span id="missionProgressValue"></span></div>
           <div class="mp-bar"><i id="missionProgressBar"></i></div>
         </div>
+        <div class="mission-distance hidden" id="missionDistance"><i></i><span id="missionDistanceText">Objectif · 0 m</span></div>
       </div>
 
       <div class="top-right">
@@ -42,6 +43,10 @@
       </div>
 
       <div class="bottom-left">
+        <div class="hud-quick" aria-label="Accès rapides">
+          <button id="btnHudMap" type="button" aria-label="Ouvrir la carte de l'île"><b>Carte</b><span>M</span></button>
+          <button id="btnHudPause" type="button" aria-label="Mettre le jeu en pause"><b>Pause</b><span>P</span></button>
+        </div>
         <div class="minimap-wrap" id="minimapWrap">
           <canvas id="minimap" width="440" height="440"></canvas>
           <div class="minimap-scan"></div>
@@ -160,7 +165,7 @@
             <span class="chip">4 contrats</span>
             <span class="chip">12 fragments</span>
             <span class="chip cheat-menu-chip hidden" id="menuCheatChip"><i class="dot"></i>Mode triche <b id="menuCheatChipCount">2</b></span>
-            <span class="chip version">v1.4</span>
+            <span class="chip version">v1.5</span>
           </div>
         </header>
 
@@ -282,6 +287,7 @@
               <span><kbd>F</kbd> véhicule</span>
               <span><kbd>E</kbd> atelier</span>
               <span><kbd>T</kbd> météo</span>
+              <span><kbd>M</kbd> carte</span>
               <span><kbd>Échap</kbd> reprendre</span>
             </div>
           </section>
@@ -292,6 +298,10 @@
               <button id="btnRestartMission" class="btn btn-ghost">
                 <i class="btn-ico">↺</i>
                 <span class="btn-copy"><span class="btn-title">Recommencer le contrat</span><small>Réinitialise l'objectif en cours</small></span>
+              </button>
+              <button id="btnPauseMap" class="btn btn-ghost">
+                <i class="btn-ico">◎</i>
+                <span class="btn-copy"><span class="btn-title">Carte de l'île</span><small>Repères, objectif et cristaux proches</small></span>
               </button>
               <button id="btnPauseControls" class="btn btn-ghost">
                 <i class="btn-ico">⌨</i>
@@ -413,6 +423,52 @@
       </div>
     </div>
 
+    <!-- ================= CARTE DE L'ÎLE ================= -->
+    <div id="mapModal" class="modal map-modal hidden">
+      <div class="modal-card map-card" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+        <button class="modal-close" id="btnCloseMap" aria-label="Fermer la carte">✕</button>
+        <div class="map-head">
+          <div>
+            <div class="kicker"><i></i> NAVIGATION · ÎLE DE NOVA</div>
+            <h2 id="mapTitle">Carte de <span>l'île</span></h2>
+          </div>
+          <div class="map-head-zone">
+            <span>ZONE ACTUELLE</span>
+            <b id="mapZone">NOVA CITY</b>
+            <small id="mapClock">17:36 · Éclaircies</small>
+          </div>
+        </div>
+        <div class="map-layout">
+          <div class="map-canvas-wrap">
+            <canvas id="mapCanvas" width="1200" height="1200"></canvas>
+            <span class="map-north">N</span>
+          </div>
+          <aside class="map-side">
+            <div class="map-stats">
+              <div><span>OBJECTIF</span><b id="mapObjective">Explorer l'île</b></div>
+              <div><span>FRAGMENTS</span><b id="mapFragments">0 / 12</b></div>
+              <div><span>RADARS</span><b id="mapRadars">0 flash</b></div>
+              <div><span>CONTRAT</span><b id="mapContract">01 / 04</b></div>
+            </div>
+            <div class="map-legend" aria-label="Légende de la carte">
+              <h3>LÉGENDE</h3>
+              <div class="map-legend-grid">
+                <span><i class="lg-player"></i>Vous</span>
+                <span><i class="lg-objective"></i>Objectif</span>
+                <span><i class="lg-atelier">A</i>Atelier Nova</span>
+                <span><i class="lg-radar"></i>Radar</span>
+                <span><i class="lg-fragment"></i>Fragment proche</span>
+                <span id="legendPolice" class="hidden"><i class="lg-police"></i>Police</span>
+                <span id="legendRally" class="hidden"><i class="lg-rally">R</i>Départ rallye</span>
+              </div>
+            </div>
+            <p class="map-hint">Les cristaux non collectés apparaissent sur la carte à moins de 90 m. Les fragments déjà pris restent visibles en transparence.</p>
+            <button id="btnMapClose" class="at-btn primary">Fermer la carte</button>
+          </aside>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= CONTROLS MODAL ================= -->
     <div id="controlsModal" class="modal hidden">
       <div class="modal-card">
@@ -433,6 +489,8 @@
             <div><kbd>Molette</kbd><span>Arme suivante</span></div>
             <div><kbd>F</kbd><span>Entrer dans un véhicule</span></div>
             <div><kbd>E</kbd><span>Interagir / Atelier Nova (au garage)</span></div>
+            <div><kbd>M</kbd><span>Carte de l'île</span></div>
+            <div><kbd>P</kbd><span>Mettre en pause / reprendre</span></div>
           </div>
           <div class="control-group">
             <h3>En véhicule</h3>
@@ -445,6 +503,7 @@
             <div><kbd>R</kbd><span>Station radio suivante</span></div>
             <div><kbd>T</kbd><span>Changer la météo</span></div>
             <div><kbd>H</kbd><span>Klaxon</span></div>
+            <div><kbd>M</kbd><span>Carte de l'île</span></div>
             <div class="control-note">Le frein à main réduit l'adhérence : enchaînez les dérapages pour gagner l'argent du style. La pluie rend la route glissante.</div>
           </div>
           <div class="control-group">
@@ -456,10 +515,11 @@
             <div><kbd>COURIR · SAUT</kbd><span>Actions à pied</span></div>
             <div><kbd>GAZ · FREIN · DÉRAP. · NOS</kbd><span>Conduite et nitro</span></div>
             <div><kbd>ARME</kbd><span>Changer d'arme à pied</span></div>
+            <div><kbd>CARTE · PAUSE</kbd><span>Au-dessus de la mini-carte</span></div>
             <div class="control-note">Sur ordinateur, ZQSD et WASD fonctionnent tous les deux.</div>
           </div>
         </div>
-        <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> pour mettre le jeu en pause à tout moment.</div>
+        <div class="modal-foot">Appuyez sur <kbd>Échap</kbd> ou <kbd>P</kbd> pour mettre le jeu en pause. <kbd>M</kbd> ouvre la carte de l'île.</div>
       </div>
     </div>
 

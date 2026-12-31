@@ -61,6 +61,11 @@ const els = {
   pauseMissionSub: $('pauseMissionSub'), pauseFooterState: $('pauseFooterState'),
   btnPauseSound: $('btnPauseSound'), pauseSoundLabel: $('pauseSoundLabel'), btnPauseFullscreen: $('btnPauseFullscreen'), pauseFullscreenLabel: $('pauseFullscreenLabel'),
   atelierPaintPrice: $('atelierPaintPrice'),
+  missionDistance: $('missionDistance'), missionDistanceText: $('missionDistanceText'),
+  btnHudMap: $('btnHudMap'), btnHudPause: $('btnHudPause'), btnPauseMap: $('btnPauseMap'),
+  mapModal: $('mapModal'), btnCloseMap: $('btnCloseMap'), btnMapClose: $('btnMapClose'), mapCanvas: $('mapCanvas'),
+  mapZone: $('mapZone'), mapClock: $('mapClock'), mapObjective: $('mapObjective'), mapFragments: $('mapFragments'),
+  mapRadars: $('mapRadars'), mapContract: $('mapContract'), legendPolice: $('legendPolice'), legendRally: $('legendRally'),
   cheatModal: $('cheatModal'), btnCloseCheats: $('btnCloseCheats'), btnCheatClose: $('btnCheatClose'), btnCheatMaster: $('btnCheatMaster'),
   cheatMasterLabel: $('cheatMasterLabel'), cheatGrid: $('cheatGrid'), cheatSummary: $('cheatSummary'), btnCheatAllOff: $('btnCheatAllOff'),
   cheatChip: $('cheatChip'), cheatChipCount: $('cheatChipCount'), menuCheatChip: $('menuCheatChip'), menuCheatChipCount: $('menuCheatChipCount'),
@@ -1175,11 +1180,27 @@ window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (code === 'Escape') {
     if (!els.cheatModal.classList.contains('hidden')) { closeCheatPanel(); return; }
+    if (mapPanel.open) { closeMapPanel(); return; }
     if (confirmNewOpen) { closeNewConfirm(); return; }
     if (!els.controlsModal.classList.contains('hidden')) { closeControlsModal(); return; }
     if (workshop.open) { closeAtelier(); return; }
     if (mode === 'playing') pauseGame();
     else if (mode === 'paused') resumeGame(false);
+    return;
+  }
+  if (code === 'KeyM') {
+    if (!els.cheatModal.classList.contains('hidden') || confirmNewOpen) return;
+    if (mapPanel.open) { closeMapPanel(); return; }
+    if ((mode === 'playing' || mode === 'paused') && els.controlsModal.classList.contains('hidden') && !workshop.open) {
+      e.preventDefault();
+      openMapPanel();
+    }
+    return;
+  }
+  if (code === 'KeyP') {
+    if (!els.cheatModal.classList.contains('hidden') || mapPanel.open || confirmNewOpen || !els.controlsModal.classList.contains('hidden')) return;
+    if (mode === 'playing' && !workshop.open) { e.preventDefault(); pauseGame(); }
+    else if (mode === 'paused') { e.preventDefault(); resumeGame(false); }
     return;
   }
   if (mode !== 'playing') return;
@@ -2315,6 +2336,17 @@ function updateWeaponHUD() {
   els.crosshair.classList.toggle('reloading', !!reload);
   els.crosshair.classList.toggle('aiming', !isTouch && mouse.right && !currentCar);
 }
+function updateMissionDistance() {
+  const m = activeMission && primaryMarker && markers.markers.includes(primaryMarker) ? primaryMarker : null;
+  const show = !!m && els.missionProgress.classList.contains('hidden');
+  els.missionDistance.classList.toggle('hidden', !show);
+  if (!show) return;
+  const f = m.follow;
+  const wx = f ? f.pos.x : m.group.position.x;
+  const wz = f ? f.pos.z : m.group.position.z;
+  const d = Math.hypot(wx - player.pos.x, wz - player.pos.z);
+  setText(els.missionDistanceText, `${m.label || 'Objectif'} · ${Math.round(d)} m`);
+}
 function updateHUD(dt) {
   setText(els.money, moneyText());
   const totalMin = Math.floor(world.time * 60);
@@ -2352,6 +2384,7 @@ function updateHUD(dt) {
   const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
   setText(els.weatherChip, `${winfo.icon} ${winfo.label}`);
   setText(els.zoneName, world.zoneName(player.pos.x, player.pos.z).toUpperCase());
+  updateMissionDistance();
   drawMinimap(dt);
 }
 
@@ -2496,6 +2529,19 @@ function drawMinimap(dt, force = false) {
     ctx.fillStyle = p.type === 'cash' ? '#ffc84a' : p.type === 'health' ? '#74f0a2' : p.type === 'armor' ? '#5ccfff' : '#ff9b45';
     ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
+  }
+  // fragments proches (moins de 90 m)
+  for (const f of fragmentObjs) {
+    if (f.taken) continue;
+    if (Math.hypot(f.x - px, f.z - pz) > 90) continue;
+    const [fx0, fy0] = posOf(f.x, f.z);
+    if (fx0 < 10 || fy0 < 10 || fx0 > S - 10 || fy0 > S - 10) continue;
+    const rr = 5 + Math.sin(gameClock * 5 + f.phase) * 1.4;
+    ctx.save(); ctx.translate(fx0, fy0); ctx.rotate(Math.PI / 4);
+    ctx.shadowColor = 'rgba(99,240,255,.9)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#a8fbff'; ctx.strokeStyle = 'rgba(4,12,18,.9)'; ctx.lineWidth = 2.4;
+    ctx.fillRect(-rr, -rr, rr * 2, rr * 2); ctx.strokeRect(-rr, -rr, rr * 2, rr * 2);
+    ctx.restore();
   }
   // atelier Nova & radars
   {
@@ -2756,6 +2802,7 @@ function beginFade(style, kicker, title, sub, duration, cb) {
   transitionTimer = duration; transitionCallback = cb; fadeOutActive = false;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; els.touch.classList.add('hidden');
+  els.mapModal.classList.add('hidden'); mapPanel.open = false; mapPanel.resumeOnClose = false;
   setText(els.fadeKicker, kicker); setText(els.fadeTitle, title); setText(els.fadeSub, sub);
   els.fade.className = style; void els.fade.offsetWidth; els.fade.classList.add('show');
 }
@@ -2912,8 +2959,207 @@ function toggleCheatOption(id) {
   }
   applyCheatInstant();
 }
+/* ------------------------------------------------------------------ */
+/* Carte de l'île                                                     */
+/* ------------------------------------------------------------------ */
+const mapPanel = { open: false, resumeOnClose: false };
+const MAP_LABELS = [
+  { text: 'NOVA CITY', x: 0, z: -8, size: 40, color: 'rgba(255,255,255,.94)', italic: true },
+  { text: 'MONT NOVA', x: 230, z: -868, size: 27, color: 'rgba(238,244,250,.92)' },
+  { text: 'OBSERVATOIRE', x: 242, z: -706, size: 17, color: 'rgba(205,226,240,.8)' },
+  { text: 'LAC MIROIR', x: -540, z: -560, size: 26, color: '#c6f2ff' },
+  { text: 'VILLAGE DU LAC', x: -452, z: -384, size: 17, color: 'rgba(242,228,198,.9)' },
+  { text: 'CAP DU PHARE', x: -840, z: 214, size: 21, color: 'rgba(255,218,204,.92)' },
+  { text: 'PARC ÉOLIEN', x: 640, z: -148, size: 20, color: 'rgba(255,230,168,.92)' },
+  { text: 'PLAGE DE NOVA', x: 110, z: 628, size: 24, color: 'rgba(255,232,190,.92)' },
+  { text: 'JETÉE', x: 36, z: 776, size: 16, color: 'rgba(255,232,190,.82)' },
+  { text: 'MONTS DU NORD', x: -300, z: -990, size: 20, color: 'rgba(220,232,240,.48)' },
+  { text: 'MONTS DE L’EST', x: 830, z: -430, size: 20, color: 'rgba(220,232,240,.48)' },
+  { text: 'CAMPAGNE SUD', x: -560, z: 380, size: 20, color: 'rgba(220,232,240,.44)' },
+];
+const mapToCanvas = (x, z) => [(x + MAP_EXT) * MAP_S, (z + MAP_EXT) * MAP_S];
+
+function updateMapUI() {
+  const totalMin = Math.floor(world.time * 60);
+  const winfo = WEATHER_INFO[weather.mode] || WEATHER_INFO.clear;
+  setText(els.mapZone, world.zoneName(player.pos.x, player.pos.z));
+  setText(els.mapClock, `${pad2(Math.floor(totalMin / 60) % 24)}:${pad2(totalMin % 60)} · ${winfo.label}`);
+  const m = primaryMarker && markers.markers.includes(primaryMarker) ? primaryMarker : null;
+  if (m) {
+    const f = m.follow;
+    const wx = f ? f.pos.x : m.group.position.x, wz = f ? f.pos.z : m.group.position.z;
+    setText(els.mapObjective, `${m.label || 'Objectif'} · ${Math.round(Math.hypot(wx - player.pos.x, wz - player.pos.z))} m`);
+  } else setText(els.mapObjective, 'Explorer l’île');
+  setText(els.mapFragments, `${fragments.size} / ${FRAG_TOTAL}`);
+  setText(els.mapRadars, `${radarStats.count} flash${radarStats.count > 1 ? 's' : ''}${radarStats.top > 0 ? ` · max ${radarStats.top} km/h` : ''}`);
+  setText(els.mapContract, missionIndex >= 4 ? 'Mode libre' : `${pad2(missionIndex + 1)} / 04`);
+  els.legendRally.classList.toggle('hidden', missionIndex < 4);
+  const cops = copCars.some((c) => c !== currentCar && !c.wrecked && !c.retiring) || copsFoot.some((p) => !p.isDead && p.retireT === undefined);
+  els.legendPolice.classList.toggle('hidden', !cops);
+}
+
+function drawIslandMap() {
+  const cv = els.mapCanvas;
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const S = cv.width, K = S / MAP_SIZE;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(mapBase, 0, 0, MAP_SIZE, MAP_SIZE, 0, 0, S, S);
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+  const P = mapToCanvas;
+  const drawTag = (text, x, y, color = 'rgba(255,255,255,.94)', size = 17) => {
+    ctx.font = `800 ${size}px "Arial Black", Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + 20, h = size * 1.55;
+    const rx = x - w / 2, ry = y - h / 2, rad = 8;
+    ctx.beginPath();
+    ctx.moveTo(rx + rad, ry); ctx.arcTo(rx + w, ry, rx + w, ry + h, rad);
+    ctx.arcTo(rx + w, ry + h, rx, ry + h, rad); ctx.arcTo(rx, ry + h, rx, ry, rad);
+    ctx.arcTo(rx, ry, rx + w, ry, rad); ctx.closePath();
+    ctx.fillStyle = 'rgba(4, 10, 16, 0.80)'; ctx.fill();
+    ctx.fillStyle = color; ctx.fillText(text, x, y + 1);
+  };
+  // noms des régions
+  ctx.lineJoin = 'round';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const lb of MAP_LABELS) {
+    const [x, y] = P(lb.x, lb.z);
+    ctx.font = `${lb.italic ? 'italic ' : ''}900 ${lb.size}px "Arial Black", Arial, sans-serif`;
+    ctx.lineWidth = lb.size * 0.22;
+    ctx.strokeStyle = 'rgba(3, 8, 13, 0.82)';
+    ctx.strokeText(lb.text, x, y);
+    ctx.fillStyle = lb.color;
+    ctx.fillText(lb.text, x, y);
+  }
+  // radars
+  for (const r of radars.radars) {
+    const [x, y] = P(r.x, r.z);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,179,71,.8)'; ctx.shadowBlur = 13;
+    ctx.fillStyle = '#ffb347'; ctx.strokeStyle = 'rgba(8,12,18,.95)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.rect(x - 12, y - 12, 24, 24); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  // atelier Nova
+  {
+    const [x, y] = P(SPOTS.garage.x, SPOTS.garage.z);
+    ctx.save();
+    ctx.shadowColor = 'rgba(57,213,255,.8)'; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.fillStyle = '#39d5ff'; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,13,20,.95)'; ctx.stroke();
+    ctx.fillStyle = '#06121d'; ctx.font = '900 28px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('A', x, y + 2);
+    ctx.restore();
+    drawTag('ATELIER', x, y + 43, 'rgba(180,240,255,.95)');
+  }
+  // départ du rallye (si aucun marqueur ne l'affiche déjà)
+  if (missionIndex >= 4 && !markers.markers.some((m) => m.id === 'rally')) {
+    const [x, y] = P(WORLD.RALLY.x, WORLD.RALLY.z);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,155,69,.8)'; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(x, y, 23, 0, Math.PI * 2); ctx.fillStyle = '#ff9b45'; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,13,20,.95)'; ctx.stroke();
+    ctx.fillStyle = '#17120a'; ctx.font = '900 26px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('R', x, y + 2);
+    ctx.restore();
+  }
+  // fragments : proches ou déjà collectés
+  for (const f of fragmentObjs) {
+    const [x, y] = P(f.x, f.z);
+    const near = !f.taken && Math.hypot(f.x - player.pos.x, f.z - player.pos.z) <= 90;
+    if (!f.taken && !near) continue;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+    const r = f.taken ? 11 : 15 + Math.sin(gameClock * 5 + f.phase) * 2.5;
+    if (!f.taken) { ctx.shadowColor = 'rgba(99,240,255,.95)'; ctx.shadowBlur = 20; }
+    ctx.fillStyle = f.taken ? 'rgba(99,240,255,.22)' : '#9afaff';
+    ctx.strokeStyle = f.taken ? 'rgba(99,240,255,.55)' : 'rgba(4,12,18,.95)';
+    ctx.lineWidth = f.taken ? 4 : 5;
+    ctx.fillRect(-r, -r, r * 2, r * 2); ctx.strokeRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
+    if (!f.taken) drawTag(f.name, x, y - 34, 'rgba(190,250,255,.96)', 16);
+  }
+  // police
+  const pulse = 0.5 + 0.5 * Math.sin(gameClock * 12);
+  const drawCopMark = (wx, wz) => {
+    const [x, y] = P(wx, wz);
+    ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2);
+    ctx.fillStyle = pulse > 0.5 ? '#ff4545' : '#3d8bff'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.stroke();
+  };
+  for (const c of copCars) if (!c.wrecked && c !== currentCar && !c.retiring) drawCopMark(c.pos.x, c.pos.z);
+  for (const p of copsFoot) if (!p.isDead && p.retireT === undefined) drawCopMark(p.pos.x, p.pos.z);
+  // marqueurs de mission / rallye
+  for (const m of markers.markers) {
+    if (m.minimap === false) continue;
+    const f = m.follow;
+    const wx = f ? f.pos.x : m.group.position.x, wz = f ? f.pos.z : m.group.position.z;
+    const [x, y] = P(wx, wz);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, 40 + Math.sin(gameClock * 4 + m.pulse) * 4, 0, Math.PI * 2);
+    ctx.strokeStyle = m.color; ctx.globalAlpha = 0.35; ctx.lineWidth = 7; ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = m.color; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(x, y, 27, 0, Math.PI * 2); ctx.fillStyle = m.color; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(5,9,14,.95)'; ctx.stroke();
+    ctx.fillStyle = '#0a0d12'; ctx.font = '900 32px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(m.icon || 'M', x, y + 2);
+    if (m.label) drawTag(m.label, x, y + 52, 'rgba(255,255,255,.95)', 17);
+    ctx.restore();
+  }
+  // joueur
+  const [px, py] = P(player.pos.x, player.pos.z);
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(Math.PI - (currentCar ? currentCar.heading : player.heading));
+  ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#091019'; ctx.lineWidth = 7;
+  ctx.beginPath();
+  if (currentCar) { ctx.moveTo(0, -46); ctx.lineTo(30, 30); ctx.lineTo(0, 17); ctx.lineTo(-30, 30); }
+  else { ctx.moveTo(0, -38); ctx.lineTo(24, 26); ctx.lineTo(0, 14); ctx.lineTo(-24, 26); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function openMapPanel() {
+  if (mapPanel.open) return;
+  if (!els.cheatModal.classList.contains('hidden')) return;
+  if (mode === 'playing') {
+    if (fadeOutActive) return;
+    if (workshop.open) closeAtelier();
+    if (!els.controlsModal.classList.contains('hidden')) closeControlsModal();
+    mapPanel.resumeOnClose = true;
+    pauseGame();
+    if (mode !== 'paused') { mapPanel.resumeOnClose = false; return; }
+  } else if (mode !== 'paused') return;
+  mapPanel.open = true;
+  els.mapModal.classList.remove('hidden');
+  audio.uiClick();
+  updateMapUI();
+  drawIslandMap();
+}
+function closeMapPanel() {
+  if (!mapPanel.open) return;
+  mapPanel.open = false;
+  els.mapModal.classList.add('hidden');
+  audio.uiClick();
+  if (mapPanel.resumeOnClose) {
+    mapPanel.resumeOnClose = false;
+    if (mode === 'paused') resumeGame(false);
+  }
+}
+
 function openCheatPanel() {
   if (!els.cheatModal.classList.contains('hidden')) return;
+  if (mapPanel.open) {
+    if (mapPanel.resumeOnClose) cheat.resumeOnClose = true;
+    mapPanel.open = false; mapPanel.resumeOnClose = false;
+    els.mapModal.classList.add('hidden');
+  }
   if (mode === 'playing') {
     if (fadeOutActive) return;
     if (workshop.open) closeAtelier();
@@ -3138,6 +3384,7 @@ function startGame(fresh = false) {
   document.body.classList.add('on-foot'); document.body.classList.remove('in-car');
   // screens
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; confirmNewOpen = false; hideLockHint();
+  els.mapModal.classList.add('hidden'); mapPanel.open = false; mapPanel.resumeOnClose = false;
   els.menu.classList.add('leaving');
   setTimeout(() => { if (mode !== 'menu') els.menu.classList.add('hidden'); els.menu.classList.remove('leaving'); }, 620);
   els.controlsHint.classList.remove('dim');
@@ -3165,6 +3412,7 @@ function gotoMenu() {
   activeMission = null; missionCooldown = 0; holdProgress = 0; transitionCallback = null; fadeOutActive = false; transitionTimer = 0;
   clearInputState(); releasePointer(); hidePrompt(); hideLockHint();
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden'); els.confirmNew.classList.add('hidden'); els.cheatModal.classList.add('hidden'); cheat.resumeOnClose = false; confirmNewOpen = false; els.touch.classList.add('hidden');
+  els.mapModal.classList.add('hidden'); mapPanel.open = false; mapPanel.resumeOnClose = false;
   els.fade.className = ''; els.hud.classList.add('hidden');
   els.menu.classList.remove('hidden', 'leaving');
   playerLight.intensity = 0;
@@ -3183,6 +3431,7 @@ function pauseGame() {
 }
 function resumeGame(reset = false) {
   if (mode !== 'paused') return;
+  if (mapPanel.open) { mapPanel.open = false; mapPanel.resumeOnClose = false; els.mapModal.classList.add('hidden'); }
   els.pause.classList.add('hidden'); els.controlsModal.classList.add('hidden');
   if (reset) {
     if (currentCar) exitCar(true);
@@ -3238,6 +3487,12 @@ els.btnPauseControls.addEventListener('click', () => { audio.uiClick(); openCont
 els.btnCloseControls.addEventListener('click', () => { audio.uiClick(); closeControlsModal(); });
 els.btnResume.addEventListener('click', () => { audio.uiClick(); resumeGame(false); });
 els.btnRestartMission.addEventListener('click', () => { audio.uiClick(); resumeGame(true); });
+els.btnHudMap.addEventListener('click', () => { if (mode === 'playing') { audio.uiClick(); openMapPanel(); } });
+els.btnHudPause.addEventListener('click', () => { if (mode === 'playing') { audio.uiClick(); pauseGame(); } });
+els.btnPauseMap.addEventListener('click', () => { audio.uiClick(); openMapPanel(); });
+els.btnMapClose.addEventListener('click', closeMapPanel);
+els.btnCloseMap.addEventListener('click', closeMapPanel);
+els.mapModal.addEventListener('pointerdown', (e) => { if (e.target === els.mapModal) closeMapPanel(); });
 els.btnMenu.addEventListener('click', () => { audio.uiClick(); gotoMenu(); });
 els.controlsModal.addEventListener('pointerdown', (e) => { if (e.target === els.controlsModal) closeControlsModal(); });
 
@@ -3370,6 +3625,14 @@ window.__nova = {
     active(id) { return cheatActive(id); },
     get state() {
       return { enabled: cheat.enabled, count: cheatCount(), options: { ...cheat.options }, money, moneyLabel: moneyText(), health: player.health, armor: player.armor, ammo: [...ammo], reserve: [...reserve], nitro: currentCar ? +currentCar.nitro.toFixed(3) : null, carHealth: currentCar ? currentCar.health : null, wanted: wanted.stars, reloading: !!reload };
+    },
+  },
+  map: {
+    open: openMapPanel, close: closeMapPanel, redraw: drawIslandMap,
+    get open() { return mapPanel.open; },
+    get state() {
+      const m = primaryMarker && markers.markers.includes(primaryMarker) ? primaryMarker : null;
+      return { open: mapPanel.open, zone: world.zoneName(player.pos.x, player.pos.z), canvas: [els.mapCanvas.width, els.mapCanvas.height], objective: m ? m.label : null };
     },
   },
   cycleWeather() { cycleWeatherSetting(); },

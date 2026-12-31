@@ -18,9 +18,17 @@ Fait avec Three.js et Vite. Aucun asset externe : tout est généré par le code
 - **Accueil** : logo et devise, bouton Continuer ou Jouer, confirmation avant d'effacer une sauvegarde, et carte « Votre aventure » avec argent, contrat, fragments, record de style, radars flashés, record du rallye et progression de l'histoire.
 - **Actions rapides** : qualité (Élevée / Fluide), commandes, son et plein écran, directement depuis l'accueil.
 - **Astuce** : un conseil de jeu tourne automatiquement sur l'accueil (NOS, style, atelier, radars, météo, fragments).
-- **Pause** : contexte de la partie (zone, heure, véhicule), six statistiques en direct, raccourcis essentiels, reprise, redémarrage du contrat, commandes, menu principal et réglages (qualité, météo, son, plein écran).
+- **Pause** : contexte de la partie (zone, heure, véhicule), six statistiques en direct, raccourcis essentiels, reprise, redémarrage du contrat, carte de l'île, commandes, menu principal et réglages (qualité, météo, son, plein écran).
 - **Son** : le bouton Son coupe ou réactive tous les effets, la radio et l'ambiance ; le choix est sauvegardé.
 - **Paysage téléphone** : l'accueil et la pause passent en mise en page compacte pour garder tous les boutons visibles.
+
+## Carte, navigation et accès rapides
+
+- **Carte de l'île** : touche `M`, bouton `CARTE` au-dessus de la mini-carte ou bouton `Carte de l'île` dans la pause. Elle montre l'île entière, la zone actuelle, l'objectif et sa distance, l'Atelier Nova, les radars, le départ du rallye, la police en chasse et les fragments proches (moins de 90 m). Les fragments déjà collectés restent visibles en transparence.
+- **Pause à portée de main** : bouton `PAUSE` au-dessus de la mini-carte (pratique au tactile et à la souris) et touche `P` pour mettre en pause ou reprendre.
+- **Distance d'objectif** : quand la carte de mission n'affiche pas déjà une barre de progression, une ligne indique l'objectif et sa distance.
+- **Fragments sur la mini-carte** : les cristaux non collectés apparaissent sur la mini-carte à moins de 90 m.
+- **Fermeture** : `Échap`, `M`, le bouton `Fermer la carte` ou un clic à côté ferment la carte. Si elle a été ouverte en jeu, la partie reprend automatiquement.
 
 ## Mode triche secret
 
@@ -77,6 +85,8 @@ npm run preview
 | E (au Garage Nova) | Ouvrir l'Atelier Nova près d'une voiture |
 | R | Recharger / station radio suivante |
 | Échap | Pause, qualité, météo, commandes |
+| P | Mettre en pause / reprendre |
+| M | Ouvrir / fermer la carte de l'île |
 | Entrée (dans un véhicule) | Démarrer le contrat suivant |
 
 ## Où modifier le jeu
